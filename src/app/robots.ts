@@ -6,8 +6,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      // Personal pages with nothing to rank; the admin goes here when built
-      disallow: ["/cart", "/checkout"],
+      // Personal pages with nothing to rank, and the staff admin
+      disallow: ["/cart", "/checkout", "/order", "/admin"],
     },
     sitemap: absoluteUrl("/sitemap.xml"),
   };
