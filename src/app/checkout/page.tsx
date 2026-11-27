@@ -256,7 +256,7 @@ export default function CheckoutPage() {
           {isPin(pincode) && found?.status !== "not-found" ? (
             <p className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)] tabular-nums">
               {zone === "hyderabad"
-                ? `Hyderabad delivery: same or next day, free over ${formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)}.`
+                ? `Hyderabad city delivery: same day, free over ${formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)}.`
                 : `Delivery across India: tracked, 3–6 days, free over ${formatInr(SITE_CONFIG.freeDeliveryThresholdIndia)}.`}
             </p>
           ) : null}

@@ -143,12 +143,15 @@ try {
   await fill('input[autocomplete="postal-code"]', "400001");
   for (let i = 0; i < 40 && !(await cityValue()).startsWith("Mumbai"); i++) await sleep(250);
   check("PIN 400001 fills Mumbai, Maharashtra with Rest of India delivery", (await cityValue()) === "Mumbai / Maharashtra" && (await bodyText()).includes("Delivery across India"), await cityValue());
+  await fill('input[autocomplete="postal-code"]', "501301");
+  await sleep(300);
+  check("Suburb PIN 501301 is charged as Rest of India, not same-day Hyderabad", (await bodyText()).includes("Delivery across India") && !(await bodyText()).includes("Hyderabad city delivery"));
   await fill('input[autocomplete="postal-code"]', "999999");
   await sleep(200);
   await fill('input[autocomplete="postal-code"]', "500038");
   for (let i = 0; i < 40 && !(await cityValue()).startsWith("Hyderabad"); i++) await sleep(250);
   const areas = await evaluate(`[...document.querySelectorAll('[aria-label="Areas for this PIN code"] button, #area-options option')].map(e => e.textContent || e.value).join(", ")`);
-  check("PIN 500038 fills Hyderabad, Telangana and suggests the area", (await cityValue()) === "Hyderabad / Telangana" && /Sanjeev Reddy Nagar/.test(areas) && (await bodyText()).includes("Hyderabad delivery"), `${await cityValue()}; ${areas}`);
+  check("PIN 500038 fills Hyderabad, Telangana and suggests the area", (await cityValue()) === "Hyderabad / Telangana" && /Sanjeev Reddy Nagar/.test(areas) && (await bodyText()).includes("Hyderabad city delivery: same day"), `${await cityValue()}; ${areas}`);
   await fill("#coupon", "WELCOME10");
   await clickText("Apply");
   await sleep(300);

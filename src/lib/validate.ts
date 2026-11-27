@@ -8,8 +8,14 @@ export function normalisePhone(raw: string): string | null {
 
 export const isPin = (raw: string) => /^[1-9]\d{5}$/.test(raw.trim());
 
-// Hyderabad and its suburbs use PIN codes 500xxx–502xxx
-export const isHyderabadPin = (raw: string) => /^50[0-2]\d{3}$/.test(raw.trim());
+// Same-day Hyderabad delivery covers city PIN codes 500001–500100 only;
+// everything else (suburbs included) ships as Rest of India
+export const isHyderabadPin = (raw: string) => {
+  const pin = raw.trim();
+  if (!/^\d{6}$/.test(pin)) return false;
+  const n = Number(pin);
+  return n >= 500001 && n <= 500100;
+};
 
 export const isEmail = (raw: string) =>
   /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw.trim());
