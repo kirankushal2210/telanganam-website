@@ -10,6 +10,8 @@ import React, {
 } from "react";
 import { SITE_CONFIG } from "@/data/config";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
+import { findVariant } from "@/data/skus";
+import { effectivePrice, useStore } from "@/lib/store/store";
 
 export interface CartItem {
   productId: string;
@@ -98,10 +100,22 @@ function writeCart(nextItems: CartItem[]) {
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const items = useSyncExternalStore(
+  const savedItems = useSyncExternalStore(
     subscribeToCart,
     readCartSnapshot,
     getServerSnapshot,
+  );
+  const store = useStore();
+  // The bag keeps what was added, but always shows today's price: a staff
+  // price change reaches the drawer, bag page and totals straight away
+  const items = useMemo(
+    () =>
+      savedItems.map((item) => {
+        const catalogPrice = findVariant(item.variantId)?.variant.price ?? item.price;
+        const price = effectivePrice(store, item.variantId, catalogPrice);
+        return price === item.price ? item : { ...item, price };
+      }),
+    [savedItems, store],
   );
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [whatsappPreviewMessage, setWhatsappPreviewMessage] = useState<

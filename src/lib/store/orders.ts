@@ -348,12 +348,20 @@ export function addOrderNote(number: string, text: string) {
   }));
 }
 
-// Handlooms only, after delivery; food is not returnable
-export const canRequestReturn = (o: Order) =>
-  o.status === "delivered" &&
-  !o.returnRequest &&
-  o.items.some((i) => findVariant(i.variantId)?.meta.isFood === false &&
-    findVariant(i.variantId)?.product.category === "handlooms");
+// Handlooms only, within the return window after delivery; food is not
+// returnable
+export function canRequestReturn(o: Order): boolean {
+  if (o.status !== "delivered" || o.returnRequest) return false;
+  const hasHandloom = o.items.some(
+    (i) => findVariant(i.variantId)?.product.category === "handlooms",
+  );
+  const delivered = [...o.history].reverse().find((h) => h.text === "Delivered");
+  if (!hasHandloom || !delivered) return false;
+  const lastDay = istDate(
+    new Date(Date.parse(delivered.at) + SITE_CONFIG.returnWindowDays * 86_400_000),
+  );
+  return istDate() <= lastDay;
+}
 
 export function requestReturn(number: string, reason: string) {
   changeOrder(number, (o) =>

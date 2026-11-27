@@ -21,4 +21,7 @@ export const SITE_CONFIG = {
   freeDeliveryThresholdIndia: 1999,
   standardDeliveryHyderabad: 79,
   standardDeliveryIndia: 149,
+  // Days after delivery a handloom can be returned. Placeholder until the
+  // business confirms it; used by order tracking and the returns policy.
+  returnWindowDays: 7,
 } as const;

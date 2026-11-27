@@ -15,6 +15,7 @@ const SITE_LINKS = [
   { href: "/about", label: "Our family story" },
   { href: "/faq", label: "Freshness & care FAQ" },
   { href: "/cart", label: "Shopping bag" },
+  { href: "/track", label: "Track your order" },
 ];
 
 export function SiteFooter() {

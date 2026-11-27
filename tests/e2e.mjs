@@ -1,0 +1,245 @@
+// End-to-end browser tests for the shop, checkout, tracking, booking and
+// staff admin. Run before every deploy:
+//
+//   npm run build && npm run test:e2e              (tests a local copy)
+//   BASE=https://telanganam-website.vercel.app npm run test:e2e   (tests live)
+//
+// Uses Edge or Chrome already installed on the computer (set BROWSER to a
+// path to choose), in a throwaway profile, at phone size. Each run starts
+// with empty browser storage, so test orders never mix with real data.
+import { spawn } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { existsSync } from "node:fs";
+
+const CANDIDATES = [
+  process.env.BROWSER,
+  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Microsoft/Edge/Application/msedge.exe",
+  "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+].filter(Boolean);
+const EDGE = CANDIDATES.find((p) => existsSync(p));
+if (!EDGE) {
+  console.error("No Edge or Chrome found. Set BROWSER to the browser path.");
+  process.exit(2);
+}
+let BASE = process.env.BASE;
+let server = null;
+const PORT = 9333;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push({ name, ok, detail });
+  console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? "  — " + detail : ""}`);
+};
+
+// No BASE given: start the built site on a spare port and test that
+if (!BASE) {
+  BASE = "http://localhost:3100";
+  // Run Next directly with Node so the server stops cleanly afterwards
+  server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3100"], {
+    stdio: "ignore",
+  });
+  for (let i = 0; i < 60; i++) {
+    try { if ((await fetch(BASE)).ok) break; } catch {}
+    await sleep(500);
+  }
+}
+console.log(`Testing ${BASE}
+`);
+
+const profile = mkdtempSync(join(tmpdir(), "tlg-e2e-"));
+const edge = spawn(EDGE, [
+  "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+  `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank",
+], { stdio: "ignore" });
+
+let ws, id = 0;
+const pending = new Map();
+const errors = [];
+function send(method, params = {}) {
+  const msgId = ++id;
+  ws.send(JSON.stringify({ id: msgId, method, params }));
+  return new Promise((resolve, reject) => pending.set(msgId, { resolve, reject }));
+}
+async function evaluate(expression) {
+  const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+  return r.result.value;
+}
+async function go(path) {
+  await send("Page.navigate", { url: BASE + path });
+  await sleep(2500);
+}
+// React-controlled inputs need the native setter plus an input event
+const fill = (selector, value) => evaluate(`(() => {
+  const el = document.querySelector(${JSON.stringify(selector)});
+  if (!el) return false;
+  const proto = el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : el.tagName === "SELECT" ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value").set.call(el, ${JSON.stringify(value)});
+  el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+  el.dispatchEvent(new Event("change", { bubbles: true }));
+  el.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+  return true;
+})()`);
+const clickText = (text, tag = "button") => evaluate(`(() => {
+  const el = [...document.querySelectorAll(${JSON.stringify(tag)})].find(b => b.textContent.trim().startsWith(${JSON.stringify(text)}));
+  if (!el) return false; el.click(); return true;
+})()`);
+const store = () => evaluate(`JSON.parse(localStorage.getItem("telanganam_store_v1") || "null")`);
+const bodyText = () => evaluate(`document.body.innerText`);
+
+try {
+  let ver;
+  for (let i = 0; i < 30 && !ver; i++) {
+    try { ver = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); } catch { await sleep(300); }
+  }
+  const target = await (await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })).json();
+  ws = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r) => (ws.onopen = r));
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.id && pending.has(msg.id)) { pending.get(msg.id).resolve(msg.result ?? msg); pending.delete(msg.id); }
+    if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description?.split("\n")[0]);
+    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error") errors.push(msg.params.entry.text);
+  };
+  await send("Page.enable"); await send("Runtime.enable"); await send("Log.enable");
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+
+  // 1. Shop: stock loads, add to bag
+  await go("/shop");
+  const s0 = await store();
+  check("Store seeds stock and batches on first visit", Boolean(s0?.ready !== undefined && s0.batches.length > 0), `${s0?.batches.length} batches`);
+  const added = await evaluate(`(() => { const b = document.querySelector('button[aria-label^="Add Mutton Masala"]'); if (!b) return false; b.click(); return true; })()`);
+  await sleep(400);
+  const cart = await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`);
+  check("ADD puts Mutton Masala in the bag", added && cart.length === 1, `${cart.length} line(s)`);
+  const lowBadge = (await bodyText()).match(/Only \d+ left/);
+  check("Low-stock badge shows on the shop", Boolean(lowBadge), lowBadge?.[0] ?? "none");
+
+  // 2. Product page shows batch
+  await go("/shop/mutton-masala");
+  const pdp = await bodyText();
+  check("Product page shows the batch and best-before date", /Ships from batch .* best before/.test(pdp));
+
+  // 3. Checkout with coupon
+  await evaluate(`(() => { const c = JSON.parse(localStorage.getItem("telanganam_cart_v1")); c[0].qty = 4; localStorage.setItem("telanganam_cart_v1", JSON.stringify(c)); })()`);
+  await go("/checkout");
+  await clickText("Place order");
+  await sleep(300);
+  check("Checkout blocks an empty form", (await bodyText()).includes("Enter your name."));
+  await fill('input[autocomplete="name"]', "Test Customer");
+  await fill('input[autocomplete="tel"]', "+91 98765 43210");
+  await fill('textarea[autocomplete="street-address"]', "Flat 4, Road 2, SR Nagar");
+  await fill('input[autocomplete="postal-code"]', "400001");
+  await sleep(200);
+  await clickText("Place order");
+  await sleep(300);
+  check("Checkout rejects a non-Hyderabad PIN for Hyderabad delivery", (await bodyText()).includes("outside Hyderabad"));
+  await fill('input[autocomplete="postal-code"]', "500038");
+  await fill("#coupon", "WELCOME10");
+  await clickText("Apply");
+  await sleep(300);
+  check("Coupon WELCOME10 applies", (await bodyText()).includes("WELCOME10 applied"));
+  const before = await store();
+  const beforeQty = before.batches.filter((b) => b.variantId === "mutton-masala-100g").reduce((n, b) => n + b.qty, 0);
+  await clickText("Place order");
+  await sleep(2500);
+  const url = await evaluate("location.href");
+  const orderNo = new URL(url).searchParams.get("no");
+  check("Placing the order opens the confirmation page", url.includes("/order?no="), orderNo ?? url);
+  const after = await store();
+  const order = after.orders[0];
+  const afterQty = after.batches.filter((b) => b.variantId === "mutton-masala-100g").reduce((n, b) => n + b.qty, 0);
+  check("Order saved with coupon discount and price re-check", order && order.discount === Math.round(145 * 4 * 0.1) && order.subtotal === 580, order ? `subtotal ${order.subtotal}, discount ${order.discount}, total ${order.total}` : "no order");
+  check("Stock taken from the batch (4 packs)", beforeQty - afterQty === 4, `${beforeQty} → ${afterQty}`);
+  check("Bag cleared after ordering", (await evaluate(`localStorage.getItem("telanganam_cart_v1")`)) === "[]");
+  check("Confirmation page shows the thank-you message", (await bodyText()).includes("your order is placed"));
+
+  // 4. Tracking
+  await go(`/track?no=${orderNo}`);
+  await fill('input[type="tel"]', "9876543210");
+  await clickText("Track");
+  await sleep(500);
+  const track = await bodyText();
+  check("Tracking finds the order with number + phone", track.includes("Cancel this order") && track.includes(orderNo));
+
+  // 5. Admin: order visible, mark packed then shipped
+  await go(`/admin/orders?no=${orderNo}`);
+  check("Order shows in staff admin", (await bodyText()).includes(orderNo));
+  await clickText("Mark payment received"); await sleep(300);
+  await clickText("Mark packed"); await sleep(300);
+  await fill('input[aria-label="Courier"]', "Delhivery");
+  await fill('input[aria-label="AWB number"]', "AWB123456");
+  await sleep(200);
+  await clickText("Mark shipped"); await sleep(400);
+  const shipped = (await store()).orders[0];
+  check("Admin marks paid, packed and shipped", shipped.payment === "paid" && shipped.status === "shipped" && shipped.awb === "AWB123456", `${shipped.payment} / ${shipped.status}`);
+
+  // 6. Admin price change reaches the shop
+  await go("/admin/products");
+  await fill('input[aria-label="Selling price"]', "150");
+  await sleep(300);
+  const overrides = (await store()).priceOverrides;
+  await go("/shop/mutton-masala");
+  check("Staff price change shows on the product page", Object.values(overrides).includes(150) && (await bodyText()).includes("₹150"));
+
+  // 6b. Bag shows the staff price, not the price saved when it was added
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ productId: "mutton-masala", slug: "mutton-masala", name: "Mutton Masala", te: "", image: "/images/mutton-masala.jpg", variantId: "mutton-masala-100g", variantLabel: "100 g pack", unitLabel: "pack", price: 145, qty: 1 }]))`);
+  await go("/cart");
+  const cartText = await bodyText();
+  check("Bag page shows the staff price", cartText.includes("₹150") && !cartText.includes("₹145"));
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
+
+  // 6c. Footer links to order tracking
+  check("Footer links to Track your order", await evaluate(`Boolean(document.querySelector("footer a[href=\\"/track\\"]"))`));
+
+  // 7. Hide a product
+  await go("/admin/products");
+  await clickText("Hide from shop"); await sleep(300);
+  await go("/shop");
+  check("Hidden product leaves the shop", !(await bodyText()).includes("Mutton Masala"));
+
+  // 8. Add a food batch
+  await go("/admin/stock");
+  const batchesBefore = (await store()).batches.length;
+  await clickText("+ New batch"); await sleep(300);
+  await clickText("Add batch"); await sleep(400);
+  check("Staff can add a food batch", (await store()).batches.length === batchesBefore + 1);
+
+  // 9. Booking enquiry saved
+  await go("/book");
+  await evaluate(`(() => { const s = document.querySelector('select[name="service"]'); return s && s.options.length > 1; })()`);
+  await evaluate(`(() => { const s = document.querySelector('select[name="service"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(s, s.options[1].value); s.dispatchEvent(new Event("change",{bubbles:true})); })()`);
+  await fill('input[name="name"]', "Enquiry Tester");
+  await fill('input[name="phone"]', "9876500000");
+  await sleep(200);
+  await evaluate(`document.querySelector('form button[type="submit"]').click()`);
+  await sleep(600);
+  const enq = (await store()).enquiries;
+  check("Booking enquiry saved with a reference", enq.length === 1 && /^ENQ-/.test(enq[0].ref), enq[0]?.ref ?? "none");
+  await go("/admin/enquiries");
+  check("Enquiry shows in staff admin", (await bodyText()).includes("Enquiry Tester"));
+
+  // 10. Reports and coupons pages render
+  await go("/admin/reports");
+  check("Reports show the sale and GST summary", (await bodyText()).includes("GST summary by HSN"));
+  await go("/admin");
+  check("Dashboard renders", (await bodyText()).includes("Orders to confirm"));
+
+  const siteErrors = errors.filter((e) => e && !e.includes("message channel closed"));
+  check("No script errors from the site in the browser console", siteErrors.length === 0, siteErrors.slice(0, 3).join(" | "));
+} catch (e) {
+  check("Test run", false, e.message);
+} finally {
+  try { ws?.close(); } catch {}
+  edge.kill();
+  server?.kill();
+  const failed = results.filter((r) => !r.ok).length;
+  console.log(`\n${results.length - failed}/${results.length} passed`);
+  process.exit(failed ? 1 : 0);
+}

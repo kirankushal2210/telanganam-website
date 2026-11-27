@@ -12,6 +12,7 @@ import {
 } from "@/lib/store/orders";
 import { OrderView } from "@/components/order/OrderView";
 import { normalisePhone } from "@/lib/validate";
+import { SITE_CONFIG } from "@/data/config";
 
 const INPUT =
   "h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-base text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]";
@@ -114,7 +115,7 @@ export function TrackOrderClient() {
             <div className="rounded-xl surface-card p-6 max-w-[860px]">
               <h2 className="font-medium text-[var(--text-primary)]">Return a handloom item</h2>
               <p className="mt-1 text-sm text-[var(--text-muted)]">
-                Handlooms can be returned unused within 7 days of delivery. Food items can&apos;t be returned.
+                Handlooms can be returned unused within {SITE_CONFIG.returnWindowDays} days of delivery. Food items can&apos;t be returned.
               </p>
               {showReturn ? (
                 <div className="mt-4 grid gap-3">
