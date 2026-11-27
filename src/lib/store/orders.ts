@@ -3,6 +3,7 @@
 import { SITE_CONFIG } from "@/data/config";
 import { findVariant } from "@/data/skus";
 import { istDate } from "@/lib/store/dates";
+import { computeTax } from "@/lib/store/tax";
 import {
   availableQty,
   effectivePrice,
@@ -17,6 +18,7 @@ import type {
   Order,
   OrderItem,
   OrderStatus,
+  ReturnStatus,
   StoreState,
 } from "@/lib/store/types";
 
@@ -37,10 +39,13 @@ export type CouponCheck =
   | { ok: true; coupon: Coupon; discount: number }
   | { ok: false; reason: string };
 
+// The mobile number is checked for first-order codes once the customer has
+// typed it; without it those codes are allowed until the order is placed
 export function checkCoupon(
   state: StoreState,
   rawCode: string,
   subtotal: number,
+  phone?: string | null,
 ): CouponCheck {
   const code = rawCode.trim().toUpperCase();
   const coupon = state.coupons.find((c) => c.code === code);
@@ -52,6 +57,17 @@ export function checkCoupon(
   }
   if (coupon.usageLimit !== null && coupon.used >= coupon.usageLimit) {
     return { ok: false, reason: "That code has been fully used." };
+  }
+  if (coupon.oncePerCustomer && phone) {
+    const usedBefore = state.orders.some(
+      (o) =>
+        o.couponCode === coupon.code &&
+        o.status !== "cancelled" &&
+        digits(o.customer.phone) === digits(phone),
+    );
+    if (usedBefore) {
+      return { ok: false, reason: "This code is for a first order and has already been used with this mobile number." };
+    }
   }
   if (subtotal < coupon.minOrder) {
     return {
@@ -98,6 +114,9 @@ export function priceBag(state: StoreState, lines: BagLine[]) {
       const available = availableQty(state, line.variantId) ?? 0;
       if (available <= 0) problem = "Sold out.";
       else if (line.qty > available) problem = `Only ${available} left.`;
+      else if (line.qty > SITE_CONFIG.maxQtyPerLine) {
+        problem = `At most ${SITE_CONFIG.maxQtyPerLine} per order; message us for a bulk quote.`;
+      }
     }
     return { ...line, unitPrice: price ?? 0, problem };
   });
@@ -112,6 +131,8 @@ export interface CheckoutInput {
   customer: Order["customer"];
   giftNote: string;
   couponCode: string;
+  // One-time key made when the checkout page opens
+  checkoutKey: string;
 }
 
 export type PlaceOrderResult =
@@ -129,6 +150,11 @@ function nextOrderNumber(state: StoreState) {
 
 export function placeOrder(input: CheckoutInput): PlaceOrderResult {
   const state = readStore();
+  // Same checkout sent twice (double tap, refresh): hand back the first order
+  const already = input.checkoutKey
+    ? state.orders.find((o) => o.checkoutKey === input.checkoutKey)
+    : undefined;
+  if (already) return { ok: true, order: already };
   const bag = priceBag(state, input.lines);
   if (bag.lines.length === 0) return { ok: false, error: "Your bag is empty." };
   if (bag.hasProblems) {
@@ -141,7 +167,7 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
   let discount = 0;
   let couponCode: string | null = null;
   if (input.couponCode.trim()) {
-    const check = checkCoupon(state, input.couponCode, bag.subtotal);
+    const check = checkCoupon(state, input.couponCode, bag.subtotal, input.customer.phone);
     if (!check.ok) return { ok: false, error: check.reason };
     discount = check.discount;
     couponCode = check.coupon.code;
@@ -184,6 +210,16 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
     };
   });
 
+  const tax = computeTax(
+    items.map((i) => ({ amount: i.unitPrice * i.qty, gstRate: i.gstRate })),
+    discount,
+    shipping,
+    input.customer.state,
+  );
+  items.forEach((item, i) => {
+    item.tax = tax.lines[i];
+  });
+
   const { n, number } = nextOrderNumber(state);
   const now = new Date().toISOString();
   const order: Order = {
@@ -201,9 +237,11 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
     payment: "pending",
     courier: "",
     awb: "",
+    tax: tax.order,
+    checkoutKey: input.checkoutKey || undefined,
     returnRequest: null,
     staffNotes: [],
-    history: [{ at: now, text: "Order placed", by: "customer" }],
+    history: [{ at: now, text: "Order placed, awaiting payment", by: "customer" }],
   };
 
   updateStore((s) => ({
@@ -261,7 +299,11 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 export const canCancel = (o: Order) => o.status === "placed" || o.status === "packed";
 
 // Cancelling puts the stock back; food goes back into the batch it came from
-export function cancelOrder(number: string, by: "customer" | "staff", reason = "") {
+export function cancelOrder(
+  number: string,
+  by: "customer" | "staff" | "system",
+  reason = "",
+) {
   const state = readStore();
   const order = findOrder(state, number);
   if (!order || !canCancel(order)) return false;
@@ -283,6 +325,12 @@ export function cancelOrder(number: string, by: "customer" | "staff", reason = "
     ...s,
     batches,
     stock,
+    // The coupon can be used again
+    coupons: order.couponCode
+      ? s.coupons.map((c) =>
+          c.code === order.couponCode ? { ...c, used: Math.max(0, c.used - 1) } : c,
+        )
+      : s.coupons,
     orders: s.orders.map((o) =>
       o.number === number
         ? logged(
@@ -291,7 +339,7 @@ export function cancelOrder(number: string, by: "customer" | "staff", reason = "
               status: "cancelled",
               payment: o.payment === "paid" ? "refund-due" : o.payment,
             },
-            `Cancelled by ${by === "customer" ? "the customer" : "staff"}${reason ? `: ${reason}` : ""}`,
+            `Cancelled by ${by === "customer" ? "the customer" : by === "staff" ? "staff" : "the system"}${reason ? `: ${reason}` : ""}`,
             by,
           )
         : o,
@@ -302,13 +350,15 @@ export function cancelOrder(number: string, by: "customer" | "staff", reason = "
 
 export function markPacked(number: string) {
   changeOrder(number, (o) =>
-    o.status === "placed" ? logged({ ...o, status: "packed" }, "Packed", "staff") : o,
+    o.status === "placed" && o.payment === "paid"
+      ? logged({ ...o, status: "packed" }, "Packed", "staff")
+      : o,
   );
 }
 
 export function markShipped(number: string, courier: string, awb: string) {
   changeOrder(number, (o) =>
-    o.status === "packed" || o.status === "placed"
+    (o.status === "packed" || o.status === "placed") && o.payment === "paid"
       ? logged(
           { ...o, status: "shipped", courier: courier.trim(), awb: awb.trim() },
           `Shipped with ${courier.trim() || "courier"}${awb.trim() ? `, AWB ${awb.trim()}` : ""}`,
@@ -367,10 +417,90 @@ export function requestReturn(number: string, reason: string) {
   changeOrder(number, (o) =>
     canRequestReturn(o)
       ? logged(
-          { ...o, returnRequest: { at: new Date().toISOString(), reason: reason.trim() } },
+          {
+            ...o,
+            returnRequest: { at: new Date().toISOString(), reason: reason.trim(), status: "requested" },
+          },
           `Return requested${reason.trim() ? `: ${reason.trim()}` : ""}`,
           "customer",
         )
       : o,
   );
+}
+
+export const returnStatus = (o: Order): ReturnStatus | null =>
+  o.returnRequest ? (o.returnRequest.status ?? "requested") : null;
+
+export const RETURN_LABEL: Record<ReturnStatus, string> = {
+  requested: "Return requested",
+  approved: "Return approved, pickup to be arranged",
+  rejected: "Return not accepted",
+  received: "Return received",
+};
+
+// Staff: approve (arrange pickup) or reject with a reason the customer sees
+export function decideReturn(number: string, approve: boolean, note = "") {
+  changeOrder(number, (o) =>
+    o.returnRequest && returnStatus(o) === "requested"
+      ? logged(
+          { ...o, returnRequest: { ...o.returnRequest, status: approve ? "approved" : "rejected", note: note.trim() } },
+          approve ? "Return approved" : `Return not accepted${note.trim() ? `: ${note.trim()}` : ""}`,
+          "staff",
+        )
+      : o,
+  );
+}
+
+// Staff checked the piece: a paid order becomes "Refund due"; handlooms go
+// back into stock only when staff say they can be sold again
+export function receiveReturn(number: string, restock: boolean) {
+  const state = readStore();
+  const order = findOrder(state, number);
+  if (!order || !order.returnRequest || returnStatus(order) !== "approved") return;
+  const stock = { ...state.stock };
+  if (restock) {
+    for (const item of order.items) {
+      if (findVariant(item.variantId)?.product.category === "handlooms") {
+        stock[item.variantId] = (stock[item.variantId] ?? 0) + item.qty;
+      }
+    }
+  }
+  updateStore((s) => ({
+    ...s,
+    stock,
+    orders: s.orders.map((o) =>
+      o.number === number && o.returnRequest
+        ? logged(
+            {
+              ...o,
+              returnRequest: { ...o.returnRequest, status: "received", restocked: restock },
+              payment: o.payment === "paid" ? "refund-due" : o.payment,
+            },
+            `Return received${restock ? ", back in stock" : ", not restocked"}`,
+            "staff",
+          )
+        : o,
+    ),
+  }));
+}
+
+/* ---------- Unpaid orders ---------- */
+
+// When an unpaid order is cancelled automatically
+export function paymentDeadline(o: Order) {
+  return new Date(Date.parse(o.createdAt) + SITE_CONFIG.paymentWindowHours * 3_600_000);
+}
+
+// Cancels orders still unpaid after the payment window, so their stock goes
+// back. Runs when the site opens; the database will run it on a timer.
+export function expireUnpaidOrders(now = Date.now()) {
+  const state = readStore();
+  if (!state.ready) return 0;
+  const due = state.orders.filter(
+    (o) => o.status === "placed" && o.payment === "pending" && paymentDeadline(o).getTime() <= now,
+  );
+  for (const o of due) {
+    cancelOrder(o.number, "system", `not paid within ${SITE_CONFIG.paymentWindowHours} hours`);
+  }
+  return due.length;
 }

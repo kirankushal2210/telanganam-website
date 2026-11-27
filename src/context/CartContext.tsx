@@ -4,6 +4,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -11,7 +12,14 @@ import React, {
 import { SITE_CONFIG } from "@/data/config";
 import { getWhatsAppUrl } from "@/lib/whatsapp";
 import { findVariant } from "@/data/skus";
-import { effectivePrice, useStore } from "@/lib/store/store";
+import {
+  availableQty,
+  effectivePrice,
+  isHidden,
+  readStore,
+  useStore,
+} from "@/lib/store/store";
+import { expireUnpaidOrders } from "@/lib/store/orders";
 
 export interface CartItem {
   productId: string;
@@ -26,8 +34,18 @@ export interface CartItem {
   qty: number;
 }
 
+// What the bag shows beside each line, worked out fresh from stock and prices
+export interface BagLine extends CartItem {
+  // Price when it was added, when today's price is different
+  addedPrice: number | null;
+  // Most that can be in the bag: stock, capped at the per-order limit;
+  // null until stock has loaded
+  maxQty: number | null;
+  problem: "unavailable" | "sold-out" | "too-many" | null;
+}
+
 interface CartContextValue {
-  items: CartItem[];
+  items: BagLine[];
   totalCount: number;
   subtotal: number;
   hasUnpricedItems: boolean;
@@ -97,6 +115,13 @@ function writeCart(nextItems: CartItem[]) {
   }
 }
 
+// Most of a size the bag may hold right now
+function clampQty(variantId: string, qty: number) {
+  const available = availableQty(readStore(), variantId);
+  const max = Math.min(available ?? qty, SITE_CONFIG.maxQtyPerLine);
+  return Math.min(qty, max);
+}
+
 const CartContext = createContext<CartContextValue | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
@@ -108,15 +133,47 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const store = useStore();
   // The bag keeps what was added, but always shows today's price: a staff
   // price change reaches the drawer, bag page and totals straight away
-  const items = useMemo(
+  const items = useMemo<BagLine[]>(
     () =>
       savedItems.map((item) => {
-        const catalogPrice = findVariant(item.variantId)?.variant.price ?? item.price;
+        const ref = findVariant(item.variantId);
+        const catalogPrice = ref?.variant.price ?? item.price;
         const price = effectivePrice(store, item.variantId, catalogPrice);
-        return price === item.price ? item : { ...item, price };
+        const available = availableQty(store, item.variantId);
+        const maxQty =
+          available === null ? null : Math.min(available, SITE_CONFIG.maxQtyPerLine);
+        const problem: BagLine["problem"] =
+          !ref || (ref && isHidden(store, ref.product.id))
+            ? "unavailable"
+            : maxQty === null
+              ? null
+              : maxQty <= 0
+                ? "sold-out"
+                : item.qty > maxQty
+                  ? "too-many"
+                  : null;
+        return {
+          ...item,
+          price,
+          addedPrice:
+            typeof item.price === "number" && typeof price === "number" && item.price !== price
+              ? item.price
+              : null,
+          maxQty,
+          problem,
+        };
       }),
     [savedItems, store],
   );
+
+  // Unpaid orders past the payment window are cancelled when the site opens
+  // and every 10 minutes while it stays open
+  useEffect(() => {
+    if (!store.ready) return;
+    expireUnpaidOrders();
+    const timer = window.setInterval(() => expireUnpaidOrders(), 10 * 60_000);
+    return () => window.clearInterval(timer);
+  }, [store.ready]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [whatsappPreviewMessage, setWhatsappPreviewMessage] = useState<
     string | null
@@ -133,12 +190,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     (newItem: Omit<CartItem, "qty">, qty = 1) => {
       const current = readCartSnapshot();
       const idx = current.findIndex((i) => i.variantId === newItem.variantId);
+      const have = idx >= 0 ? current[idx].qty : 0;
+      const wanted = clampQty(newItem.variantId, have + qty);
+      if (wanted <= have) return;
       const next =
         idx >= 0
-          ? current.map((item, i) =>
-              i === idx ? { ...item, qty: item.qty + qty } : item,
-            )
-          : [...current, { ...newItem, qty }];
+          ? current.map((item, i) => (i === idx ? { ...item, qty: wanted } : item))
+          : [...current, { ...newItem, qty: wanted }];
       writeCart(next);
     },
     [],
@@ -146,11 +204,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const setQty = useCallback((variantId: string, qty: number) => {
     const current = readCartSnapshot();
+    const line = current.find((item) => item.variantId === variantId);
+    // Going up never passes stock or the per-order limit; going down always works
+    const wanted = line && qty > line.qty ? Math.max(line.qty, clampQty(variantId, qty)) : qty;
     const next =
-      qty <= 0
+      wanted <= 0
         ? current.filter((item) => item.variantId !== variantId)
         : current.map((item) =>
-            item.variantId === variantId ? { ...item, qty } : item,
+            item.variantId === variantId ? { ...item, qty: wanted } : item,
           );
     writeCart(next);
   }, []);

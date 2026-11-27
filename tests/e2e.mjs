@@ -8,6 +8,7 @@
 // path to choose), in a throwaway profile, at phone size. Each run starts
 // with empty browser storage, so test orders never mix with real data.
 import { spawn } from "node:child_process";
+import { createServer } from "node:net";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -29,7 +30,13 @@ if (!EDGE) {
 }
 let BASE = process.env.BASE;
 let server = null;
-const PORT = 9333;
+// A free port for this run's browser, so another browser already listening
+// on a fixed port (another tool, an earlier run) is never driven by mistake
+const PORT = await new Promise((resolve, reject) => {
+  const probe = createServer();
+  probe.once('error', reject);
+  probe.listen(0, '127.0.0.1', () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
+});
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -158,7 +165,9 @@ try {
   check("Coupon WELCOME10 applies", (await bodyText()).includes("WELCOME10 applied"));
   const before = await store();
   const beforeQty = before.batches.filter((b) => b.variantId === "mutton-masala-100g").reduce((n, b) => n + b.qty, 0);
-  await clickText("Place order");
+  check("Checkout shows the GST inside the total", (await bodyText()).includes("Includes GST of ₹28.62 (CGST + SGST)"));
+  // Two taps in a row must still make one order
+  await evaluate(`(() => { const b = [...document.querySelectorAll("button")].find(x => x.textContent.trim().startsWith("Place order")); b.click(); b.click(); })()`);
   await sleep(2500);
   const url = await evaluate("location.href");
   const orderNo = new URL(url).searchParams.get("no");
@@ -168,6 +177,9 @@ try {
   const afterQty = after.batches.filter((b) => b.variantId === "mutton-masala-100g").reduce((n, b) => n + b.qty, 0);
   check("Order saved with coupon discount and price re-check", order && order.discount === Math.round(145 * 4 * 0.1) && order.subtotal === 580, order ? `subtotal ${order.subtotal}, discount ${order.discount}, total ${order.total}` : "no order");
   check("Stock taken from the batch (4 packs)", beforeQty - afterQty === 4, `${beforeQty} → ${afterQty}`);
+  check("A double tap on Place order makes only one order", after.orders.length === before.orders.length + 1, `${after.orders.length - before.orders.length} new`);
+  const t = order?.tax;
+  check("Order records GST as CGST + SGST for Telangana", t && t.kind === "intra" && t.igst === 0 && Math.abs(t.taxable + t.cgst + t.sgst - order.total) < 0.011, t ? `taxable ${t.taxable}, CGST ${t.cgst}, SGST ${t.sgst}` : "none");
   check("Bag cleared after ordering", (await evaluate(`localStorage.getItem("telanganam_cart_v1")`)) === "[]");
   check("Confirmation page shows the thank-you message", (await bodyText()).includes("your order is placed"));
 
@@ -182,6 +194,7 @@ try {
   // 5. Admin: order visible, mark packed then shipped
   await go(`/admin/orders?no=${orderNo}`);
   check("Order shows in staff admin", (await bodyText()).includes(orderNo));
+  check("Packing waits for payment", !(await bodyText()).includes("Mark packed") && (await bodyText()).includes("once the payment is received"));
   await clickText("Mark payment received"); await sleep(300);
   await clickText("Mark packed"); await sleep(300);
   await fill('input[aria-label="Courier"]', "Delhivery");
@@ -203,7 +216,7 @@ try {
   await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ productId: "mutton-masala", slug: "mutton-masala", name: "Mutton Masala", te: "", image: "/images/mutton-masala.jpg", variantId: "mutton-masala-100g", variantLabel: "100 g pack", unitLabel: "pack", price: 145, qty: 1 }]))`);
   await go("/cart");
   const cartText = await bodyText();
-  check("Bag page shows the staff price", cartText.includes("₹150") && !cartText.includes("₹145"));
+  check("Bag page shows the staff price", cartText.includes("₹150") && cartText.includes("Price changed from ₹145 to ₹150"));
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
 
   // 6c. Footer links to order tracking
@@ -243,7 +256,40 @@ try {
   await clickText("Add to bag"); await sleep(400);
   const sareeQty = (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`)).find((l) => l.variantId === "ikat-silk-saree-std")?.qty ?? 0;
   check("Six sarees go in the bag", sareeQty === 6, `${sareeQty} in bag`);
+
+  // 9c. The bag stops at stock and says so when stock drops
+  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.stock["ikat-silk-saree-std"] = 7; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); })()`);
+  await go("/cart");
+  for (let i = 0; i < 3; i++) { await evaluate(`document.querySelector('button[aria-label^="Increase quantity of"]')?.click()`); await sleep(120); }
+  const capped = (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1"))`))[0]?.qty;
+  check("Bag + button stops at the stock (7)", capped === 7, `${capped} in bag`);
+  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.stock["ikat-silk-saree-std"] = 2; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); window.dispatchEvent(new Event("telanganam-store-updated")); })()`);
+  await go("/cart");
+  check("Bag says Only 2 left when stock drops", (await bodyText()).includes("Only 2 left."));
+  await clickText("Change to 2"); await sleep(300);
+
+  // 9d. WELCOME10 is once per mobile number
+  await go("/checkout");
+  await fill('input[autocomplete="tel"]', "9876543210");
+  await fill("#coupon", "WELCOME10");
+  await clickText("Apply"); await sleep(300);
+  check("WELCOME10 refused for a mobile that already used it", (await bodyText()).includes("already been used with this mobile number"));
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
+
+  // 9e. An order left unpaid past the payment window is cancelled and its stock goes back
+  await evaluate(`(() => {
+    const s = JSON.parse(localStorage.getItem("telanganam_store_v1"));
+    s.stock["ikat-silk-saree-std"] = 5;
+    s.orders.push({ number: "TLG-OLD-UNPAID", createdAt: new Date(Date.now() - 25 * 3600e3).toISOString(),
+      customer: { name: "Old", phone: "9000000000", email: "", address: "x", city: "Hyderabad", state: "Telangana", pincode: "500038", zone: "hyderabad" },
+      giftNote: "", items: [{ productId: "ikat-silk-saree", slug: "ikat-silk-saree", variantId: "ikat-silk-saree-std", name: "Saree", te: "", image: "", variantLabel: "", sku: "", hsn: "5007", gstRate: 5, qty: 2, unitPrice: 12500, batches: [] }],
+      subtotal: 25000, couponCode: null, discount: 0, shipping: 0, total: 25000, status: "placed", payment: "pending", courier: "", awb: "", returnRequest: null, staffNotes: [], history: [] });
+    localStorage.setItem("telanganam_store_v1", JSON.stringify(s));
+  })()`);
+  await go("/admin/orders");
+  await sleep(500);
+  const stale = (await store()).orders.find((o) => o.number === "TLG-OLD-UNPAID");
+  check("Unpaid order cancelled after 24 hours, stock back", stale?.status === "cancelled" && (await store()).stock["ikat-silk-saree-std"] === 7, `${stale?.status}, stock ${(await store()).stock["ikat-silk-saree-std"]}`);
 
   // 10. Reports and coupons pages render
   await go("/admin/reports");

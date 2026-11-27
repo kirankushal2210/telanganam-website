@@ -130,10 +130,6 @@ export function TrackOrderClient() {
                 </button>
               )}
             </div>
-          ) : order.returnRequest ? (
-            <p className="max-w-[860px] rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)]">
-              Return requested. Our team will call you to arrange the pickup.
-            </p>
           ) : null}
         </div>
       ) : null}

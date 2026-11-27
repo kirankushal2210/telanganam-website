@@ -11,6 +11,7 @@ import {
   useTransform,
 } from "motion/react";
 import { useCart } from "@/context/CartContext";
+import { BagLineNotice, atMax } from "@/components/shop/BagLineNotice";
 import { SITE_CONFIG } from "@/data/config";
 import { formatInr, formatPrice } from "@/lib/format";
 import { buildCartWhatsAppMessage } from "@/lib/whatsapp";
@@ -317,7 +318,8 @@ export function CartDrawer() {
                               onClick={() =>
                                 setQty(item.variantId, item.qty + 1)
                               }
-                              className="control-transition w-8 h-8 grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-r-lg cursor-pointer"
+                              disabled={atMax(item)}
+                              className="control-transition w-8 h-8 grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-r-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               aria-label={`Increase quantity for ${item.name}`}
                             >
                               <PlusIcon className="w-4 h-4" />
@@ -330,6 +332,7 @@ export function CartDrawer() {
                               : formatPrice(item.price)}
                           </span>
                         </div>
+                        <BagLineNotice item={item} />
                       </div>
                     </li>
                   ))}

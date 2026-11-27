@@ -4,6 +4,7 @@ import {
   type ProductSubType,
   type ProductVariant,
 } from "@/data/catalog";
+import { SITE_CONFIG } from "@/data/config";
 
 // Stock-keeping details for every size: SKU code, shipping weight and the
 // HSN code + GST rate used on invoices and in the GST report.
@@ -43,6 +44,8 @@ export interface VariantMeta {
   // Food is tracked in dated batches; everything else as a plain count
   isFood: boolean;
   shelfLifeDays: number | null;
+  // Food: a batch with fewer days than this left is not sold
+  minDaysLeft: number;
 }
 
 // "250 g" → 250, "1 kg" → 1000, "1.25 kg" → 1250; null for metres etc.
@@ -79,6 +82,9 @@ for (const product of PRODUCTS) {
       gstRate: tax.gstRate,
       isFood,
       shelfLifeDays: isFood ? (SHELF_LIFE_DAYS[product.subType] ?? 30) : null,
+      minDaysLeft: isFood
+        ? ((SITE_CONFIG.minShelfDaysLeft as Partial<Record<ProductSubType, number>>)[product.subType] ?? 7)
+        : 0,
     });
   }
 }

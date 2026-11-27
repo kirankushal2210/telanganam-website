@@ -5,8 +5,9 @@ import { getVariantMeta } from "@/data/skus";
 import { useStore } from "@/lib/store/store";
 import { STATUS_LABEL } from "@/lib/store/orders";
 import { addDays, formatDay, istDate } from "@/lib/store/dates";
-import type { Order } from "@/lib/store/types";
-import { formatInr } from "@/lib/format";
+import type { LineTax, Order } from "@/lib/store/types";
+import { formatInr, formatInrPaise } from "@/lib/format";
+import { computeTax } from "@/lib/store/tax";
 import { BTN_SECONDARY, Card, Empty, PageTitle, TD, TH, TableWrap } from "@/components/admin/ui";
 
 const PERIODS = [
@@ -30,10 +31,24 @@ function downloadCsv(filename: string, rows: (string | number)[][]) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+// GST for each line and the delivery charge, as recorded on the order; older
+// orders without it are worked out the same way from their totals
+function orderTax(order: Order) {
+  if (order.tax && order.items.every((i) => i.tax)) {
+    return { lines: order.items.map((i) => i.tax!), order: order.tax };
+  }
+  return computeTax(
+    order.items.map((i) => ({ amount: i.unitPrice * i.qty, gstRate: i.gstRate })),
+    order.discount,
+    order.shipping,
+    order.customer.state ?? (order.customer.zone === "hyderabad" ? "Telangana" : undefined),
+  );
+}
+
 // Each item's share of the order after the coupon, so GST is on what was paid
 function lineValues(order: Order) {
-  const factor = order.subtotal > 0 ? (order.subtotal - order.discount) / order.subtotal : 1;
-  return order.items.map((i) => ({ item: i, value: i.unitPrice * i.qty * factor }));
+  const tax = orderTax(order);
+  return order.items.map((i, n) => ({ item: i, value: tax.lines[n].amount, tax: tax.lines[n] }));
 }
 
 export function AdminReports() {
@@ -75,20 +90,34 @@ export function AdminReports() {
   const top = [...byProduct.values()].sort((a, b) => b.value - a.value).slice(0, 10);
 
   // GST by HSN; shop prices are treated as GST-inclusive
-  const byHsn = new Map<string, { hsn: string; label: string; rate: number; gross: number }>();
+  type GstRow = { hsn: string; label: string; rate: number; gross: number; taxable: number; cgst: number; sgst: number; igst: number };
+  const byHsn = new Map<string, GstRow>();
+  const addTo = (key: string, base: Omit<GstRow, "gross" | "taxable" | "cgst" | "sgst" | "igst">, t: LineTax) => {
+    const row = byHsn.get(key) ?? { ...base, gross: 0, taxable: 0, cgst: 0, sgst: 0, igst: 0 };
+    row.gross += t.amount;
+    row.taxable += t.taxable;
+    row.cgst += t.cgst;
+    row.sgst += t.sgst;
+    row.igst += t.igst;
+    byHsn.set(key, row);
+  };
   for (const o of inPeriod) {
-    for (const { item, value } of lineValues(o)) {
+    for (const { item, tax } of lineValues(o)) {
       const meta = getVariantMeta(item.variantId);
-      const key = `${item.hsn}-${item.gstRate}`;
-      const row = byHsn.get(key) ?? { hsn: item.hsn, label: meta?.hsnLabel ?? "", rate: item.gstRate, gross: 0 };
-      row.gross += value;
-      byHsn.set(key, row);
+      addTo(`${item.hsn}-${item.gstRate}`, { hsn: item.hsn, label: meta?.hsnLabel ?? "", rate: item.gstRate }, tax);
+    }
+    const ship = orderTax(o).order.shipping;
+    if (ship.amount > 0) {
+      addTo(`ship-${ship.rate}`, { hsn: "9965", label: "Delivery charges", rate: ship.rate }, ship);
     }
   }
-  const gst = [...byHsn.values()].map((r) => {
-    const taxable = r.gross / (1 + r.rate / 100);
-    return { ...r, taxable: round2(taxable), tax: round2(r.gross - taxable) };
-  });
+  const gst = [...byHsn.values()].map((r) => ({
+    ...r,
+    taxable: round2(r.taxable),
+    cgst: round2(r.cgst),
+    sgst: round2(r.sgst),
+    igst: round2(r.igst),
+  }));
 
   const periodLabel = PERIODS.find((p) => p.days === days)?.label ?? "";
 
@@ -103,16 +132,13 @@ export function AdminReports() {
 
   const exportItems = () =>
     downloadCsv(`telanganam-order-items-${today}.csv`, [
-      ["Order", "Date", "SKU", "Product", "Size", "Qty", "Unit price", "Line value after coupon", "HSN", "GST %", "Taxable value", "GST", "Batches"],
+      ["Order", "Date", "State", "SKU", "Product", "Size", "Qty", "Unit price", "Line value after coupon", "HSN", "GST %", "Taxable value", "CGST", "SGST", "IGST", "Batches"],
       ...inPeriod.flatMap((o) =>
-        lineValues(o).map(({ item, value }) => {
-          const taxable = value / (1 + item.gstRate / 100);
-          return [
-            o.number, istDate(new Date(o.createdAt)), item.sku, item.name, item.variantLabel, item.qty, item.unitPrice,
-            round2(value), item.hsn, item.gstRate, round2(taxable), round2(value - taxable),
-            item.batches.map((b) => `${b.code}x${b.qty}`).join(" "),
-          ];
-        }),
+        lineValues(o).map(({ item, value, tax }) => [
+          o.number, istDate(new Date(o.createdAt)), o.customer.state ?? "", item.sku, item.name, item.variantLabel, item.qty, item.unitPrice,
+          round2(value), item.hsn, item.gstRate, tax.taxable, tax.cgst, tax.sgst, tax.igst,
+          item.batches.map((b) => `${b.code}x${b.qty}`).join(" "),
+        ]),
       ),
     ]);
 
@@ -193,13 +219,13 @@ export function AdminReports() {
           <Card>
             <h2 className="font-medium mb-1">GST summary by HSN</h2>
             <p className="text-xs text-[var(--text-muted)] mb-3">
-              Shop prices are treated as GST-inclusive; delivery fees are not included. Working figures until your CA confirms the HSN codes and rates.
+              Prices include GST. Delivered in Telangana: CGST + SGST; other states: IGST. Delivery charges are taxed at the rate of the goods. Working figures until your CA confirms the HSN codes and rates.
             </p>
             <TableWrap>
               <thead>
                 <tr className="border-b border-[var(--border)]">
                   <th className={TH}>HSN</th><th className={TH}>Description</th><th className={TH}>GST %</th>
-                  <th className={TH}>Sales incl. GST</th><th className={TH}>Taxable value</th><th className={TH}>GST</th>
+                  <th className={TH}>Sales incl. GST</th><th className={TH}>Taxable value</th><th className={TH}>CGST</th><th className={TH}>SGST</th><th className={TH}>IGST</th>
                 </tr>
               </thead>
               <tbody>
@@ -209,8 +235,10 @@ export function AdminReports() {
                     <td className={TD}>{r.label}</td>
                     <td className={`${TD} tabular-nums`}>{r.rate}%</td>
                     <td className={`${TD} tabular-nums`}>{formatInr(Math.round(r.gross))}</td>
-                    <td className={`${TD} tabular-nums`}>₹{r.taxable.toLocaleString("en-IN")}</td>
-                    <td className={`${TD} tabular-nums`}>₹{r.tax.toLocaleString("en-IN")}</td>
+                    <td className={`${TD} tabular-nums`}>{formatInrPaise(r.taxable)}</td>
+                    <td className={`${TD} tabular-nums`}>{formatInrPaise(r.cgst)}</td>
+                    <td className={`${TD} tabular-nums`}>{formatInrPaise(r.sgst)}</td>
+                    <td className={`${TD} tabular-nums`}>{formatInrPaise(r.igst)}</td>
                   </tr>
                 ))}
               </tbody>

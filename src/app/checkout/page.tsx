@@ -6,7 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { SITE_CONFIG } from "@/data/config";
-import { formatInr } from "@/lib/format";
+import { formatInr, formatInrPaise } from "@/lib/format";
 import { useStore } from "@/lib/store/store";
 import {
   checkCoupon,
@@ -15,8 +15,28 @@ import {
   priceBag,
 } from "@/lib/store/orders";
 import type { DeliveryZone } from "@/lib/store/types";
+import { findVariant } from "@/data/skus";
+
+const findVariantRate = (variantId: string) => findVariant(variantId)?.meta.gstRate ?? 0;
 import { isEmail, isHyderabadPin, isPin, normalisePhone } from "@/lib/validate";
 import { INDIAN_STATES, lookupPincode, type PincodeResult } from "@/lib/pincode";
+import { computeTax } from "@/lib/store/tax";
+
+const CHECKOUT_KEY = "telanganam_checkout_key";
+
+// One key per checkout: kept for the browser tab, so a double tap or a
+// refresh sends the same key and gets the same order back
+function checkoutKey() {
+  try {
+    const saved = window.sessionStorage.getItem(CHECKOUT_KEY);
+    if (saved) return saved;
+    const key = `ck-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    window.sessionStorage.setItem(CHECKOUT_KEY, key);
+    return key;
+  } catch {
+    return `ck-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+}
 
 type Lookup = { pin: string; result: PincodeResult | "loading" } | null;
 
@@ -86,10 +106,25 @@ export default function CheckoutPage() {
       ? [region, ...INDIAN_STATES]
       : INDIAN_STATES;
 
-  const coupon = appliedCoupon ? checkCoupon(state, appliedCoupon, bag.subtotal) : null;
+  const coupon = appliedCoupon
+    ? checkCoupon(state, appliedCoupon, bag.subtotal, normalisePhone(phone))
+    : null;
   const discount = coupon && coupon.ok ? coupon.discount : 0;
   const shipping = deliveryFee(bag.subtotal - discount, zone);
   const total = bag.subtotal - discount + shipping;
+  // GST already inside the total, split by where it is delivered
+  const gst = useMemo(() => {
+    const t = computeTax(
+      bag.lines.map((l) => ({
+        amount: l.unitPrice * l.qty,
+        gstRate: findVariantRate(l.variantId),
+      })),
+      discount,
+      shipping,
+      region || undefined,
+    ).order;
+    return { total: Math.round((t.cgst + t.sgst + t.igst) * 100) / 100, kind: t.kind };
+  }, [bag.lines, discount, shipping, region]);
   const freeAt =
     zone === "hyderabad"
       ? SITE_CONFIG.freeDeliveryThresholdHyderabad
@@ -114,7 +149,7 @@ export default function CheckoutPage() {
   const applyCoupon = () => {
     const code = couponInput.trim();
     if (!code) return;
-    const check = checkCoupon(state, code, bag.subtotal);
+    const check = checkCoupon(state, code, bag.subtotal, normalisePhone(phone));
     if (check.ok) {
       setAppliedCoupon(check.coupon.code);
       setCouponMessage(`${check.coupon.code} applied: you save ${formatInr(check.discount)}.`);
@@ -148,12 +183,16 @@ export default function CheckoutPage() {
       },
       giftNote,
       couponCode: coupon && coupon.ok ? appliedCoupon : "",
+      checkoutKey: checkoutKey(),
     });
     if (!result.ok) {
       setPlacing(false);
       setSubmitError(result.error);
       return;
     }
+    try {
+      window.sessionStorage.removeItem(CHECKOUT_KEY);
+    } catch {}
     clearCart();
     router.push(`/order?no=${encodeURIComponent(result.order.number)}&new=1`);
   };
@@ -414,7 +453,11 @@ export default function CheckoutPage() {
             <div className="flex justify-between items-baseline pt-2 border-t border-[var(--border)]">
               <span className="font-medium text-[var(--text-primary)]">Total</span>
               <span className="font-display text-2xl font-medium text-[var(--text-primary)] tabular-nums">{formatInr(total)}</span>
-            </div>          </div>
+            </div>
+            <p className="text-xs text-[var(--text-muted)] tabular-nums">
+              Includes GST of {formatInrPaise(gst.total)}
+              {region ? (gst.kind === "intra" ? " (CGST + SGST)" : " (IGST)") : ""}.
+            </p>          </div>
         </aside>
       </div>
     </div>

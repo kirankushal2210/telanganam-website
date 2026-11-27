@@ -4,15 +4,16 @@ import React from "react";
 import Image from "next/image";
 import Link from "next/link";
 import type { Order, OrderStatus } from "@/lib/store/types";
-import { STATUS_LABEL } from "@/lib/store/orders";
-import { formatInr } from "@/lib/format";
+import { RETURN_LABEL, STATUS_LABEL, paymentDeadline, returnStatus } from "@/lib/store/orders";
+import { formatInr, formatInrPaise } from "@/lib/format";
+import { SITE_CONFIG } from "@/data/config";
 import { formatDateTime, formatDay } from "@/lib/store/dates";
 import { CheckIcon } from "@/components/brand/Icons";
 
 const STEPS: OrderStatus[] = ["placed", "packed", "shipped", "delivered"];
 
 const PAYMENT_LABEL: Record<Order["payment"], string> = {
-  pending: "Payment pending: our team will send a UPI link",
+  pending: "Awaiting payment: our team will send a UPI link",
   paid: "Paid",
   "refund-due": "Refund being processed",
   refunded: "Refunded",
@@ -63,6 +64,22 @@ export function OrderView({ order }: { order: Order }) {
 
         <OrderProgress order={order} />
 
+        {order.status === "placed" && order.payment === "pending" ? (
+          <p className="rounded-lg bg-[var(--accent-tint)] px-4 py-3 text-sm text-[var(--text-primary)]">
+            Awaiting payment. Please pay the UPI link we send on WhatsApp by{" "}
+            <b>{formatDateTime(paymentDeadline(order).toISOString())}</b>; unpaid orders are
+            cancelled after {SITE_CONFIG.paymentWindowHours} hours.
+          </p>
+        ) : null}
+
+        {order.returnRequest ? (
+          <p className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)]">
+            {RETURN_LABEL[returnStatus(order)!]}
+            {returnStatus(order) === "rejected" && order.returnRequest.note ? `: ${order.returnRequest.note}` : "."}
+            {returnStatus(order) === "received" && order.payment !== "paid" ? " Your refund is on its way." : ""}
+          </p>
+        ) : null}
+
         {order.status === "shipped" || order.status === "delivered" ? (
           <p className="text-sm text-[var(--text-primary)]">
             Courier: <b>{order.courier || "—"}</b>
@@ -107,6 +124,19 @@ export function OrderView({ order }: { order: Order }) {
           ) : null}
           <div className="flex justify-between"><dt className="text-[var(--text-muted)]">Delivery</dt><dd className="tabular-nums">{order.shipping === 0 ? "Free" : formatInr(order.shipping)}</dd></div>
           <div className="flex justify-between items-baseline pt-2 border-t border-[var(--border)]"><dt className="font-medium">Total</dt><dd className="font-display text-xl font-medium tabular-nums">{formatInr(order.total)}</dd></div>
+          {order.tax ? (
+            <div className="flex justify-between text-xs text-[var(--text-muted)]">
+              <dt>
+                Includes GST{" "}
+                {order.tax.kind === "intra"
+                  ? `(CGST ${formatInrPaise(order.tax.cgst)} + SGST ${formatInrPaise(order.tax.sgst)})`
+                  : "(IGST)"}
+              </dt>
+              <dd className="tabular-nums">
+                {formatInrPaise(Math.round((order.tax.cgst + order.tax.sgst + order.tax.igst) * 100) / 100)}
+              </dd>
+            </div>
+          ) : null}
         </dl>
       </section>
 

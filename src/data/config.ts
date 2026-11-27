@@ -24,4 +24,16 @@ export const SITE_CONFIG = {
   // Days after delivery a handloom can be returned. Placeholder until the
   // business confirms it; used by order tracking and the returns policy.
   returnWindowDays: 7,
+
+  /* Checkout and order rules (see "Telanganam Cart and Checkout Logic").
+     Suggested defaults until the business confirms them. */
+  // Hours an order may wait for payment before it is cancelled and its
+  // stock goes back (manual UPI links; becomes minutes with Razorpay)
+  paymentWindowHours: 24,
+  // Most of one size in one order; more goes to a bulk enquiry
+  maxQtyPerLine: 25,
+  // Food is not sold with fewer days than this left before best-before
+  minShelfDaysLeft: { "spice-blend": 30, savoury: 10, sweet: 7, "gift-box": 7 },
+  // GST: orders delivered in this state pay CGST + SGST, others IGST
+  sellerState: "Telangana",
 } as const;

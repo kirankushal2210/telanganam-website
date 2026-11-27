@@ -14,3 +14,8 @@ export function formatPrice(
 export function formatInr(amount: number): string {
   return `₹${amount.toLocaleString("en-IN")}`;
 }
+
+// GST and other amounts shown to the paisa: ₹27.62
+export function formatInrPaise(amount: number): string {
+  return `₹${amount.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}

@@ -28,6 +28,40 @@ export interface OrderItem {
   unitPrice: number;
   // Food batches the items were picked from, oldest first
   batches: { code: string; qty: number; bestBefore: string }[];
+  // GST inside this line, after its share of the coupon (in rupees, to the
+  // paisa). Missing on orders placed before GST was recorded.
+  tax?: LineTax;
+}
+
+export interface LineTax {
+  amount: number; // what the customer paid for this line, after the coupon
+  discountShare: number;
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+}
+
+export interface OrderTax {
+  // CGST + SGST when delivered in the seller's state, IGST otherwise
+  kind: "intra" | "inter";
+  taxable: number;
+  cgst: number;
+  sgst: number;
+  igst: number;
+  // Delivery charge, taxed at the highest rate of the goods it carries
+  shipping: LineTax & { rate: number };
+}
+
+export type ReturnStatus = "requested" | "approved" | "rejected" | "received";
+
+export interface ReturnRequest {
+  at: string;
+  reason: string;
+  // Missing on requests made before staff could act on them = "requested"
+  status?: ReturnStatus;
+  note?: string; // staff's reason when rejecting, shown to the customer
+  restocked?: boolean;
 }
 
 export interface OrderEvent {
@@ -61,7 +95,11 @@ export interface Order {
   payment: PaymentStatus;
   courier: string;
   awb: string;
-  returnRequest: { at: string; reason: string } | null;
+  tax?: OrderTax;
+  // One-time key from the checkout page: the same key never makes a second
+  // order (double tap, refresh, back button)
+  checkoutKey?: string;
+  returnRequest: ReturnRequest | null;
   staffNotes: { at: string; text: string }[];
   history: OrderEvent[];
 }
@@ -109,6 +147,8 @@ export interface Coupon {
   usageLimit: number | null;
   used: number;
   active: boolean;
+  // First-order codes: once per mobile number
+  oncePerCustomer?: boolean;
 }
 
 export interface StoreState {

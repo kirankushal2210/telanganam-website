@@ -84,6 +84,7 @@ function seed(): StoreState {
         usageLimit: null,
         used: 0,
         active: true,
+        oncePerCustomer: true,
       },
       {
         code: "PANDUGA100",
@@ -106,7 +107,14 @@ function seed(): StoreState {
 function upgrade(saved: unknown): StoreState | null {
   const s = saved as { version?: number } | null;
   if (!s) return null;
-  if (s.version === 2) return saved as StoreState;
+  if (s.version === 2) {
+    const v2 = saved as StoreState;
+    // WELCOME10 became a first-order code after v2 copies were saved
+    const needsFlag = v2.coupons.some((c) => c.code === "WELCOME10" && c.oncePerCustomer === undefined);
+    return needsFlag
+      ? { ...v2, coupons: v2.coupons.map((c) => (c.code === "WELCOME10" && c.oncePerCustomer === undefined ? { ...c, oncePerCustomer: true } : c)) }
+      : v2;
+  }
   if (s.version !== 1) return null;
   const old = saved as Omit<StoreState, "version">;
   const stock = { ...old.stock };
@@ -198,8 +206,10 @@ export function sellableBatches(
   // during server rendering)
   if (!state.ready) return [];
   const today = todayYmd ?? istDate();
+  // Not expired, and enough life left that it arrives fresh
+  const lastSellable = addDays(today, findVariant(variantId)?.meta.minDaysLeft ?? 0);
   return state.batches
-    .filter((b) => b.variantId === variantId && b.qty > 0 && b.bestBefore >= today)
+    .filter((b) => b.variantId === variantId && b.qty > 0 && b.bestBefore >= lastSellable)
     .sort((a, b) => a.bestBefore.localeCompare(b.bestBefore));
 }
 

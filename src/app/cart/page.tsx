@@ -9,6 +9,7 @@ import { PRODUCTS } from "@/data/catalog";
 import { formatInr, formatPrice } from "@/lib/format";
 import { buildCartWhatsAppMessage } from "@/lib/whatsapp";
 import { ProductCard } from "@/components/shop/ProductCard";
+import { BagLineNotice, atMax } from "@/components/shop/BagLineNotice";
 import {
   BagIcon,
   MessageIcon,
@@ -136,7 +137,8 @@ export default function CartPage() {
                       <button
                         type="button"
                         onClick={() => setQty(item.variantId, item.qty + 1)}
-                        className="control-transition w-9 h-full grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-r-lg cursor-pointer"
+                        disabled={atMax(item)}
+                        className="control-transition w-9 h-full grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-r-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                         aria-label={`Increase quantity of ${item.name}`}
                       >
                         <PlusIcon className="w-4 h-4" />
@@ -150,6 +152,7 @@ export default function CartPage() {
                         : formatPrice(item.price)}
                     </span>
                   </div>
+                  <BagLineNotice item={item} />
                 </div>
               </li>
             ))}

@@ -7,8 +7,13 @@ import {
   STATUS_LABEL,
   addOrderNote,
   canCancel,
+  RETURN_LABEL,
   cancelOrder,
+  decideReturn,
   findOrder,
+  paymentDeadline,
+  receiveReturn,
+  returnStatus,
   markDelivered,
   markPacked,
   markPaid,
@@ -17,7 +22,7 @@ import {
 } from "@/lib/store/orders";
 import type { Order, OrderStatus } from "@/lib/store/types";
 import { formatDateTime, formatDay } from "@/lib/store/dates";
-import { formatInr } from "@/lib/format";
+import { formatInr, formatInrPaise } from "@/lib/format";
 import {
   BTN,
   BTN_SECONDARY,
@@ -48,6 +53,8 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
   const [note, setNote] = useState("");
   const [cancelReason, setCancelReason] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [returnNote, setReturnNote] = useState("");
+  const paid = order.payment === "paid";
 
   const waText = encodeURIComponent(
     `Namaste ${order.customer.name}, this is Telanganam about your order ${order.number} (${formatInr(order.total)}).`,
@@ -64,7 +71,9 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
               {STATUS_LABEL[order.status]}
             </Badge>
             <Badge tone={order.payment === "paid" ? "good" : "warn"}>{PAYMENT_TEXT[order.payment]}</Badge>
-            {order.returnRequest ? <Badge tone="warn">Return requested</Badge> : null}
+            {order.returnRequest ? (
+              <Badge tone={returnStatus(order) === "received" ? "good" : "warn"}>{RETURN_LABEL[returnStatus(order)!]}</Badge>
+            ) : null}
           </div>
         </div>
         <button type="button" className={BTN_SECONDARY} onClick={onClose}>Close</button>
@@ -114,6 +123,14 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
             {order.discount ? ` · Coupon ${order.couponCode} −${formatInr(order.discount)}` : ""} · Delivery{" "}
             {order.shipping ? formatInr(order.shipping) : "free"} · <b>Total {formatInr(order.total)}</b>
           </p>
+          {order.tax ? (
+            <p className="mt-1 text-xs text-[var(--text-muted)] tabular-nums">
+              Taxable {formatInrPaise(order.tax.taxable)} ·{" "}
+              {order.tax.kind === "intra"
+                ? `CGST ${formatInrPaise(order.tax.cgst)} · SGST ${formatInrPaise(order.tax.sgst)}`
+                : `IGST ${formatInrPaise(order.tax.igst)}`}
+            </p>
+          ) : null}
         </div>
       </div>
 
@@ -125,18 +142,27 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
           <div className="flex flex-wrap items-center gap-2">
             <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className={INPUT} aria-label="Payment method">
               <option>UPI</option>
-              <option>Cash on delivery</option>
+              <option>Card</option>
               <option>Bank transfer</option>
             </select>
             <button type="button" className={BTN} onClick={() => markPaid(order.number, payMethod)}>Mark payment received</button>
+            {order.status === "placed" ? (
+              <span className="text-xs text-[var(--text-muted)]">
+                Cancels itself if unpaid by {formatDateTime(paymentDeadline(order).toISOString())}.
+              </span>
+            ) : null}
           </div>
         ) : null}
 
-        {order.status === "placed" ? (
+        {!paid && (order.status === "placed" || order.status === "packed") ? (
+          <p className="text-xs text-[var(--text-muted)]">Packing and shipping open once the payment is received.</p>
+        ) : null}
+
+        {order.status === "placed" && paid ? (
           <button type="button" className={BTN} onClick={() => markPacked(order.number)}>Mark packed</button>
         ) : null}
 
-        {order.status === "packed" || order.status === "placed" ? (
+        {(order.status === "packed" || order.status === "placed") && paid ? (
           <div className="flex flex-wrap items-center gap-2">
             <input value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="Courier (e.g. Delhivery)" className={INPUT} aria-label="Courier" />
             <input value={awb} onChange={(e) => setAwb(e.target.value)} placeholder="AWB / tracking number" className={`${INPUT} font-mono`} aria-label="AWB number" />
@@ -148,6 +174,22 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
 
         {order.status === "shipped" ? (
           <button type="button" className={BTN} onClick={() => markDelivered(order.number)}>Mark delivered</button>
+        ) : null}
+
+        {returnStatus(order) === "requested" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" className={BTN} onClick={() => decideReturn(order.number, true)}>Approve return, arrange pickup</button>
+            <input value={returnNote} onChange={(e) => setReturnNote(e.target.value)} placeholder="Reason, if not accepting" className={INPUT} aria-label="Reason for not accepting the return" />
+            <button type="button" className={BTN_SECONDARY} disabled={!returnNote.trim()} onClick={() => decideReturn(order.number, false, returnNote)}>Don&apos;t accept</button>
+          </div>
+        ) : null}
+
+        {returnStatus(order) === "approved" ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-sm">Piece back and checked:</span>
+            <button type="button" className={BTN} onClick={() => receiveReturn(order.number, true)}>Received, put back in stock</button>
+            <button type="button" className={BTN_SECONDARY} onClick={() => receiveReturn(order.number, false)}>Received, can&apos;t be resold</button>
+          </div>
         ) : null}
 
         {order.payment === "refund-due" ? (
