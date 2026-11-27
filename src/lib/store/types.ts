@@ -110,7 +110,7 @@ export interface Coupon {
 }
 
 export interface StoreState {
-  version: 1;
+  version: 2;
   // false only in the placeholder used before the browser has loaded
   ready: boolean;
   seededAt: string;

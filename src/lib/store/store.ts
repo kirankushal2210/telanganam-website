@@ -19,7 +19,7 @@ const STORE_EVENT = "telanganam-store-updated";
 // Shown on the server and during the first paint, before the browser copy
 // is read: no stock figures, so nothing renders as sold out by mistake
 const PLACEHOLDER: StoreState = {
-  version: 1,
+  version: 2,
   ready: false,
   seededAt: "",
   stock: {},
@@ -32,6 +32,13 @@ const PLACEHOLDER: StoreState = {
   coupons: [],
   counters: { order: 0, enquiry: 0, batch: 0 },
 };
+
+// Demo starting stock for non-food sizes. Staff replace these with real
+// counts in Admin > Stock & batches; the bag never allows more than this.
+function startingStock(product: { id: string; category: string; subType?: string }) {
+  if (product.category === "handlooms") return product.subType === "fabric" ? 60 : 20;
+  return product.id === "telanganam-utsav-hamper" ? 15 : 30;
+}
 
 // Starting stock so the shop and admin have something to show
 function seed(): StoreState {
@@ -56,14 +63,8 @@ function seed(): StoreState {
       });
       return;
     }
-    if (product.category === "handlooms") {
-      lowStockLimit[variant.id] = 2;
-      // Handwoven pieces are few; a couple start low to show the badge
-      stock[variant.id] = product.subType === "fabric" ? 12 : (i % 3) + 1;
-      return;
-    }
-    lowStockLimit[variant.id] = 3;
-    stock[variant.id] = product.id === "telanganam-utsav-hamper" ? 6 : 15;
+    lowStockLimit[variant.id] = product.category === "handlooms" ? 2 : 3;
+    stock[variant.id] = startingStock(product);
   });
 
   return {
@@ -99,6 +100,23 @@ function seed(): StoreState {
   };
 }
 
+// Brings an older saved copy up to date, keeping its orders and enquiries.
+// Version 1 started handlooms at 1–3 pieces, so the bag stopped at 2 or 3;
+// version 2 tops non-food stock up to the new starting counts.
+function upgrade(saved: unknown): StoreState | null {
+  const s = saved as { version?: number } | null;
+  if (!s) return null;
+  if (s.version === 2) return saved as StoreState;
+  if (s.version !== 1) return null;
+  const old = saved as Omit<StoreState, "version">;
+  const stock = { ...old.stock };
+  for (const { product, variant, meta } of ALL_VARIANTS) {
+    if (meta.isFood) continue;
+    stock[variant.id] = Math.max(stock[variant.id] ?? 0, startingStock(product));
+  }
+  return { ...old, version: 2, stock };
+}
+
 let cachedRaw: string | null = null;
 let cachedState: StoreState = PLACEHOLDER;
 
@@ -117,8 +135,12 @@ export function readStore(): StoreState {
     }
     const parsed = JSON.parse(raw) as StoreState;
     cachedRaw = raw;
-    cachedState =
-      parsed && parsed.version === 1 ? { ...parsed, ready: true } : seed();
+    const current = upgrade(parsed);
+    cachedState = current ? { ...current, ready: true } : seed();
+    if (current !== parsed) {
+      cachedRaw = JSON.stringify(cachedState);
+      window.localStorage.setItem(STORAGE_KEY, cachedRaw);
+    }
     return cachedState;
   } catch {
     // Storage blocked (private mode): work from memory for this visit

@@ -118,6 +118,9 @@ try {
   await sleep(400);
   const cart = await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`);
   check("ADD puts Mutton Masala in the bag", added && cart.length === 1, `${cart.length} line(s)`);
+  // Starting stock is plentiful, so make one saree scarce to see the badge
+  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); for (const k of Object.keys(s.stock)) if (k.startsWith("ikat-silk-saree")) s.stock[k] = 1; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); })()`);
+  await go("/shop");
   const lowBadge = (await bodyText()).match(/Only \d+ left/);
   check("Low-stock badge shows on the shop", Boolean(lowBadge), lowBadge?.[0] ?? "none");
 
@@ -224,6 +227,15 @@ try {
   check("Booking enquiry saved with a reference", enq.length === 1 && /^ENQ-/.test(enq[0].ref), enq[0]?.ref ?? "none");
   await go("/admin/enquiries");
   check("Enquiry shows in staff admin", (await bodyText()).includes("Enquiry Tester"));
+
+  // 9b. More than two sarees fit in the bag (stock no longer starts at 1–3)
+  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.stock["ikat-silk-saree-std"] = 20; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); localStorage.setItem("telanganam_cart_v1", "[]"); })()`);
+  await go("/shop/ikat-silk-saree");
+  for (let i = 0; i < 5; i++) { await evaluate(`document.querySelector('button[aria-label="Increase quantity"]')?.click()`); await sleep(80); }
+  await clickText("Add to bag"); await sleep(400);
+  const sareeQty = (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`)).find((l) => l.variantId === "ikat-silk-saree-std")?.qty ?? 0;
+  check("Six sarees go in the bag", sareeQty === 6, `${sareeQty} in bag`);
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
 
   // 10. Reports and coupons pages render
   await go("/admin/reports");
