@@ -70,78 +70,19 @@ export default function HomePage() {
       />
       <IkatBand />
 
-      {/* Hero: one scene photograph, the headline on its empty side */}
-      <section className="relative overflow-hidden">
-        {/* The photo sits behind the text on the right at every width;
-            the fade keeps the headline readable over it */}
-        <div className="absolute inset-0">
-          <Image
-            src="/images/hero-telanganam.jpg"
-            alt="Stone-ground masala in a brass bowl, sakinalu on a terracotta plate, and Pochampally ikat silk"
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover object-[78%_50%] lg:object-right"
-          />
-          <div
-            className="absolute inset-0 lg:inset-y-0 lg:left-0 lg:right-auto lg:w-[72%] bg-gradient-to-r from-[var(--bg)] from-30% via-[var(--bg)]/85 to-[var(--bg)]/25 lg:from-40% lg:via-[var(--bg)]/80 lg:to-transparent"
-            aria-hidden="true"
-          />
-        </div>
-
-        <div
-          className={`relative ${CONTAINER} py-16 sm:py-20 lg:py-28 min-h-[520px] lg:min-h-[640px] flex flex-col justify-center`}
-        >
-          <div className="hero-enter max-w-[600px]">
-            <h1 className="font-display text-[clamp(2.75rem,6.4vw,5.25rem)] font-semibold text-balance text-[var(--text-primary)]">
-              The Original Taste &amp; Weave of Telangana
-            </h1>
-            <p
-              lang="te"
-              className="mt-3 font-telugu text-lg text-[var(--text-muted)]"
-            >
-              అసలైన తెలంగాణ రుచి, మగ్గం సిరి
-            </p>
-            <p className="mt-6 text-base sm:text-lg text-[var(--text-muted)] max-w-[46ch] leading-relaxed">
-              Stone-ground masalas, handmade pindi vantalu and Pochampally ikat,
-              plus catering, pandugas and folk nights, from our family kitchens
-              in Hyderabad.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/shop" className={PRIMARY_BUTTON}>
-                Shop pantry &amp; handlooms
-              </Link>
-              <Link href="/book" className={SECONDARY_BUTTON}>
-                Plan catering or an event
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Thesis: one sentence, most of the band left empty */}
-      <section className={SECTION} aria-label="About Telanganam">
-        <div className={`${CONTAINER} grid grid-cols-12`}>
-          <p className="col-span-12 lg:col-span-8 font-display text-[clamp(1.75rem,3.6vw,3.25rem)] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--text-primary)]">
-            Telanganam is the shop of Pakka Telangana, the home-style kitchen
-            that opened in SR Nagar and Kompally on 31 October 2025.
-          </p>
-        </div>
-      </section>
-
-      {/* Shop */}
+      {/* Shop first: the products are the first thing a visitor sees */}
       {/* The shop sits on white so the product photos read true */}
       <section
-        className={`${SECTION} bg-[var(--bg)] text-[var(--text-primary)]`}
+        className="pt-6 pb-16 sm:pt-8 lg:pt-10 lg:pb-24 bg-[var(--bg)] text-[var(--text-primary)]"
         id="shop"
         data-page-theme="light"
       >
         <div className={CONTAINER}>
-          <header className="max-w-xl mb-10">
+          <header className="max-w-xl mb-6">
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h2 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
+              <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[var(--text-primary)]">
                 Shop Telanganam
-              </h2>
+              </h1>
               <span
                 lang="te"
                 className="font-telugu text-base text-[var(--text-muted)]"
@@ -149,8 +90,8 @@ export default function HomePage() {
                 మా షాప్
               </span>
             </div>
-            <p className="mt-4 text-[var(--text-muted)]">
-              We ship across India, or you can order on WhatsApp.
+            <p className="mt-2 text-[var(--text-muted)]">
+              Stone-ground masalas, pindi vantalu and Pochampally handlooms. We ship across India, or you can order on WhatsApp.
             </p>
           </header>
 
@@ -181,6 +122,64 @@ export default function HomePage() {
             </div>
           </header>
           <ServiceTiles />
+        </div>
+      </section>
+
+      {/* Brand story: one scene photograph, now below the shop */}
+      <section className="relative overflow-hidden">
+        {/* The photo sits behind the text on the right at every width;
+            the fade keeps the headline readable over it */}
+        <div className="absolute inset-0">
+          <Image
+            src="/images/hero-telanganam.jpg"
+            alt="Stone-ground masala in a brass bowl, sakinalu on a terracotta plate, and Pochampally ikat silk"
+            fill
+            sizes="100vw"
+            className="object-cover object-[78%_50%] lg:object-right"
+          />
+          <div
+            className="absolute inset-0 lg:inset-y-0 lg:left-0 lg:right-auto lg:w-[72%] bg-gradient-to-r from-[var(--bg)] from-30% via-[var(--bg)]/85 to-[var(--bg)]/25 lg:from-40% lg:via-[var(--bg)]/80 lg:to-transparent"
+            aria-hidden="true"
+          />
+        </div>
+
+        <div
+          className={`relative ${CONTAINER} py-16 sm:py-20 lg:py-28 min-h-[520px] lg:min-h-[640px] flex flex-col justify-center`}
+        >
+          <div className="hero-enter max-w-[600px]">
+            <h2 className="font-display text-[clamp(2.75rem,6.4vw,5.25rem)] font-semibold text-balance text-[var(--text-primary)]">
+              The Original Taste &amp; Weave of Telangana
+            </h2>
+            <p
+              lang="te"
+              className="mt-3 font-telugu text-lg text-[var(--text-muted)]"
+            >
+              అసలైన తెలంగాణ రుచి, మగ్గం సిరి
+            </p>
+            <p className="mt-6 text-base sm:text-lg text-[var(--text-muted)] max-w-[46ch] leading-relaxed">
+              Stone-ground masalas, handmade pindi vantalu and Pochampally ikat,
+              plus catering, pandugas and folk nights, from our family kitchens
+              in Hyderabad.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/shop" className={PRIMARY_BUTTON}>
+                Shop pantry &amp; handlooms
+              </Link>
+              <Link href="/book" className={SECONDARY_BUTTON}>
+                Plan catering or an event
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Thesis: one sentence, most of the band left empty */}
+      <section className={SECTION} aria-label="About Telanganam">
+        <div className={`${CONTAINER} grid grid-cols-12`}>
+          <p className="col-span-12 lg:col-span-8 font-display text-[clamp(1.75rem,3.6vw,3.25rem)] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--text-primary)]">
+            Telanganam is the shop of Pakka Telangana, the home-style kitchen
+            that opened in SR Nagar and Kompally on 31 October 2025.
+          </p>
         </div>
       </section>
 
