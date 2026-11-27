@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+/* Light tokens. [data-page-theme="light"] re-declares them on one section,
+   so a white band can sit inside the dark brown page. */
+:root,
+[data-page-theme="light"] {
+  color-scheme: light;
+  /* D2C palette: crisp white page, near-black ink, one brand colour.
+     One continuous page background; grouping comes from spacing and hairlines. */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #f4f4f2;
+  --surface-deep: #141210;
+  --border: rgba(20, 18, 16, 0.1);
+  --border-strong: rgba(20, 18, 16, 0.22);
+
+  /* Two text colours only: ink and one muted tone (6.2:1 on white).
+     --text-secondary is kept as an alias so existing classes resolve. */
+  --text-primary: #141210;
+  --text-muted: #66615b;
+  --text-secondary: var(--text-muted);
+
+  /* One brand colour: Telangana Daba brown, the logo ink (6.1:1 with white
+     text and on white) + WhatsApp green */
+  --accent: #954d41;
+  --accent-hover: #7a3d33;
+  --accent-tint: #f7ece9;
+  --accent-text: var(--accent);
+  --semantic-positive: #18794e;
+  --semantic-positive-hover: #12603d;
+  --semantic-positive-tint: #e9f5ee;
+
+  /* Logo mask colour */
+  --logo: var(--accent);
+
+  /* Product shelf plank (top face → front edge) */
+  --shelf-top-1: #e3e3e0;
+  --shelf-top-2: #fafaf9;
+  --shelf-edge-1: #ffffff;
+  --shelf-edge-2: #e8e8e5;
+
+  /* Craft colours, used only in the woven ikat hairline */
+  --craft-turmeric: #e0a21b;
+  --craft-maroon: #5a1018;
+
+  /* Shared easing curve & durations */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --shadow-sheet: -12px 0 36px rgba(20, 18, 16, 0.14);
+}
+
+/* Dark brown theme, set on <html> by URL (see ThemeSync.tsx) so the header,
+   footer and overscroll area follow. Keyed to the URL rather than to markup
+   in the page, because Next keeps visited pages mounted while hidden. */
+html[data-site-theme="brown"] {
+  color-scheme: dark;
+  --bg: #1f1411;
+  --surface: #2a1b17;
+  --surface-subtle: #2f1f1a;
+  --surface-deep: #140c0a;
+  --border: rgba(246, 234, 222, 0.12);
+  --border-strong: rgba(246, 234, 222, 0.28);
+
+  --text-primary: #f6eade; /* 15.9:1 on --bg */
+  --text-muted: #cdb7a8; /* 9.4:1 on --bg */
+
+  --accent: #954d41; /* brand brown stays the button colour */
+  --accent-hover: #a65a4c;
+  --accent-tint: #3d231d;
+  --accent-text: #e6a593; /* light terracotta for text on dark, 8.3:1 */
+  --semantic-positive-tint: #16301f;
+
+  --logo: #f3e2d2;
+
+  --shelf-top-1: #4a2c24;
+  --shelf-top-2: #5c382e;
+  --shelf-edge-1: #6a4134;
+  --shelf-edge-2: #3f251e;
+
+  --shadow-sheet: -12px 0 36px rgba(0, 0, 0, 0.45);
+}
+
+/* Logo drawn as a mask so one transparent PNG takes the theme's colour */
+.logo-mark {
+  display: block;
+  aspect-ratio: 788 / 297;
+  background-color: var(--logo);
+  -webkit-mask: url("/images/telanganam-logo.png") center / contain no-repeat;
+  mask: url("/images/telanganam-logo.png") center / contain no-repeat;
+  forced-color-adjust: none;
+}
+
+@theme inline {
+  --color-ink: var(--text-primary);
+  --color-ink-muted: var(--text-muted);
+  --color-chilli: var(--accent);
+  --color-leaf: var(--semantic-positive);
+  /* One type family for the whole page; Telugu script needs its own face,
+     mono is used only for spec labels. */
+  --font-display: var(--font-bricolage), system-ui, sans-serif;
+  --font-sans: var(--font-bricolage), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+  --font-telugu: var(--font-noto-telugu), sans-serif;
+}
+
+html {
+  font-size: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1.55;
+  letter-spacing: 0;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+.font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-weight: 500;
+}
+
+h1 {
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+h2 {
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+}
+
+h3,
+h4 {
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.font-telugu {
+  font-family: var(--font-telugu);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature 3px Pochampally woven hairline */
+.ikat-hairline {
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--craft-maroon) 0 12px,
+    var(--craft-turmeric) 12px 18px,
+    var(--accent) 18px 26px,
+    var(--surface-subtle) 26px 32px
+  );
+}
+
+/* Uniform control feedback using single easing curve */
+.control-transition {
+  touch-action: manipulation;
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    opacity 150ms var(--ease-out);
+}
+
+.control-transition:active {
+  transform: scale(0.985);
+}
+
+/* Grouping panel for forms and order summaries: a tone step, no border or shadow */
+.surface-card {
+  background: var(--surface-subtle);
+}
+
+/* One restrained load entrance for primary hero block */
+@keyframes heroEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-enter {
+  animation: heroEnter 280ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .hero-enter {
+    animation: none;
+  }
+  .control-transition {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease,
+      opacity 120ms ease;
+  }
+  .control-transition:active {
+    transform: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border: rgba(20, 18, 16, 0.32);
+    --border-strong: rgba(20, 18, 16, 0.56);
+    --text-muted: #3f3a35;
+  }
+}

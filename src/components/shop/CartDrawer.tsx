@@ -1,0 +1,396 @@
+"use client";
+
+import React, { useEffect, useRef } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  AnimatePresence,
+  animate,
+  motion,
+  useMotionValue,
+  useTransform,
+} from "motion/react";
+import { useCart } from "@/context/CartContext";
+import { SITE_CONFIG } from "@/data/config";
+import { formatInr, formatPrice } from "@/lib/format";
+import { buildCartWhatsAppMessage } from "@/lib/whatsapp";
+import {
+  PointerVelocityTracker,
+  TRANSITION_SHEET,
+  projectMomentum,
+  rubberband,
+} from "@/lib/motion";
+import {
+  BagIcon,
+  CloseIcon,
+  MessageIcon,
+  MinusIcon,
+  PlusIcon,
+} from "@/components/brand/Icons";
+
+const SHEET_DEFAULT_WIDTH = 420;
+
+export function CartDrawer() {
+  const {
+    items,
+    totalCount,
+    subtotal,
+    hasUnpricedItems,
+    isDrawerOpen,
+    closeDrawer,
+    setQty,
+    removeItem,
+    dispatchWhatsApp,
+  } = useCart();
+
+  const sheetRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const x = useMotionValue(SHEET_DEFAULT_WIDTH);
+  const backdropOpacity = useTransform(x, [0, SHEET_DEFAULT_WIDTH], [1, 0]);
+
+  const dragStateRef = useRef<{
+    pointerId: number | null;
+    startX: number;
+    startY: number;
+    baseOffset: number;
+    axisLocked: "x" | "y" | null;
+    tracker: PointerVelocityTracker;
+  }>({
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    baseOffset: 0,
+    axisLocked: null,
+    tracker: new PointerVelocityTracker(),
+  });
+
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    const width = sheetRef.current?.offsetWidth || SHEET_DEFAULT_WIDTH;
+    if (x.get() === 0 || x.get() > width) {
+      x.set(width);
+    }
+    const controls = animate(x, 0, TRANSITION_SHEET);
+    return () => controls.stop();
+  }, [isDrawerOpen, x]);
+
+  useEffect(() => {
+    if (!isDrawerOpen) return;
+    // Move focus into the sheet, freeze the page behind it, and hand focus
+    // back to whatever opened it once it closes.
+    const returnFocusTo = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus({ preventScroll: true });
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeDrawer();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      returnFocusTo?.focus?.({ preventScroll: true });
+    };
+  }, [isDrawerOpen, closeDrawer]);
+
+  const dismiss = () => {
+    const width = sheetRef.current?.offsetWidth || SHEET_DEFAULT_WIDTH;
+    animate(x, width, {
+      ...TRANSITION_SHEET,
+      onComplete: () => {
+        closeDrawer();
+      },
+    });
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
+    const target = e.target as HTMLElement;
+    if (target.closest("button, a, input, textarea, select")) return;
+
+    x.stop();
+    const state = dragStateRef.current;
+    state.pointerId = e.pointerId;
+    state.startX = e.clientX;
+    state.startY = e.clientY;
+    state.baseOffset = x.get();
+    state.axisLocked = null;
+    state.tracker.reset(e.clientX, e.clientY);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    const state = dragStateRef.current;
+    if (state.pointerId !== e.pointerId) return;
+
+    const dx = e.clientX - state.startX;
+    const dy = e.clientY - state.startY;
+
+    if (state.axisLocked === null) {
+      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        state.axisLocked = "x";
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignore capture fallback
+        }
+      } else {
+        state.axisLocked = "y";
+        state.pointerId = null;
+        return;
+      }
+    }
+
+    if (state.axisLocked === "x") {
+      state.tracker.push(e.clientX, e.clientY);
+      const width = sheetRef.current?.offsetWidth || SHEET_DEFAULT_WIDTH;
+      const raw = state.baseOffset + dx;
+      if (raw < 0) {
+        x.set(-rubberband(-raw, width, 0.35));
+      } else {
+        x.set(raw);
+      }
+    }
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLElement>) => {
+    const state = dragStateRef.current;
+    if (state.pointerId !== e.pointerId) return;
+    state.pointerId = null;
+
+    if (state.axisLocked !== "x") return;
+    try {
+      if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      }
+    } catch {
+      // Ignore release fallback
+    }
+
+    const width = sheetRef.current?.offsetWidth || SHEET_DEFAULT_WIDTH;
+    const current = x.get();
+    const { vx } = state.tracker.getVelocity();
+    const projected = current + projectMomentum(vx, 0.994);
+
+    if ((vx > 260 || projected > width * 0.44) && vx >= -140) {
+      dismiss();
+    } else {
+      animate(x, 0, TRANSITION_SHEET);
+    }
+  };
+
+  return (
+    <AnimatePresence>
+      {isDrawerOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex justify-end"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Your Telanganam shopping bag"
+        >
+          <motion.button
+            type="button"
+            onClick={dismiss}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={TRANSITION_SHEET}
+            style={{ opacity: backdropOpacity }}
+            className="fixed inset-0 bg-[rgba(20,18,16,0.42)] cursor-pointer"
+            aria-label="Close shopping bag"
+          />
+
+          <motion.aside
+            ref={sheetRef}
+            // The bag is always white, even over the dark brown home page
+            data-page-theme="light"
+            style={{ x }}
+            exit={{ x: SHEET_DEFAULT_WIDTH }}
+            transition={TRANSITION_SHEET}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerEnd}
+            onPointerCancel={handlePointerEnd}
+            className="relative z-10 flex h-full w-full max-w-[420px] flex-col bg-[var(--bg)] text-[var(--text-primary)] border-l border-[var(--border)] shadow-[var(--shadow-sheet)] touch-pan-y select-none sm:select-auto"
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)] bg-[var(--surface)]">
+              <div className="flex items-center gap-2">
+                <BagIcon className="w-4 h-4 text-[var(--text-secondary)]" />
+                <h2 className="font-display text-lg font-medium text-[var(--text-primary)]">
+                  Shopping Bag
+                </h2>
+                <span className="tabular-nums text-xs text-[var(--text-muted)]">
+                  ({totalCount})
+                </span>
+              </div>
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={dismiss}
+                className="control-transition w-8 h-8 rounded-lg grid place-items-center text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                aria-label="Close bag"
+              >
+                <CloseIcon className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Line Items */}
+            <div className="flex-1 overflow-y-auto px-6 py-4">
+              {items.length === 0 ? (
+                <div className="h-full flex flex-col items-center justify-center text-center py-12">
+                  <div className="w-12 h-12 rounded-xl bg-[var(--surface-subtle)] grid place-items-center text-[var(--text-secondary)] mb-4">
+                    <BagIcon className="w-4 h-4" />
+                  </div>
+                  <h3 className="font-display text-xl font-medium text-[var(--text-primary)] mb-2">
+                    Your bag is empty
+                  </h3>
+                  <p className="text-sm text-[var(--text-secondary)] max-w-xs mb-6">
+                    Select masalas, pindi vantalu, or Pochampally handlooms from
+                    the catalog.
+                  </p>
+                  <Link
+                    href="/shop"
+                    onClick={closeDrawer}
+                    className="control-transition inline-flex items-center justify-center h-10 rounded-lg bg-[var(--accent)] px-6 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+                  >
+                    Browse shop
+                  </Link>
+                </div>
+              ) : (
+                <ul className="space-y-3">
+                  {items.map((item) => (
+                    <li
+                      key={item.variantId}
+                      className="flex gap-4 rounded-xl surface-card p-3"
+                    >
+                      <Link
+                        href={`/shop/${item.slug}`}
+                        onClick={closeDrawer}
+                        className="relative w-20 h-20 rounded-lg overflow-hidden shrink-0 bg-[var(--surface-subtle)]"
+                      >
+                        <Image
+                          src={item.image}
+                          alt={item.name}
+                          fill
+                          sizes="80px"
+                          className="object-cover"
+                        />
+                      </Link>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-2">
+                          <Link
+                            href={`/shop/${item.slug}`}
+                            onClick={closeDrawer}
+                            className="font-display font-medium text-sm text-[var(--text-primary)] hover:text-[var(--accent-text)] truncate"
+                          >
+                            {item.name}
+                          </Link>
+                          <button
+                            type="button"
+                            onClick={() => removeItem(item.variantId)}
+                            className="control-transition text-xs text-[var(--text-muted)] hover:text-[var(--accent-text)] shrink-0 cursor-pointer"
+                            aria-label={`Remove ${item.name} (${item.variantLabel})`}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                          {item.variantLabel}
+                        </p>
+                        <div className="mt-3 flex items-center justify-between gap-2">
+                          <div className="inline-flex items-center h-8 rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setQty(item.variantId, item.qty - 1)
+                              }
+                              className="control-transition w-8 h-8 grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-l-lg cursor-pointer"
+                              aria-label={`Decrease quantity for ${item.name}`}
+                            >
+                              <MinusIcon className="w-4 h-4" />
+                            </button>
+                            <span className="tabular-nums w-7 text-center text-xs font-medium text-[var(--text-primary)]">
+                              {item.qty}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setQty(item.variantId, item.qty + 1)
+                              }
+                              className="control-transition w-8 h-8 grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-r-lg cursor-pointer"
+                              aria-label={`Increase quantity for ${item.name}`}
+                            >
+                              <PlusIcon className="w-4 h-4" />
+                            </button>
+                          </div>
+                          <span className="tabular-nums text-sm font-medium text-[var(--text-primary)]">
+                            {typeof item.price === "number" &&
+                            SITE_CONFIG.showStarterPrices
+                              ? formatInr(item.price * item.qty)
+                              : formatPrice(item.price)}
+                          </span>
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            {/* Footer */}
+            {items.length > 0 ? (
+              <div className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-4 space-y-3">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-[var(--text-secondary)]">
+                    Estimated subtotal
+                  </span>
+                  <span className="tabular-nums font-display text-lg font-medium text-[var(--text-primary)]">
+                    {!hasUnpricedItems
+                      ? formatInr(subtotal)
+                      : "Confirm on WhatsApp"}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <Link
+                    href="/cart"
+                    onClick={closeDrawer}
+                    className="control-transition h-10 inline-flex items-center justify-center rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+                  >
+                    View bag
+                  </Link>
+                  <Link
+                    href="/checkout"
+                    onClick={closeDrawer}
+                    className="control-transition h-10 inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+                  >
+                    Checkout
+                  </Link>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    const msg = buildCartWhatsAppMessage(
+                      items.map((i) => ({
+                        name: i.name,
+                        variantLabel: i.variantLabel,
+                        qty: i.qty,
+                        unitPrice: i.price,
+                      })),
+                    );
+                    dispatchWhatsApp(msg);
+                  }}
+                  className="control-transition w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--semantic-positive)] px-4 text-sm font-medium text-white hover:bg-[var(--semantic-positive-hover)] cursor-pointer"
+                >
+                  <MessageIcon className="w-4 h-4" />
+                  <span>Order on WhatsApp</span>
+                </button>
+              </div>
+            ) : null}
+          </motion.aside>
+        </div>
+      ) : null}
+    </AnimatePresence>
+  );
+}
