@@ -12,6 +12,7 @@ export interface CheckoutCustomerDetails {
   phone: string;
   address: string;
   city: string;
+  state?: string;
   pincode: string;
   zone: "hyderabad" | "india";
   giftNote?: string;
@@ -49,7 +50,7 @@ export function buildCartWhatsAppMessage(
       `Name: ${customer.name}`,
       `Phone: ${customer.phone}`,
       `Delivery Zone: ${customer.zone === "hyderabad" ? "Hyderabad Local" : "Rest of India"}`,
-      `Address: ${customer.address}, ${customer.city} - ${customer.pincode}`,
+      `Address: ${customer.address}, ${customer.city}${customer.state ? `, ${customer.state}` : ""} - ${customer.pincode}`,
     );
     if (customer.giftNote?.trim()) {
       sections.push(`Gift / Packing Note: ${customer.giftNote.trim()}`);

@@ -122,7 +122,7 @@ export function OrderView({ order }: { order: Order }) {
             <br />
             {order.customer.address}
             <br />
-            {order.customer.city} {order.customer.pincode}
+            {order.customer.city}{order.customer.state ? `, ${order.customer.state}` : ""} {order.customer.pincode}
             <br />
             {order.customer.phone}
           </p>

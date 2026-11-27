@@ -45,6 +45,8 @@ export interface Order {
     email: string;
     address: string;
     city: string;
+    // Missing on orders placed before checkout asked for it
+    state?: string;
     pincode: string;
     zone: DeliveryZone;
   };

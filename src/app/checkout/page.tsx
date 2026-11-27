@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -16,6 +16,9 @@ import {
 } from "@/lib/store/orders";
 import type { DeliveryZone } from "@/lib/store/types";
 import { isEmail, isHyderabadPin, isPin, normalisePhone } from "@/lib/validate";
+import { INDIAN_STATES, lookupPincode, type PincodeResult } from "@/lib/pincode";
+
+type Lookup = { pin: string; result: PincodeResult | "loading" } | null;
 
 const INPUT =
   "h-11 rounded-lg border bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]";
@@ -30,9 +33,12 @@ export default function CheckoutPage() {
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
-  const [city, setCity] = useState("Hyderabad");
+  const [area, setArea] = useState("");
+  const [city, setCity] = useState("");
+  const [region, setRegion] = useState("");
   const [pincode, setPincode] = useState("");
-  const [zone, setZone] = useState<DeliveryZone>("hyderabad");
+  const [lookup, setLookup] = useState<Lookup>(null);
+  const lookupAbort = useRef<AbortController | null>(null);
   const [giftNote, setGiftNote] = useState("");
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
@@ -46,6 +52,40 @@ export default function CheckoutPage() {
     () => priceBag(state, items.map((i) => ({ variantId: i.variantId, qty: i.qty }))),
     [state, items],
   );
+  // Delivery zone follows the PIN code: no need to ask
+  const zone: DeliveryZone = isHyderabadPin(pincode) ? "hyderabad" : "india";
+  const found = lookup?.pin === pincode && lookup.result !== "loading" ? lookup.result : null;
+  const pinKnown = found?.status === "found" ? found : null;
+
+  // Look the PIN up as soon as it has 6 digits, like most Indian checkouts:
+  // city and state fill in, and the area list offers the localities
+  const changePincode = (raw: string) => {
+    const pin = raw.replace(/\D/g, "").slice(0, 6);
+    setPincode(pin);
+    lookupAbort.current?.abort();
+    if (!isPin(pin)) {
+      setLookup(null);
+      return;
+    }
+    const ctrl = new AbortController();
+    lookupAbort.current = ctrl;
+    setLookup({ pin, result: "loading" });
+    lookupPincode(pin, ctrl.signal)
+      .then((result) => {
+        setLookup({ pin, result });
+        if (result.status === "found") {
+          setCity(result.city);
+          setRegion(result.state);
+          setArea((a) => (a && result.areas.includes(a) ? a : result.areas.length === 1 ? result.areas[0] : ""));
+        }
+      })
+      .catch(() => {});
+  };
+  const stateOptions =
+    region && !(INDIAN_STATES as readonly string[]).includes(region)
+      ? [region, ...INDIAN_STATES]
+      : INDIAN_STATES;
+
   const coupon = appliedCoupon ? checkCoupon(state, appliedCoupon, bag.subtotal) : null;
   const discount = coupon && coupon.ok ? coupon.discount : 0;
   const shipping = deliveryFee(bag.subtotal - discount, zone);
@@ -59,12 +99,13 @@ export default function CheckoutPage() {
     name: !name.trim() ? "Enter your name." : "",
     phone: !normalisePhone(phone) ? "Enter a 10-digit mobile number." : "",
     email: email.trim() && !isEmail(email) ? "Check the email address." : "",
-    address: address.trim().length < 8 ? "Enter your full delivery address." : "",
-    city: !city.trim() ? "Enter your city." : "",
+    address: address.trim().length < 5 ? "Enter your house or flat number and street." : "",
+    city: !city.trim() ? "Enter your city or town." : "",
+    region: !region ? "Choose your state." : "",
     pincode: !isPin(pincode)
       ? "Enter a 6-digit PIN code."
-      : zone === "hyderabad" && !isHyderabadPin(pincode)
-        ? "This PIN is outside Hyderabad. Choose Rest of India above."
+      : found?.status === "not-found"
+        ? "We couldn't find this PIN code. Please check it."
         : "",
   };
   const show = (k: keyof typeof errors) => (touched[k] ? errors[k] : "");
@@ -86,7 +127,7 @@ export default function CheckoutPage() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSubmitError("");
-    setTouched({ name: true, phone: true, email: true, address: true, city: true, pincode: true });
+    setTouched({ name: true, phone: true, email: true, address: true, city: true, region: true, pincode: true });
     if (Object.values(errors).some(Boolean)) return;
     if (bag.hasProblems) {
       setSubmitError("Some items in your bag need changing first (see the notes beside them).");
@@ -99,8 +140,9 @@ export default function CheckoutPage() {
         name: name.trim(),
         phone: normalisePhone(phone)!,
         email: email.trim(),
-        address: address.trim(),
+        address: [address.trim(), area.trim()].filter(Boolean).join(", "),
         city: city.trim(),
+        state: region,
         pincode: pincode.trim(),
         zone,
       },
@@ -165,33 +207,6 @@ export default function CheckoutPage() {
             Delivery
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {(
-              [
-                ["hyderabad", "Hyderabad", `Free over ${formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)}, same or next day`],
-                ["india", "Rest of India", `Free over ${formatInr(SITE_CONFIG.freeDeliveryThresholdIndia)}, tracked in 3–6 days`],
-              ] as const
-            ).map(([id, label, sub]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={zone === id}
-                onClick={() => {
-                  setZone(id);
-                  if (id === "hyderabad") setCity("Hyderabad");
-                }}
-                className={`control-transition rounded-lg p-4 text-left border cursor-pointer ${
-                  zone === id
-                    ? "bg-[var(--accent-tint)] border-[var(--accent)]"
-                    : "bg-[var(--bg)] border-[var(--border)] hover:border-[var(--border-strong)]"
-                }`}
-              >
-                <span className="block text-sm font-medium text-[var(--text-primary)]">{label}</span>
-                <span className="block text-xs text-[var(--text-secondary)] mt-1 tabular-nums">{sub}</span>
-              </button>
-            ))}
-          </div>
-
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
               Full name *
@@ -211,24 +226,74 @@ export default function CheckoutPage() {
             {errorText("email")}
           </label>
 
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+              PIN code *
+              <input type="text" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={pincode} onChange={(e) => changePincode(e.target.value)} onBlur={touch("pincode")} placeholder="6-digit PIN" className={`${field("pincode")} tabular-nums`} />
+              {found?.status === "not-found" ? (
+                <span className="text-xs font-medium text-[var(--accent-text)]">{errors.pincode}</span>
+              ) : (
+                errorText("pincode")
+              )}
+              <span aria-live="polite" className="text-xs font-normal text-[var(--text-muted)]">
+                {lookup?.pin === pincode && lookup.result === "loading"
+                  ? "Finding your area…"
+                  : found?.status === "unavailable"
+                    ? "We couldn't check this PIN right now. Type your city and choose your state."
+                    : ""}
+              </span>
+            </label>
+            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+              City or town *
+              <input type="text" autoComplete="address-level2" list="city-options" value={city} onChange={(e) => setCity(e.target.value)} onBlur={touch("city")} placeholder="Fills in from your PIN" className={field("city")} />
+              <datalist id="city-options">
+                {(pinKnown?.cities ?? []).map((c) => <option key={c} value={c} />)}
+              </datalist>
+              {errorText("city")}
+            </label>
+          </div>
+
+          {isPin(pincode) && found?.status !== "not-found" ? (
+            <p className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)] tabular-nums">
+              {zone === "hyderabad"
+                ? `Hyderabad delivery: same or next day, free over ${formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)}.`
+                : `Delivery across India: tracked, 3–6 days, free over ${formatInr(SITE_CONFIG.freeDeliveryThresholdIndia)}.`}
+            </p>
+          ) : null}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+              State *
+              <select autoComplete="address-level1" value={region} onChange={(e) => setRegion(e.target.value)} onBlur={touch("region")} className={`${field("region")} cursor-pointer`}>
+                <option value="">Choose state</option>
+                {stateOptions.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+              {errorText("region")}
+            </label>
+            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+              Area or locality
+              <input type="text" autoComplete="address-level3" list="area-options" value={area} onChange={(e) => setArea(e.target.value)} placeholder={pinKnown?.areas.length ? "Pick from the list or type" : "e.g. SR Nagar"} className={`${INPUT} border-[var(--border-strong)]`} />
+              <datalist id="area-options">
+                {(pinKnown?.areas ?? []).map((a) => <option key={a} value={a} />)}
+              </datalist>
+            </label>
+          </div>
+
+          {pinKnown && pinKnown.areas.length > 1 ? (
+            <div className="flex flex-wrap gap-2" aria-label="Areas for this PIN code">
+              {pinKnown.areas.slice(0, 6).map((a) => (
+                <button key={a} type="button" aria-pressed={area === a} onClick={() => setArea(a)} className={`control-transition rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer ${area === a ? "border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--text-primary)]" : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)]"}`}>
+                  {a}
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
-            Address: house, street, area, landmark *
+            House or flat number, building, street, landmark *
             <textarea rows={2} autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} onBlur={touch("address")} className={`${field("address")} h-auto py-3`} />
             {errorText("address")}
           </label>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
-              City *
-              <input type="text" autoComplete="address-level2" value={city} onChange={(e) => setCity(e.target.value)} onBlur={touch("city")} className={field("city")} />
-              {errorText("city")}
-            </label>
-            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
-              PIN code *
-              <input type="text" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ""))} onBlur={touch("pincode")} placeholder="500038" className={`${field("pincode")} tabular-nums`} />
-              {errorText("pincode")}
-            </label>
-          </div>
 
           <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
             Gift or packing note (optional)

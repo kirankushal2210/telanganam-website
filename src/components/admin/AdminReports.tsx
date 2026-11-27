@@ -94,9 +94,9 @@ export function AdminReports() {
 
   const exportOrders = () =>
     downloadCsv(`telanganam-orders-${today}.csv`, [
-      ["Order", "Date", "Customer", "Phone", "City", "PIN", "Zone", "Subtotal", "Coupon", "Discount", "Delivery", "Total", "Payment", "Status", "Courier", "AWB"],
+      ["Order", "Date", "Customer", "Phone", "City", "State", "PIN", "Zone", "Subtotal", "Coupon", "Discount", "Delivery", "Total", "Payment", "Status", "Courier", "AWB"],
       ...inPeriod.map((o) => [
-        o.number, istDate(new Date(o.createdAt)), o.customer.name, o.customer.phone, o.customer.city, o.customer.pincode,
+        o.number, istDate(new Date(o.createdAt)), o.customer.name, o.customer.phone, o.customer.city, o.customer.state ?? "", o.customer.pincode,
         o.customer.zone, o.subtotal, o.couponCode ?? "", o.discount, o.shipping, o.total, o.payment, STATUS_LABEL[o.status], o.courier, o.awb,
       ]),
     ]);

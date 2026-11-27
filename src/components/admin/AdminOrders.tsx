@@ -77,7 +77,7 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
             {order.customer.name} · {order.customer.phone}
             {order.customer.email ? <><br />{order.customer.email}</> : null}
             <br />
-            {order.customer.address}, {order.customer.city} {order.customer.pincode}
+            {order.customer.address}, {order.customer.city}{order.customer.state ? `, ${order.customer.state}` : ""} {order.customer.pincode}
             <br />
             {order.customer.zone === "hyderabad" ? "Hyderabad delivery" : "Rest of India"}
           </p>
