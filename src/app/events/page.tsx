@@ -6,6 +6,7 @@ import { IkatBand } from "@/components/brand/IkatBand";
 import { EVENT_PACKAGES } from "@/data/services";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/events" },
   title: "Cultural Events, Maisamma & Yellamma Pandugas & Live Stations",
   description:
     "Book Maisamma & Yellamma pandugas end to end, Telangana folk artists and dappu nights, Bathukamma & Bonalu celebrations, and live Neera & Padi stations.",

@@ -6,6 +6,49 @@ import { FAMILY_BRANDS } from "@/data/services";
 import { HomeShopShowcase } from "@/components/home/HomeShopShowcase";
 import { BookingForm } from "@/components/booking/BookingForm";
 import { ServiceTiles } from "@/components/home/ServiceTiles";
+import type { Metadata } from "next";
+import { SITE_CONFIG } from "@/data/config";
+import { SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Telanganam: everything Telangana, in one place",
+    description:
+      "Masalas, pindi vantalu, Pochampally handlooms, catering, pandugas and cultural events from one Telangana family.",
+    url: "/",
+    type: "website",
+    siteName: "Telanganam",
+    locale: "en_IN",
+    images: [
+      {
+        url: "/images/hero-telanganam.jpg",
+        alt: "Stone-ground masala, sakinalu and Pochampally ikat silk",
+      },
+    ],
+  },
+};
+
+// Tells search engines who runs the site. Phone and Instagram are added
+// automatically once they are filled in src/data/config.ts.
+const ORGANIZATION = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: SITE_CONFIG.brandName,
+  alternateName: SITE_CONFIG.brandTelugu,
+  url: SITE_URL,
+  logo: absoluteUrl("/images/telanganam-logo.png"),
+  description:
+    "Stone-ground Telangana masalas, handmade pindi vantalu, Pochampally handlooms, catering and cultural events from Hyderabad.",
+  address: {
+    "@type": "PostalAddress",
+    addressLocality: "Hyderabad",
+    addressRegion: "Telangana",
+    addressCountry: "IN",
+  },
+  ...(SITE_CONFIG.phone ? { telephone: SITE_CONFIG.phone } : {}),
+  ...(SITE_CONFIG.instagram ? { sameAs: [SITE_CONFIG.instagram] } : {}),
+};
 
 const PRIMARY_BUTTON =
   "control-transition inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-6 py-3 text-sm sm:text-base font-medium text-white hover:bg-[var(--accent-hover)]";
@@ -21,6 +64,10 @@ export default function HomePage() {
   return (
     // Dark brown theme for this page is set by URL: see src/lib/theme.ts
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd(ORGANIZATION) }}
+      />
       <IkatBand />
 
       {/* Hero: one scene photograph, the headline on its empty side */}

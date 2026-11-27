@@ -4,6 +4,7 @@ import { IkatBand } from "@/components/brand/IkatBand";
 import { BookPageClient } from "@/components/booking/BookPageClient";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/book" },
   title: "Book Catering, Dawath, Panduga or Bulk Order",
   description:
     "Tell Telanganam about your wedding, dawath at home, Maisamma or Yellamma panduga, folk artist event, Neera/Padi station, or bulk pindi vantalu order.",

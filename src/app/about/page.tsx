@@ -6,6 +6,7 @@ import { IkatBand } from "@/components/brand/IkatBand";
 import { FAMILY_BRANDS, PROOF_STATS } from "@/data/services";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/about" },
   title: "Our family: Pakka Telangana, Telangana Dhaba and Telanganam",
   description:
     "The story behind Telanganam — Pakka Telangana in SR Nagar and Kompally (opened 31 Oct 2025), Telangana Dhaba's ~300 folk artists, stone-ground masalas and Pochampally handlooms.",

@@ -4,6 +4,7 @@ import { IkatBand } from "@/components/brand/IkatBand";
 import { ShopCatalogView } from "@/components/shop/ShopCatalogView";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/shop" },
   title: "Shop Telanganam masalas, pindi vantalu and Pochampally handlooms",
   description:
     "Buy authentic stone-ground Telangana masalas, handmade pindi vantalu (sakinalu, ariselu, chekkalu, sunnundalu), and Pochampally ikat silk & cotton handlooms online.",

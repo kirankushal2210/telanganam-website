@@ -7,7 +7,10 @@ import {
   PRODUCTS,
   getCategoryMeta,
   getProductBySlug,
+  type Product,
 } from "@/data/catalog";
+import { SITE_CONFIG } from "@/data/config";
+import { absoluteUrl, jsonLd } from "@/lib/site";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
 
@@ -23,10 +26,78 @@ export async function generateMetadata({
   if (!product) {
     return { title: "Product Not Found" };
   }
+  const path = `/shop/${product.slug}`;
   return {
     title: `${product.name} (${product.te})`,
     description: product.shortDesc,
+    alternates: { canonical: path },
+    openGraph: {
+      title: `${product.name} | Telanganam`,
+      description: product.shortDesc,
+      url: path,
+      images: [{ url: product.image, alt: product.name }],
+    },
   };
+}
+
+// Product and breadcrumb data for search results: name, photo and price in
+// rupees. Stock is left out until stock tracking (build step 7) is live, so
+// search never shows an item as available when it isn't.
+function productJsonLd(product: Product, categoryLabel: string) {
+  const url = absoluteUrl(`/shop/${product.slug}`);
+  const prices = SITE_CONFIG.showStarterPrices
+    ? product.variants
+        .map((v) => v.price)
+        .filter((p): p is number => typeof p === "number" && p > 0)
+    : [];
+  const offers =
+    prices.length === 0
+      ? undefined
+      : prices.length === 1
+        ? {
+            "@type": "Offer",
+            price: prices[0],
+            priceCurrency: "INR",
+            url,
+          }
+        : {
+            "@type": "AggregateOffer",
+            lowPrice: Math.min(...prices),
+            highPrice: Math.max(...prices),
+            offerCount: prices.length,
+            priceCurrency: "INR",
+            url,
+          };
+
+  return [
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: product.name,
+      alternateName: product.te,
+      description: product.shortDesc,
+      image: [absoluteUrl(product.image)],
+      sku: product.id,
+      category: categoryLabel,
+      brand: { "@type": "Brand", name: "Telanganam" },
+      ...(offers ? { offers } : {}),
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
+        { "@type": "ListItem", position: 2, name: "Shop", item: absoluteUrl("/shop") },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: categoryLabel,
+          item: absoluteUrl(`/shop?category=${product.category}`),
+        },
+        { "@type": "ListItem", position: 4, name: product.name, item: url },
+      ],
+    },
+  ];
 }
 
 export default async function ProductDetailPage({
@@ -43,6 +114,12 @@ export default async function ProductDetailPage({
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-8 sm:py-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: jsonLd(productJsonLd(product, category.label)),
+        }}
+      />
       {/* Wayfinding Breadcrumb */}
       <nav
         aria-label="Breadcrumb"

@@ -5,6 +5,7 @@ import { IkatBand } from "@/components/brand/IkatBand";
 import { CateringConfigurator } from "@/components/booking/CateringConfigurator";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/catering" },
   title: "Telangana Catering & Dawath at Home",
   description:
     "Authentic Telangana wedding catering, corporate thalis, and in-home dawaths from 25 guests up — Bagara annam, mutton curry, natukodi pulusu, mutton dalcha and more.",

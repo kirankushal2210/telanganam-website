@@ -13,6 +13,7 @@ import { CartDrawer } from "@/components/shop/CartDrawer";
 import { WhatsAppPreviewModal } from "@/components/layout/WhatsAppPreviewModal";
 import { ThemeSync } from "@/components/layout/ThemeSync";
 import { BROWN_THEME_PATHS } from "@/lib/theme";
+import { SITE_URL } from "@/lib/site";
 
 // One family for the whole interface (variable weight + optical size)
 const bricolage = Bricolage_Grotesque({
@@ -34,17 +35,30 @@ const notoTelugu = Noto_Sans_Telugu({
 });
 
 export const metadata: Metadata = {
+  // Turns relative links (canonical, share images) into full addresses
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Telanganam: everything Telangana, in one place",
     template: "%s | Telanganam",
   },
   description:
     "Telanganam D2C store and celebrations desk: stone-ground Telangana masalas, handmade pindi vantalu, Pochampally ikat handlooms, Telangana catering, dawath at home, Maisamma and Yellamma pandugas, cultural events, and neera & padi stations.",
+  // No fixed share title here: each page's own title and description are
+  // used when its link is shared (the home page sets its own below)
   openGraph: {
-    title: "Telanganam: everything Telangana, in one place",
-    description:
-      "Masalas, pindi vantalu, Pochampally handlooms, catering, pandugas and cultural events from one Telangana family.",
     type: "website",
+    siteName: "Telanganam",
+    locale: "en_IN",
+    // Preview picture when a link is shared on WhatsApp, Facebook or X
+    images: [
+      {
+        url: "/images/hero-telanganam.jpg",
+        alt: "Stone-ground masala, sakinalu and Pochampally ikat silk",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
   },
 };
 

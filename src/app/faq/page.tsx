@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { IkatBand } from "@/components/brand/IkatBand";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/faq" },
   title: "FAQ, Shelf Life, Handloom Care & Shipping",
   description:
     "Answers about Telanganam masala shelf life, small-batch pindi vantalu freshness, Pochampally silk & cotton care, Hyderabad vs Pan-India shipping, and catering bookings.",

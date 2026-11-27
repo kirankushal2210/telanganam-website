@@ -1,0 +1,35 @@
+import type { MetadataRoute } from "next";
+import { PRODUCTS } from "@/data/catalog";
+import { absoluteUrl } from "@/lib/site";
+
+// Every public page. The bag and checkout are left out on purpose: they are
+// different for every visitor and are blocked in robots.ts.
+const PAGES: {
+  path: string;
+  changeFrequency: "weekly" | "monthly";
+  priority: number;
+}[] = [
+  { path: "/", changeFrequency: "weekly", priority: 1 },
+  { path: "/shop", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/catering", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/events", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/book", changeFrequency: "monthly", priority: 0.7 },
+  { path: "/about", changeFrequency: "monthly", priority: 0.5 },
+  { path: "/faq", changeFrequency: "monthly", priority: 0.5 },
+];
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return [
+    ...PAGES.map((p) => ({
+      url: absoluteUrl(p.path),
+      changeFrequency: p.changeFrequency,
+      priority: p.priority,
+    })),
+    ...PRODUCTS.map((p) => ({
+      url: absoluteUrl(`/shop/${p.slug}`),
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+      images: [absoluteUrl(p.image)],
+    })),
+  ];
+}
