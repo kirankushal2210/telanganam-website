@@ -255,9 +255,9 @@ export default function CheckoutPage() {
 
           {isPin(pincode) && found?.status !== "not-found" ? (
             <p className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)] tabular-nums">
-              {zone === "hyderabad"
-                ? `Hyderabad city delivery: same day, free over ${formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)}.`
-                : `Delivery across India: tracked, 3–6 days, free over ${formatInr(SITE_CONFIG.freeDeliveryThresholdIndia)}.`}
+              {shipping === 0
+                ? "Delivery to this PIN code: free."
+                : `Delivery to this PIN code: ${formatInr(shipping)}, free over ${formatInr(freeAt)}.`}
             </p>
           ) : null}
 
@@ -401,7 +401,7 @@ export default function CheckoutPage() {
               </div>
             ) : null}
             <div className="flex justify-between text-[var(--text-secondary)]">
-              <span>Delivery ({zone === "hyderabad" ? "Hyderabad" : "Rest of India"})</span>
+              <span>Delivery</span>
               <span className="font-medium text-[var(--text-primary)] tabular-nums">
                 {shipping === 0 ? "Free" : formatInr(shipping)}
               </span>

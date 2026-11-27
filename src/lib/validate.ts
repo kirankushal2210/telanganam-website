@@ -8,8 +8,9 @@ export function normalisePhone(raw: string): string | null {
 
 export const isPin = (raw: string) => /^[1-9]\d{5}$/.test(raw.trim());
 
-// Same-day Hyderabad delivery covers city PIN codes 500001–500100 only;
-// everything else (suburbs included) ships as Rest of India
+// The lower Hyderabad delivery rate covers city PIN codes 500001–500100
+// only; everything else (suburbs included) pays the Rest of India rate.
+// There is no same-day delivery, so nothing promises a speed.
 export const isHyderabadPin = (raw: string) => {
   const pin = raw.trim();
   if (!/^\d{6}$/.test(pin)) return false;
