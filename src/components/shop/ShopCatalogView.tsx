@@ -6,6 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CATEGORIES, PRODUCTS, type ProductCategory } from "@/data/catalog";
 import { ProductTile } from "@/components/shop/ProductRail";
 import { SearchIcon } from "@/components/brand/Icons";
+import { effectivePrice, isHidden, useStore } from "@/lib/store/store";
 
 type CategoryFilter = "all" | ProductCategory;
 type SortOption = "featured" | "price-asc" | "price-desc";
@@ -43,9 +44,11 @@ export function ShopCatalogView() {
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
 
+  const state = useStore();
   const filteredProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = PRODUCTS.filter((p) => {
+      if (isHidden(state, p.id)) return false;
       if (selectedCategory !== "all" && p.category !== selectedCategory) {
         return false;
       }
@@ -66,14 +69,14 @@ export function ShopCatalogView() {
     }
 
     const basePrice = (p: (typeof PRODUCTS)[number]) =>
-      p.variants[0]?.price ?? 0;
+      effectivePrice(state, p.variants[0]?.id ?? "", p.variants[0]?.price ?? null) ?? 0;
 
     return [...list].sort((a, b) =>
       sortBy === "price-asc"
         ? basePrice(a) - basePrice(b)
         : basePrice(b) - basePrice(a),
     );
-  }, [selectedCategory, query, sortBy]);
+  }, [selectedCategory, query, sortBy, state]);
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-8 pt-8 pb-12 sm:pb-16">

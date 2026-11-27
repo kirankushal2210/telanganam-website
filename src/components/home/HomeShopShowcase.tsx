@@ -3,6 +3,7 @@
 import React from "react";
 import { CATEGORIES, PRODUCTS } from "@/data/catalog";
 import { ProductRail } from "@/components/shop/ProductRail";
+import { useHiddenProducts } from "@/lib/store/hooks";
 
 // Short row titles; the full category names live on the shop page
 const RAIL_TITLES: Record<string, string> = {
@@ -13,10 +14,13 @@ const RAIL_TITLES: Record<string, string> = {
 };
 
 export function HomeShopShowcase() {
+  const hidden = useHiddenProducts();
   return (
     <div>
       {CATEGORIES.map((category) => {
-        const products = PRODUCTS.filter((p) => p.category === category.id);
+        const products = PRODUCTS.filter(
+          (p) => p.category === category.id && !hidden(p.id),
+        );
         if (products.length === 0) return null;
         return (
           <ProductRail

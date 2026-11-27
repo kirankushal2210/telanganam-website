@@ -5,6 +5,7 @@ import { useCart } from "@/context/CartContext";
 import { BOOKING_SERVICES, CATERING_DISHES } from "@/data/services";
 import { buildBookingWhatsAppMessage } from "@/lib/whatsapp";
 import { MessageIcon } from "@/components/brand/Icons";
+import { saveEnquiry } from "@/lib/store/enquiries";
 
 interface BookingFormProps {
   defaultService?: string;
@@ -54,7 +55,9 @@ export function BookingForm({
     name?: boolean;
     phone?: boolean;
   }>({});
-  const [submittedMsg, setSubmittedMsg] = useState("");
+  const [submittedRef, setSubmittedRef] = useState("");
+  // Hidden field only bots fill in; such submissions are dropped quietly
+  const [website, setWebsite] = useState("");
 
   const service = serviceValue ?? internalService;
   const setService = onServiceChange ?? setInternalService;
@@ -104,15 +107,29 @@ export function BookingForm({
       phone: phone.trim(),
       notes,
     });
-    setSubmittedMsg(message);
-    dispatchWhatsApp(message);
+    if (website) return;
+    // Saved for the staff admin first, then sent on WhatsApp with its reference
+    const enquiry = saveEnquiry({
+      service,
+      date,
+      guests,
+      area,
+      servingStyle: servingStyle || "",
+      dishes: selectedDishes,
+      name: name.trim(),
+      phone: phone.trim(),
+      notes,
+    });
+    setSubmittedRef(enquiry.ref);
+    dispatchWhatsApp(`${message}
+Reference: ${enquiry.ref}`);
   };
 
   return (
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-xl surface-card p-6 sm:p-8 grid gap-4"
+      className="relative overflow-hidden rounded-xl surface-card p-6 sm:p-8 grid gap-4"
     >
       <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
         Service required *
@@ -298,9 +315,20 @@ export function BookingForm({
         />
       </label>
 
-      {submittedMsg ? (
-        <p className="text-xs font-medium text-[var(--semantic-positive)] bg-[var(--semantic-positive-tint)] rounded-lg px-3.5 py-2.5">
-          Your enquiry is ready to send on WhatsApp
+      <input
+        type="text"
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+        value={website}
+        onChange={(e) => setWebsite(e.target.value)}
+        className="absolute -left-[9999px] h-0 w-0 opacity-0"
+      />
+
+      {submittedRef ? (
+        <p role="status" className="text-sm font-medium text-[var(--semantic-positive)] bg-[var(--semantic-positive-tint)] rounded-lg px-3.5 py-2.5">
+          Enquiry received. Your reference is <span className="font-mono">{submittedRef}</span>. We call back the same day.
         </p>
       ) : null}
 

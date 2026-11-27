@@ -7,6 +7,7 @@ import type { Product } from "@/data/catalog";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import { MinusIcon, PlusIcon } from "@/components/brand/Icons";
+import { useVariantStock } from "@/lib/store/hooks";
 
 export function ProductCard({ product }: { product: Product }) {
   const [selectedVariantIdx, setSelectedVariantIdx] = useState(0);
@@ -14,6 +15,8 @@ export function ProductCard({ product }: { product: Product }) {
 
   const variant = product.variants[selectedVariantIdx] ?? product.variants[0];
   const qty = getVariantQty(variant.id);
+  const { price, soldOut, available } = useVariantStock(variant.id, variant.price);
+  const atLimit = available !== null && qty >= available;
 
   const handleAdd = () => {
     addItem(
@@ -26,7 +29,7 @@ export function ProductCard({ product }: { product: Product }) {
         variantId: variant.id,
         variantLabel: variant.label,
         unitLabel: variant.unitLabel,
-        price: variant.price,
+        price,
       },
       1,
     );
@@ -96,10 +99,12 @@ export function ProductCard({ product }: { product: Product }) {
         {/* Price + Add / Qty control */}
         <div className="mt-4 pt-4 border-t border-[var(--border)] flex items-center justify-between gap-3">
           <span className="tabular-nums font-medium text-sm text-[var(--text-primary)]">
-            {formatPrice(variant.price, variant.unitLabel)}
+            {formatPrice(price, variant.unitLabel)}
           </span>
 
-          {qty === 0 ? (
+          {soldOut && qty === 0 ? (
+            <span className="text-xs font-semibold text-[var(--text-muted)]">Sold out</span>
+          ) : qty === 0 ? (
             <button
               type="button"
               onClick={handleAdd}
@@ -126,7 +131,8 @@ export function ProductCard({ product }: { product: Product }) {
               <button
                 type="button"
                 onClick={() => setQty(variant.id, qty + 1)}
-                className="control-transition w-8 h-8 grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-r-lg cursor-pointer"
+                disabled={atLimit}
+                className="control-transition w-8 h-8 grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-r-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 aria-label={`Add one ${product.name}`}
               >
                 <PlusIcon className="w-4 h-4" />

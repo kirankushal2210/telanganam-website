@@ -7,6 +7,7 @@ import type { Product } from "@/data/catalog";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import { MinusIcon, PlusIcon } from "@/components/brand/Icons";
+import { useVariantStock } from "@/lib/store/hooks";
 
 /* Quick-commerce product row: horizontally scrolling cards with a grey
    image well, size, price and an ADD button that turns into a stepper. */
@@ -126,6 +127,11 @@ export function ProductTile({
   const variant =
     product.variants.find((v) => v.id === variantId) ?? product.variants[0];
   const qty = getVariantQty(variant.id);
+  const { price, soldOut, low, available } = useVariantStock(
+    variant.id,
+    variant.price,
+  );
+  const atLimit = available !== null && qty >= available;
   const hasSizes = product.variants.length > 1;
   // Short sizes ("100 g", "1 kg", "2.5 m") fit as chips; longer names
   // ("2.5 m silk-cotton", "4 × 100 g box") fall back to a compact select.
@@ -144,7 +150,7 @@ export function ProductTile({
       variantId: variant.id,
       variantLabel: variant.label,
       unitLabel: variant.unitLabel,
-      price: variant.price,
+      price,
     });
 
   return (
@@ -218,15 +224,26 @@ export function ProductTile({
           </select>
         )}
 
-        <div className="mt-auto pt-3 flex items-center justify-between gap-2">
+        <p
+          aria-live="polite"
+          className={`mt-2 min-h-4 text-xs font-medium ${soldOut ? "text-[var(--text-muted)]" : "text-[var(--accent-text)]"}`}
+        >
+          {soldOut ? "Sold out" : low ? `Only ${available} left` : ""}
+        </p>
+
+        <div className="mt-auto pt-2 flex items-center justify-between gap-2">
           <span
             aria-live="polite"
             className="text-sm sm:text-base font-semibold tabular-nums text-[var(--text-primary)]"
           >
-            {formatPrice(variant.price)}
+            {formatPrice(price)}
           </span>
 
-          {qty > 0 ? (
+          {soldOut && qty === 0 ? (
+            <span className="h-9 px-3 inline-flex items-center rounded-lg border border-[var(--border)] text-xs font-semibold text-[var(--text-muted)]">
+              SOLD OUT
+            </span>
+          ) : qty > 0 ? (
             <div className="flex items-center h-9 rounded-lg bg-[var(--accent)] text-white">
               <button
                 type="button"
@@ -245,8 +262,9 @@ export function ProductTile({
               <button
                 type="button"
                 onClick={() => setQty(variant.id, qty + 1)}
+                disabled={atLimit}
                 aria-label={`Add one more ${product.name}`}
-                className="control-transition grid place-items-center w-8 h-full rounded-r-lg hover:bg-[var(--accent-hover)] cursor-pointer"
+                className="control-transition grid place-items-center w-8 h-full rounded-r-lg hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <PlusIcon className="w-3.5 h-3.5" />
               </button>
