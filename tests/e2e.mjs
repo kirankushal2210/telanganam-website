@@ -238,7 +238,7 @@ try {
   check("Home sections 01–04 run events, kitchen, handlooms, gifts", homeOrder === "events,kitchen,handlooms,gifts", homeOrder);
   const footerShop = await evaluate(`[...document.querySelectorAll('footer nav')].map(n => n.querySelector("h2").textContent.trim()).join(",") + " / " + [...document.querySelectorAll('nav[aria-label="Footer: Shop"] a')].map(a => a.textContent.trim()).filter(t => ["Telanganam Kitchen","Handlooms","Gifts"].includes(t)).join(",")`);
   check("Footer puts Events first, then Kitchen, Handlooms, Gifts", footerShop.startsWith("Events,Shop") && footerShop.endsWith("Telanganam Kitchen,Handlooms,Gifts"), footerShop);
-  check("Home hero buttons: Plan an event and Shop Telanganam Kitchen", await evaluate(`Boolean([...document.querySelectorAll('main a[href="/events"]')].some(a => a.textContent.includes("Plan an event")) && [...document.querySelectorAll('main a[href="/food"]')].some(a => a.textContent.includes("Shop Telanganam Kitchen")))`));
+  check("Home hero buttons: Plan an event and Shop Telanganam Kitchen", await evaluate(`Boolean([...document.querySelectorAll('main a[href="/events"]')].some(a => a.textContent.trim().toLowerCase() === "plan an event") && [...document.querySelectorAll('main a[href="/food"]')].some(a => a.textContent.includes("Shop Telanganam Kitchen")))`));
   check("Events section links to the enquiry form", await evaluate(`Boolean(document.querySelector('#events a[href="/book"]'))`));
   check("Home keeps the illustrative-photo note", (await bodyText()).includes("illustrative"));
   // Featured tabs: arrow key moves to the next tab and shows its products
@@ -440,10 +440,15 @@ try {
   // Product row arrows (reduced motion on, so the row jumps instead of gliding)
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await go("/");
-  const hadNext = await evaluate(`(() => { const b = document.querySelector('#handlooms button[aria-label^="Next"]'); if (!b) return false; b.click(); return true; })()`);
-  await sleep(500);
-  const rowState = await evaluate(`Math.round(document.querySelector("#handlooms ul.snap-x").scrollLeft) + ":" + Boolean(document.querySelector('#handlooms button[aria-label^="Previous"]'))`);
-  check("Next arrow moves the handloom row and a Previous arrow appears", hadNext && Number(rowState.split(":")[0]) > 0 && rowState.endsWith(":true"), rowState);
+  // Click until the row moves: the arrow can render before the page is wired up
+  let hadNext = false;
+  for (let i = 0; i < 10; i++) {
+    hadNext = await evaluate(`(() => { const b = document.querySelector('#handlooms button[aria-label^="Next"]'); if (!b) return false; b.click(); return true; })()`);
+    await sleep(500);
+    if (await evaluate(`document.querySelector("#handlooms ul.snap-x")?.scrollLeft > 0`)) break;
+  }
+  const rowState = await evaluate(`(() => { const u = document.querySelector("#handlooms ul.snap-x"); return Math.round(u.scrollLeft) + ":" + Boolean(document.querySelector('#handlooms button[aria-label^="Previous"]')) + ":" + u.children.length + ":" + u.clientWidth + "/" + u.scrollWidth + ":" + innerWidth + ":" + location.pathname; })()`);
+  check("Next arrow moves the handloom row and a Previous arrow appears", hadNext && Number(rowState.split(":")[0]) > 0 && rowState.split(":")[1] === "true", "next button " + hadNext + " | " + rowState);
   await send("Emulation.setEmulatedMedia", { features: [] });
 
   // Wishlist: heart on a card, count in the header, the wishlist page

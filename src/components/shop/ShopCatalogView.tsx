@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CATEGORIES, PRODUCTS, type Product, type ProductCategory } from "@/data/catalog";
 import { ProductGrid } from "@/components/shop/ProductRail";
@@ -389,6 +390,22 @@ export function CatalogView({
           ) : (
             <ProductGrid products={results} priorityCount={2} />
           )}
+        </div>
+
+        {/* Bulk orders (kept from the earlier shop page) */}
+        <div className="mt-16 pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="font-sans text-lg font-semibold text-[var(--text-primary)]">Wedding favours &amp; bulk hampers</h2>
+            <p className="text-sm text-[var(--text-muted)] mt-1">
+              Pindi vantalu tins, masala boxes and ikat trunks for weddings and corporate gifting.
+            </p>
+          </div>
+          <Link
+            href="/book?service=Pindi+vantalu+(festival+%2F+bulk+order)"
+            className="shrink-0 inline-flex h-11 items-center justify-center rounded-[var(--radius-button)] border border-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-tint)]"
+          >
+            Request bulk quote
+          </Link>
         </div>
 
         {drawerOpen ? (

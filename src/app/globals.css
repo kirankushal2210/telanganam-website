@@ -36,6 +36,11 @@
   --on-forest-muted: #d9e2da;
   --turmeric: #e4b65c; /* highlight only, with brown text */
   --turmeric-tint: #fbf1dc;
+  /* Hero text over the warm celebration photo: white serif paragraph,
+     offerings in bright contrast gold; the brand line in a gold gradient */
+  --hero-text: #fff8ec;
+  --hero-highlight: #f7c24f;
+  --hero-tagline: #e4b65c;
   --semantic-positive: #1e7a4a;
   --semantic-positive-hover: #17613a;
   --semantic-positive-tint: #e8f4ec;
@@ -116,6 +121,7 @@ html[data-site-theme="brown"] {
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-telugu: var(--font-noto-serif-telugu), "Noto Sans Telugu", serif;
+  --font-inscription: var(--font-cinzel), "Trajan Pro", Georgia, serif;
   --color-forest: var(--forest);
   --color-terracotta: var(--accent);
 }
@@ -139,17 +145,35 @@ body {
 
 /* Cormorant Garamond only for editorial headings (h1, h2, .font-display);
    smaller headings are functional UI and use DM Sans */
-h1,
-h2,
-.font-display {
-  font-family: var(--font-display);
-  font-weight: 600;
-}
+/* In the base layer, so a font class on a heading (font-sans, font-bold,
+   tracking-*) wins over these defaults */
+@layer base {
+  h1,
+  h2 {
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
 
-h3,
-h4 {
-  font-family: var(--font-sans);
-  font-weight: 600;
+  h3,
+  h4 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+  }
+
+  h1 {
+    line-height: 1.02;
+    letter-spacing: -0.03em;
+  }
+
+  h2 {
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 600;
+  }
 }
 
 /* Visible keyboard focus everywhere */
@@ -166,16 +190,6 @@ h4 {
     animation-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-h1 {
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-}
-
-h2 {
-  line-height: 1.08;
-  letter-spacing: -0.02em;
 }
 
 h3,

@@ -244,9 +244,16 @@ export function ProductRow({ products, label }: { products: Product[]; label: st
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     el.addEventListener("scroll", measure, { passive: true });
+    el.addEventListener("scrollend", measure);
+    // Measure again once fonts and images have settled the layout
+    window.addEventListener("load", measure);
+    const late = window.setTimeout(measure, 1200);
     return () => {
       ro.disconnect();
       el.removeEventListener("scroll", measure);
+      el.removeEventListener("scrollend", measure);
+      window.removeEventListener("load", measure);
+      window.clearTimeout(late);
     };
   }, [measure, products.length]);
 
@@ -255,6 +262,9 @@ export function ProductRow({ products, label }: { products: Product[]; label: st
     if (!el) return;
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollBy({ left: dir * el.clientWidth, behavior: calm ? "auto" : "smooth" });
+    // Update the arrows even if no scroll event arrives (e.g. a hidden tab)
+    // or the scroll lands late: check a few times over the next second
+    for (const ms of [60, 250, 500, 900]) window.setTimeout(measure, ms);
   };
 
   const ARROW =

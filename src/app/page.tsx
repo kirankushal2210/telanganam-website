@@ -54,8 +54,6 @@ const CONTAINER = "mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12";
 const BAND = "py-10 lg:py-[72px]";
 const PRIMARY =
   "inline-flex items-center justify-center h-12 rounded-[var(--radius-button)] bg-[var(--accent)] px-6 text-sm sm:text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150";
-const SECONDARY =
-  "inline-flex items-center justify-center h-12 rounded-[var(--radius-button)] border border-[var(--forest)] px-6 text-sm sm:text-base font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] transition-colors duration-150";
 const TEXT_LINK =
   "inline-flex items-center min-h-11 text-sm font-semibold text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]";
 
@@ -116,42 +114,79 @@ export default function HomePage() {
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ORGANIZATION) }} />
 
-      {/* Brand hero */}
-      <section aria-labelledby="hero-heading" className="pt-6 sm:pt-10">
-        <div className={CONTAINER}>
-          <div className="grid grid-cols-1 lg:grid-cols-12 overflow-hidden rounded-[var(--radius-editorial)] bg-[var(--surface-cream)]">
-            <div className="lg:col-span-5 flex flex-col justify-center p-6 sm:p-10 lg:p-14 order-2 lg:order-1">
-              <h1
-                id="hero-heading"
-                className="font-display text-[clamp(2.4rem,5vw,4rem)] leading-[1.05] text-balance text-[var(--text-primary)]"
+      {/* Brand hero: the Telangana celebration photograph (folk drummers,
+          Bathukamma, masalas and snacks, handloom sarees, gift hampers) fills
+          the section as a decorative background. Overlay layers sit between
+          photo and text (never opacity on the section, so text stays solid):
+            1. phones: an even earth-brown wash, darkest where the text sits
+            2. desktop: dark behind the text on the left, fading right so the
+               sarees, gifts and dancers stay visible
+            3. a soft top and bottom vignette for the header and next section */}
+      <section
+        aria-labelledby="hero-heading"
+        className="relative isolate overflow-hidden bg-[var(--surface-deep)] lg:min-h-[min(84vh,780px)] lg:flex lg:items-center"
+      >
+        <Image
+          src="/images/hero-celebration-2.webp"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="-z-20 object-cover object-[40%_center] lg:object-center"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(32,21,15,0.62)_0%,rgba(32,21,15,0.70)_35%,rgba(32,21,15,0.74)_70%,rgba(32,21,15,0.82)_100%)] lg:bg-[linear-gradient(90deg,rgba(32,21,15,0.86)_0%,rgba(32,21,15,0.78)_42%,rgba(32,21,15,0.56)_64%,rgba(32,21,15,0.22)_86%,rgba(32,21,15,0.12)_100%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(32,21,15,0.30)_0%,rgba(32,21,15,0)_22%,rgba(32,21,15,0)_75%,rgba(32,21,15,0.40)_100%)]"
+        />
+        <div className={`${CONTAINER} w-full py-10 sm:py-16 lg:py-24`}>
+          {/* Option A (chosen 1 Dec 2026): the About paragraph is the main text,
+              in the heritage serif with the offerings in bold contrast-gold italic;
+              the brand line above it is set in Cinzel inscription capitals with
+              a gold gradient and diamond ornaments. */}
+          <div className="max-w-[40rem] lg:max-w-[60rem] [text-shadow:0_1px_28px_rgba(20,12,8,0.5)]">
+            <p lang="te" className="font-telugu text-base sm:text-lg font-medium text-[var(--turmeric)]">
+              తెలంగాణ రుచులు, వేడుకలు, వన్నెలు
+            </p>
+            <h1 id="hero-heading" className="mt-3 sm:mt-4 flex items-center gap-4 [text-shadow:none]">
+              <span aria-hidden="true" className="hidden lg:flex items-center gap-1.5 shrink-0">
+                <span className="h-px w-10 bg-gradient-to-r from-transparent to-[var(--turmeric)]" />
+                <span className="h-2 w-2 rotate-45 bg-[var(--turmeric)]" />
+              </span>
+              <span className="font-inscription font-semibold uppercase text-[clamp(1rem,0.75rem+1vw,1.5rem)] lg:text-[clamp(1.2rem,0.4rem+1.05vw,1.45rem)] leading-[1.25] tracking-[0.06em] text-balance lg:whitespace-nowrap bg-[linear-gradient(100deg,#f7d58b_0%,#e4b65c_45%,#fbe7bd_70%,#e4b65c_100%)] bg-clip-text text-transparent [filter:drop-shadow(0_1px_10px_rgba(20,12,8,0.55))]">
+                The original taste, celebrations &amp; weaves of Telangana
+              </span>
+              <span aria-hidden="true" className="hidden lg:flex items-center gap-1.5 shrink-0">
+                <span className="h-2 w-2 rotate-45 bg-[var(--turmeric)]" />
+                <span className="h-px w-10 bg-gradient-to-l from-transparent to-[var(--turmeric)]" />
+              </span>
+            </h1>
+            <p className="mt-4 sm:mt-5 font-display font-medium text-[clamp(1.85rem,1.3rem+2.2vw,3.25rem)] leading-[1.18] tracking-[-0.01em] text-[var(--hero-text)]">
+              Telanganam brings together Telangana&apos;s{" "}
+              <strong className="font-bold italic text-[var(--hero-highlight)]">event experiences</strong>, authentic{" "}
+              <strong className="font-bold italic text-[var(--hero-highlight)]">regional food</strong>,{" "}
+              <strong className="font-bold italic text-[var(--hero-highlight)]">masalas</strong>,{" "}
+              <strong className="font-bold italic text-[var(--hero-highlight)]">pindi vantalu</strong>,{" "}
+              <strong className="font-bold italic text-[var(--hero-highlight)]">handloom sarees</strong>, traditional
+              textiles and <strong className="font-bold italic text-[var(--hero-highlight)]">curated gifts</strong>, making
+              the best of Telangana available for your occasions, your home and your loved ones across India.
+            </p>
+            <div className="mt-8 flex flex-col min-[420px]:flex-row min-[420px]:flex-wrap gap-3">
+              <Link
+                href={EVENTS_SECTION.href}
+                className="[text-shadow:none] inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] bg-[var(--turmeric)] px-7 text-base font-semibold text-[var(--text-primary)] hover:bg-[#d9a748] transition-colors duration-150"
               >
-                The original taste &amp; weave of Telangana
-              </h1>
-              <p lang="te" className="mt-3 font-telugu text-lg text-[var(--text-muted)]">
-                {SITE_CONFIG.taglineTelugu}
-              </p>
-              <p className="mt-5 max-w-[46ch] text-base sm:text-lg text-[var(--text-muted)] leading-relaxed">
-                Catering and pandugas for your occasions, masalas and pindi vantalu from our Hyderabad
-                kitchens, and sarees from Pochampally and Gadwal weavers.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link href={EVENTS_SECTION.href} className={PRIMARY}>
-                  Plan an event
-                </Link>
-                <Link href={kitchen.href} className={SECONDARY}>
-                  Shop {kitchen.label}
-                </Link>
-              </div>
-            </div>
-            <div className="lg:col-span-7 relative aspect-[4/3] lg:aspect-auto lg:min-h-[520px] order-1 lg:order-2">
-              <Image
-                src="/images/hero-telanganam.jpg"
-                alt="Stone-ground masala in a brass bowl, sakinalu and Pochampally ikat silk"
-                fill
-                priority
-                sizes="(max-width: 1023px) 100vw, 60vw"
-                className="object-cover object-right"
-              />
+                Plan an Event
+              </Link>
+              <Link
+                href={kitchen.href}
+                className="[text-shadow:none] inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] border border-[rgba(252,250,248,0.75)] bg-[rgba(20,12,8,0.25)] px-7 text-base font-semibold text-[var(--on-forest)] hover:bg-[rgba(252,250,248,0.1)] transition-colors duration-150"
+              >
+                Shop {kitchen.label}
+              </Link>
             </div>
           </div>
         </div>

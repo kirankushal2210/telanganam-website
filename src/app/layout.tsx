@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans, Noto_Serif_Telugu } from "next/font/google";
+import { Cinzel, Cormorant_Garamond, DM_Sans, Noto_Serif_Telugu } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -14,10 +14,19 @@ import { SITE_URL } from "@/lib/site";
 // DESIGN.md: Cormorant Garamond for editorial headings, DM Sans for all
 // functional UI, Noto Serif Telugu for Telugu. next/font self-hosts the
 // subsets at build time and uses font-display: swap.
+// Cinzel: inscription-style capitals, used only for the home hero brand line
+const cinzel = Cinzel({
+  variable: "--font-cinzel",
+  subsets: ["latin"],
+  weight: ["600", "700"],
+  display: "swap",
+});
+
 const cormorant = Cormorant_Garamond({
   variable: "--font-cormorant",
   subsets: ["latin"],
   weight: ["500", "600", "700"],
+  style: ["normal", "italic"],
   display: "swap",
 });
 
@@ -73,7 +82,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cormorant.variable} ${dmSans.variable} ${notoSerifTelugu.variable} h-full`}
+      className={`${cinzel.variable} ${cormorant.variable} ${dmSans.variable} ${notoSerifTelugu.variable} h-full`}
       // The before-paint script sets data-site-theme, which the server
       // HTML doesn't have
       suppressHydrationWarning
