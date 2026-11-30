@@ -3,7 +3,7 @@
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { PRODUCTS, type Product, type ProductCategory } from "@/data/catalog";
-import { ProductGrid } from "@/components/shop/ProductRail";
+import { ProductGrid, ProductRow } from "@/components/shop/ProductRail";
 import { useHiddenProducts } from "@/lib/store/hooks";
 
 /* Home-page product blocks, from real catalog data only.
@@ -26,7 +26,7 @@ function productsIn(category: ProductCategory, hidden: (id: string) => boolean, 
 export function CategoryTabs({
   tabs: allTabs,
   labelledBy,
-  limit = 4,
+  limit = 10,
 }: {
   tabs: ProductTab[];
   labelledBy: string;
@@ -96,7 +96,7 @@ export function CategoryTabs({
         tabIndex={0}
         className="mt-6 focus-visible:outline-offset-4"
       >
-        <ProductGrid products={productsIn(current.id, hidden, limit)} />
+        <ProductRow products={productsIn(current.id, hidden, limit)} label={`${current.label} products`} />
       </div>
     </div>
   );
@@ -104,7 +104,7 @@ export function CategoryTabs({
 
 export function HomeProducts({
   categories,
-  limit = 4,
+  limit = 10,
   columns = 4,
 }: {
   categories: ProductCategory[];
@@ -116,5 +116,9 @@ export function HomeProducts({
     .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)))
     .slice(0, limit);
   if (products.length === 0) return null;
-  return <ProductGrid products={products} columns={columns} />;
+  return columns === 3 ? (
+    <ProductGrid products={products} columns={3} />
+  ) : (
+    <ProductRow products={products} label="products" />
+  );
 }

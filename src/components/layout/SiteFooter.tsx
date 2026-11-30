@@ -35,6 +35,7 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/track", label: "Track your order" },
       { href: "/faq", label: "Freshness & care FAQ" },
       { href: "/cart", label: "Shopping bag" },
+      { href: "/wishlist", label: "Wishlist" },
       { href: "/privacy", label: "Privacy policy" },
     ],
   },

@@ -12,6 +12,8 @@ import { searchCatalog } from "@/lib/search";
 import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from "@/components/brand/Icons";
 import { NavIcon, type NavIconName } from "@/components/brand/NavIcons";
 import { SubIcon } from "@/components/brand/SubIcons";
+import { HeartIcon } from "@/components/shop/WishlistButton";
+import { useWishlist } from "@/lib/wishlist";
 import { CATEGORY_GROUPS, MAIN_NAV, type CategoryGroup } from "@/data/sections";
 
 /* Two-row header (desktop):
@@ -480,6 +482,9 @@ function MobileDrawer({ onClose, pathname }: { onClose: () => void; pathname: st
             <Link href="/shop" onClick={onClose} className="flex items-center justify-center h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] text-sm font-medium text-[var(--text-primary)]">
               All products
             </Link>
+            <Link href="/wishlist" onClick={onClose} className="flex items-center justify-center h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] text-sm font-medium text-[var(--text-primary)]">
+              Wishlist
+            </Link>
             <Link href="/track" onClick={onClose} className="flex items-center justify-center h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] text-sm font-medium text-[var(--text-primary)]">
               Track your order
             </Link>
@@ -493,6 +498,7 @@ function MobileDrawer({ onClose, pathname }: { onClose: () => void; pathname: st
 export function SiteHeader() {
   const pathname = usePathname();
   const { totalCount, openDrawer } = useCart();
+  const wishlist = useWishlist();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -554,6 +560,19 @@ export function SiteHeader() {
             >
               <TrackIcon className="w-[22px] h-[22px]" />
               Track order
+            </Link>
+            <Link
+              href="/wishlist"
+              aria-label={`Wishlist, ${wishlist.count} ${wishlist.count === 1 ? "item" : "items"}`}
+              className="relative hidden min-[375px]:grid place-items-center w-11 h-11 rounded-[var(--radius-button)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] tabular-nums"
+            >
+              <HeartIcon className="w-[22px] h-[22px]" />
+              <span
+                aria-hidden="true"
+                className={`absolute right-0.5 top-0.5 grid place-items-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold ${wishlist.count > 0 ? "bg-[var(--forest)] text-[var(--on-forest)]" : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"}`}
+              >
+                {wishlist.count}
+              </span>
             </Link>
             <button
               type="button"

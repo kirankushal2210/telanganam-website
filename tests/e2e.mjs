@@ -433,6 +433,29 @@ try {
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await sleep(200);
   check("Escape closes the panel and keeps focus on its button", await evaluate(`document.activeElement.getAttribute("aria-expanded") === "false" && document.activeElement.textContent.includes("Telanganam Kitchen")`));
+  // Product row arrows (reduced motion on, so the row jumps instead of gliding)
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await go("/");
+  const hadNext = await evaluate(`(() => { const b = document.querySelector('#handlooms button[aria-label^="Next"]'); if (!b) return false; b.click(); return true; })()`);
+  await sleep(500);
+  const rowState = await evaluate(`Math.round(document.querySelector("#handlooms ul.snap-x").scrollLeft) + ":" + Boolean(document.querySelector('#handlooms button[aria-label^="Previous"]'))`);
+  check("Next arrow moves the handloom row and a Previous arrow appears", hadNext && Number(rowState.split(":")[0]) > 0 && rowState.endsWith(":true"), rowState);
+  await send("Emulation.setEmulatedMedia", { features: [] });
+
+  // Wishlist: heart on a card, count in the header, the wishlist page
+  await evaluate(`localStorage.removeItem("telanganam_wishlist_v1")`);
+  await go("/food");
+  await evaluate(`document.querySelector('button[aria-label="Save Sakinalu to wishlist"]').click()`);
+  await sleep(300);
+  const wish = await evaluate(`localStorage.getItem("telanganam_wishlist_v1") + " | " + Boolean(document.querySelector('header a[href="/wishlist"][aria-label^="Wishlist, 1 item"]')) + " | " + document.querySelector('button[aria-label="Remove Sakinalu from wishlist"]')?.getAttribute("aria-pressed")`);
+  check("Heart saves Sakinalu and the header shows 1", wish === '["sakinalu"] | true | true', wish);
+  await go("/wishlist");
+  const wl = await bodyText();
+  check("Wishlist page lists the saved product", wl.includes("Your wishlist (1)") && wl.includes("Sakinalu"));
+  await evaluate(`document.querySelector('button[aria-label="Remove Sakinalu from wishlist"]').click()`);
+  await sleep(300);
+  check("Removing it empties the wishlist", (await bodyText()).includes("Nothing saved yet"));
+  await go("/");
   await evaluate("void window.scrollTo({ top: 1500, behavior: 'instant' })"); await sleep(300);
   const navTop = await evaluate(`Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().top)`);
   check("Category row stays pinned at the top when scrolling", navTop === 0, `top ${navTop}px`);

@@ -10,6 +10,7 @@ import { MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
 import { effectivePrice, isHidden, useStore } from "@/lib/store/store";
 import { formatDay } from "@/lib/store/dates";
+import { WishlistButton } from "@/components/shop/WishlistButton";
 
 /* Purchase panel on the product page: price of the chosen size, size
    choice (radio group), real stock, quantity (capped by stock and the
@@ -220,6 +221,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
           Buy now
         </button>
       </div>
+
+      <WishlistButton productId={product.id} name={product.name} variant="text" />
 
       {status ? (
         <p role="status" className="text-sm font-medium text-[var(--semantic-positive)]">

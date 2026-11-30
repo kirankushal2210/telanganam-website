@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { Product } from "@/data/catalog";
@@ -9,6 +9,7 @@ import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import { MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
+import { WishlistButton } from "@/components/shop/WishlistButton";
 
 /* The product card used everywhere (DESIGN.md): white card on the warm
    canvas, 8px corners, 1:1 photo for food and gifts, 4:5 for handlooms;
@@ -63,8 +64,9 @@ export function ProductTile({
 
   return (
     <article
-      className={`${className} flex flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden`}
+      className={`${className} relative flex flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden`}
     >
+      <WishlistButton productId={product.id} name={product.name} className="absolute right-2 top-2 z-10" />
       <Link
         href={href}
         tabIndex={-1}
@@ -217,5 +219,76 @@ export function ProductGrid({
         </li>
       ))}
     </ul>
+  );
+}
+
+// One row of product cards that scrolls sideways, with previous / next
+// arrow buttons (shown only when there is more to see). Nothing moves by
+// itself: arrows, swipe, trackpad or the keyboard move it.
+export function ProductRow({ products, label }: { products: Product[]; label: string }) {
+  const listRef = useRef<HTMLUListElement>(null);
+  const [canPrev, setCanPrev] = useState(false);
+  const [canNext, setCanNext] = useState(false);
+
+  const measure = useCallback(() => {
+    const el = listRef.current;
+    if (!el) return;
+    setCanPrev(el.scrollLeft > 4);
+    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  }, []);
+
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    // The observer reports once on start, then whenever the row resizes
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    el.addEventListener("scroll", measure, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", measure);
+    };
+  }, [measure, products.length]);
+
+  const move = (dir: 1 | -1) => {
+    const el = listRef.current;
+    if (!el) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollBy({ left: dir * el.clientWidth, behavior: calm ? "auto" : "smooth" });
+  };
+
+  const ARROW =
+    "absolute top-[32%] z-10 grid place-items-center w-11 h-11 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-text)] cursor-pointer transition-colors duration-150";
+
+  return (
+    <div role="group" aria-label={label} className="relative">
+      <ul
+        ref={listRef}
+        className="flex gap-3 lg:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {products.map((product) => (
+          <li
+            key={product.id}
+            className="flex shrink-0 snap-start w-[calc((100%-0.75rem)/2)] md:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-3rem)/3)] xl:w-[calc((100%-4.5rem)/4)]"
+          >
+            <ProductTile product={product} className="w-full" />
+          </li>
+        ))}
+      </ul>
+      {canPrev ? (
+        <button type="button" onClick={() => move(-1)} aria-label={`Previous ${label}`} className={`${ARROW} left-1 lg:-left-5`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+        </button>
+      ) : null}
+      {canNext ? (
+        <button type="button" onClick={() => move(1)} aria-label={`Next ${label}`} className={`${ARROW} right-1 lg:-right-5`}>
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
+      ) : null}
+    </div>
   );
 }
