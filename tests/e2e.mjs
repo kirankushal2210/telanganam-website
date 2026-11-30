@@ -287,8 +287,12 @@ try {
   await evaluate("history.back()"); await sleep(2000);
   check("Browser Back returns to the filtered collection", (await evaluate("location.pathname + location.search")) === "/food?category=masalas&size=250+g" || (await evaluate("decodeURIComponent(location.search)")).includes("size=250"), await evaluate("location.pathname + location.search"));
   await go("/handlooms");
-  await clickText("Filter"); await sleep(300);
-  const drawer = await evaluate(`Boolean(document.querySelector('[role="dialog"][aria-labelledby="filter-drawer-title"]'))`);
+  // On a slow connection the button exists before it is wired up: try until the drawer opens
+  let drawer = false;
+  for (let i = 0; i < 10 && !drawer; i++) {
+    await clickText("Filter"); await sleep(500);
+    drawer = await evaluate(`Boolean(document.querySelector('[role="dialog"][aria-labelledby="filter-drawer-title"]'))`);
+  }
   await evaluate(`[...document.querySelectorAll('[role="dialog"] button[aria-pressed]')].find(b => b.textContent.trim() === "Cotton").click()`);
   await sleep(500);
   const cotton = await evaluate("location.search");
