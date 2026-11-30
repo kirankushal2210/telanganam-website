@@ -101,7 +101,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 2–4. Shop sections in the agreed order: Food & masalas, Handlooms,
+      {/* 2–4. Shop sections in the agreed order: Telangana Kitchen, Handlooms,
           Gifts. On white so the product photos read true. */}
       {SHOP_SECTIONS.map((section) => (
         <section
@@ -157,7 +157,7 @@ export default function HomePage() {
                 Plan an event
               </Link>
               <Link href={SHOP_SECTIONS[0].href} className={SECONDARY_BUTTON}>
-                Shop {SHOP_SECTIONS[0].label.toLowerCase()}
+                Shop {SHOP_SECTIONS[0].label}
               </Link>
             </div>
           </div>

@@ -20,7 +20,7 @@ const CATEGORY_PILLS: { id: CategoryFilter; label: string }[] = [
   { id: "combos", label: "Gift boxes" },
 ];
 
-// `categories` limits the grid to one section (Food & masalas, Handlooms,
+// `categories` limits the grid to one section (Telangana Kitchen, Handlooms,
 // Gifts); without it every product shows, as on /shop
 export function ShopCatalogView({ categories }: { categories?: ProductCategory[] } = {}) {
   const router = useRouter();

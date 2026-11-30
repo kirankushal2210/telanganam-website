@@ -15,7 +15,7 @@ const RAIL_TITLES: Record<string, string> = {
   combos: "Gift boxes",
 };
 
-// One home-page section (Food & masalas, Handlooms or Gifts): its heading,
+// One home-page section (Telangana Kitchen, Handlooms or Gifts): its heading,
 // then a row of products per category
 export function HomeShopSection({ section }: { section: ShopSection }) {
   const hidden = useHiddenProducts();

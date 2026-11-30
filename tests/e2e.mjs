@@ -221,15 +221,15 @@ try {
   check("Bag page shows the staff price", cartText.includes("₹150") && cartText.includes("Price changed from ₹145 to ₹150"));
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
 
-  // 6b. Site structure: Events, Food & masalas, Handlooms, Gifts, in that order
+  // 6b. Site structure: Events, Telangana Kitchen, Handlooms, Gifts, in that order
   await go("/");
   const nav = await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] > a, nav[aria-label="Primary navigation"] > div > a')].map(a => a.textContent.trim()).join(" | ")`);
-  check("Menu reads Events | Food & masalas | Handlooms | Gifts", nav === "Events | Food & masalas | Handlooms | Gifts", nav);
+  check("Menu reads Events | Telangana Kitchen | Handlooms | Gifts", nav === "Events | Telangana Kitchen | Handlooms | Gifts", nav);
   const sectionTops = await evaluate(`["events","food","handlooms","gifts"].map(id => document.getElementById(id)?.getBoundingClientRect().top ?? -1)`);
-  check("Home sections run Events, Food & masalas, Handlooms, Gifts", sectionTops.every((y, i) => y >= 0 && (i === 0 || y > sectionTops[i - 1])), sectionTops.map(Math.round).join(", "));
+  check("Home sections run Events, Telangana Kitchen, Handlooms, Gifts", sectionTops.every((y, i) => y >= 0 && (i === 0 || y > sectionTops[i - 1])), sectionTops.map(Math.round).join(", "));
   await go("/food");
   const food = await bodyText();
-  check("Food & masalas page shows masalas and pindi vantalu only", food.includes("Mutton Masala") && food.includes("Sakinalu") && !food.includes("Ikat Silk Saree"));
+  check("Telangana Kitchen page shows masalas and pindi vantalu only", food.includes("Mutton Masala") && food.includes("Sakinalu") && !food.includes("Ikat Silk Saree"));
   await go("/handlooms");
   const loom = await bodyText();
   check("Handlooms page shows only handlooms", loom.includes("Pochampally Ikat Silk Saree") && !loom.includes("Mutton Masala"), loom.includes("Mutton Masala") ? "Mutton Masala near: " + loom.slice(Math.max(0, loom.indexOf("Mutton Masala") - 80), loom.indexOf("Mutton Masala") + 40).replace(/s+/g, " ") : "saree missing");

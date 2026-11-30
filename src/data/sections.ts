@@ -1,7 +1,7 @@
 import type { ProductCategory } from "@/data/catalog";
 
 /* How the site is grouped, in this order everywhere (top menu, home page,
-   footer): 1 Events, 2 Food & masalas, 3 Handlooms, 4 Gifts.
+   footer): 1 Events, 2 Telangana Kitchen, 3 Handlooms, 4 Gifts.
    Change a section's name here and it changes on every page. */
 
 export interface EventPage {
@@ -60,9 +60,8 @@ export const SHOP_SECTIONS: ShopSection[] = [
   {
     id: "food",
     href: "/food",
-    // Placeholder name until the business confirms the section title
-    label: "Food & masalas",
-    te: "ఆహారం, మసాలాలు",
+    label: "Telangana Kitchen",
+    te: "తెలంగాణ వంటిల్లు",
     line: "Stone-ground masalas and handmade pindi vantalu from our Hyderabad kitchens.",
     categories: ["masalas", "pindi-vantalu"],
   },

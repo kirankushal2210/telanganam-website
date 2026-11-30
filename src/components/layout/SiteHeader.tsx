@@ -15,7 +15,7 @@ import {
 } from "@/components/brand/Icons";
 import { MAIN_NAV } from "@/data/sections";
 
-// Events · Food & masalas · Handlooms · Gifts (order set in src/data/sections.ts)
+// Events · Telangana Kitchen · Handlooms · Gifts (order set in src/data/sections.ts)
 const NAV_LINKS = MAIN_NAV;
 
 const isActive = (pathname: string, href: string) =>

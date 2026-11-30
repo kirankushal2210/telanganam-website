@@ -4,7 +4,7 @@ import { IkatBand } from "@/components/brand/IkatBand";
 import { ShopCatalogView } from "@/components/shop/ShopCatalogView";
 import { SHOP_SECTIONS, type ShopSection } from "@/data/sections";
 
-// One shop section page: Food & masalas, Handlooms or Gifts
+// One shop section page: Telangana Kitchen, Handlooms or Gifts
 export function ShopSectionPage({ section }: { section: ShopSection }) {
   const others = SHOP_SECTIONS.filter((s) => s.id !== section.id);
   return (
