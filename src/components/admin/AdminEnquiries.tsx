@@ -48,6 +48,7 @@ function EnquiryCard({ enquiry }: { enquiry: Enquiry }) {
 
       <dl className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
         <div><dt className="text-xs text-[var(--text-muted)]">Customer</dt><dd>{enquiry.name}</dd></div>
+        <div><dt className="text-xs text-[var(--text-muted)]">Offers</dt><dd>{enquiry.marketingOptIn ? "Agreed to offers" : "Not agreed: no marketing messages"}</dd></div>
         <div>
           <dt className="text-xs text-[var(--text-muted)]">Phone</dt>
           <dd>

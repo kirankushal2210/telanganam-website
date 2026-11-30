@@ -245,6 +245,13 @@ try {
   const artistNotes = await evaluate(`document.querySelector('textarea[name="notes"]')?.value ?? ""`);
   check("Book an artist opens the form with the artist filled in", artistNotes === "Artist: Dappu ensemble", artistNotes);
 
+  // 6b2. Privacy policy page and the opt-in box (never ticked for the customer)
+  await go("/privacy");
+  const priv = await bodyText();
+  check("Privacy policy page lists data, sharing, retention and rights", ["What we collect", "Who we share it with", "How long we keep it", "Your rights", "grievance officer"].every((t) => priv.includes(t)));
+  await go("/book");
+  check("Enquiry form has an unticked offers box and a privacy link", await evaluate(`(() => { const b = document.querySelector('input[name="offers"]'); return Boolean(b) && !b.checked && Boolean(document.querySelector('form a[href="/privacy"]')); })()`));
+
   // 6c. Footer links to order tracking
   check("Footer links to Track your order", await evaluate(`Boolean(document.querySelector("footer a[href=\\"/track\\"]"))`));
 

@@ -88,6 +88,8 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
             <br />
             {order.customer.address}, {order.customer.city}{order.customer.state ? `, ${order.customer.state}` : ""} {order.customer.pincode}
             <br />
+            {order.customer.marketingOptIn ? "Agreed to offers" : "Not agreed to offers: order updates only"}
+            <br />
             {order.customer.zone === "hyderabad" ? "Hyderabad delivery" : "Rest of India"}
           </p>
           <a

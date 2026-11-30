@@ -60,6 +60,8 @@ export function BookingForm({
   const [submittedRef, setSubmittedRef] = useState("");
   // Hidden field only bots fill in; such submissions are dropped quietly
   const [website, setWebsite] = useState("");
+  // Marketing is opt-in only: unticked until the visitor ticks it
+  const [offers, setOffers] = useState(false);
 
   const service = serviceValue ?? internalService;
   const setService = onServiceChange ?? setInternalService;
@@ -121,6 +123,7 @@ export function BookingForm({
       name: name.trim(),
       phone: phone.trim(),
       notes,
+      marketingOptIn: offers,
     });
     setSubmittedRef(enquiry.ref);
     dispatchWhatsApp(`${message}
@@ -316,6 +319,15 @@ Reference: ${enquiry.ref}`);
           className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 py-3 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
         />
       </label>
+
+      <label className="flex items-start gap-3 text-sm font-normal text-[var(--text-primary)] cursor-pointer">
+        <input type="checkbox" name="offers" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+        <span>Send me offers and festival updates on WhatsApp or email. You can stop any time.</span>
+      </label>
+      <p className="-mt-2 text-xs text-[var(--text-muted)]">
+        We use your details to reply to this enquiry. See our{" "}
+        <a href="/privacy" className="underline underline-offset-2 hover:text-[var(--accent-text)]">privacy policy</a>.
+      </p>
 
       <input
         type="text"

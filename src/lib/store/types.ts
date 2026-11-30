@@ -83,6 +83,8 @@ export interface Order {
     state?: string;
     pincode: string;
     zone: DeliveryZone;
+    // Ticked "send me offers" at checkout; order updates are sent either way
+    marketingOptIn?: boolean;
   };
   giftNote: string;
   items: OrderItem[];
@@ -133,6 +135,8 @@ export interface Enquiry {
   name: string;
   phone: string;
   notes: string;
+  // Ticked "send me offers" on the booking form
+  marketingOptIn?: boolean;
   status: EnquiryStatus;
   quote: number | null;
   staffNotes: { at: string; text: string }[];

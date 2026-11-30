@@ -36,4 +36,24 @@ export const SITE_CONFIG = {
   minShelfDaysLeft: { "spice-blend": 30, savoury: 10, sweet: 7, "gift-box": 7 },
   // GST: orders delivered in this state pay CGST + SGST, others IGST
   sellerState: "Telangana",
+
+  /* Business details for the policy pages. Blank = shown as "to be
+     confirmed" on the page; fill these in before the policies go live. */
+  legal: {
+    // As on PAN and GST, e.g. "Pakka Telangana Foods Private Limited"
+    name: "",
+    // Proprietorship, partnership, LLP or private limited company
+    type: "",
+    registeredAddress: "",
+    // Person who answers privacy questions and complaints
+    grievanceOfficer: { name: "", designation: "", email: "", phone: "" },
+  },
+  privacy: {
+    lastUpdated: "30 November 2026",
+    // Years order records are kept (GST law needs about 6–7)
+    orderRecordYears: 8,
+    // Years an enquiry that never became an order is kept
+    enquiryYears: 1,
+    minimumAge: 18,
+  },
 } as const;

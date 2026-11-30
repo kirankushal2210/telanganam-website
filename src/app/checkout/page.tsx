@@ -60,6 +60,8 @@ export default function CheckoutPage() {
   const [lookup, setLookup] = useState<Lookup>(null);
   const lookupAbort = useRef<AbortController | null>(null);
   const [giftNote, setGiftNote] = useState("");
+  // Marketing is opt-in only: unticked until the customer ticks it
+  const [offers, setOffers] = useState(false);
   const [couponInput, setCouponInput] = useState("");
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [couponMessage, setCouponMessage] = useState("");
@@ -180,6 +182,7 @@ export default function CheckoutPage() {
         state: region,
         pincode: pincode.trim(),
         zone,
+        marketingOptIn: offers,
       },
       giftNote,
       couponCode: coupon && coupon.ok ? appliedCoupon : "",
@@ -338,6 +341,15 @@ export default function CheckoutPage() {
             Gift or packing note (optional)
             <input type="text" value={giftNote} onChange={(e) => setGiftNote(e.target.value)} placeholder="Greeting card note or spice preference" className={`${INPUT} border-[var(--border-strong)]`} />
           </label>
+
+          <label className="flex items-start gap-3 text-sm text-[var(--text-primary)] cursor-pointer">
+            <input type="checkbox" name="offers" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+            <span>Send me offers and new products on WhatsApp or email. You can stop any time.</span>
+          </label>
+          <p className="-mt-2 text-xs text-[var(--text-muted)]">
+            We use your details to deliver this order and keep in touch about it. See our{" "}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-[var(--accent-text)]">privacy policy</Link>.
+          </p>
 
           <div className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)]">
             <p className="font-medium">Payment</p>

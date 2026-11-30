@@ -17,6 +17,7 @@ const SITE_LINKS = [
   { href: "/faq", label: "Freshness & care FAQ" },
   { href: "/cart", label: "Shopping bag" },
   { href: "/track", label: "Track your order" },
+  { href: "/privacy", label: "Privacy policy" },
 ];
 
 export function SiteFooter() {
