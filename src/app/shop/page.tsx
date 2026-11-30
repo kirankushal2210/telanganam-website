@@ -18,10 +18,10 @@ export default function ShopPage() {
         <div className="mx-auto max-w-[1180px] px-4 sm:px-8 pt-12 sm:pt-16">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
-            Shop Telanganam
+            All products
           </h1>
             <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-              మా షాప్, తెలంగాణ ఉత్పత్తులు
+              అన్ని ఉత్పత్తులు
             </span>
           </div>
           <p className="mt-3 text-[var(--text-muted)]">

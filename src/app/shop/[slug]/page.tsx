@@ -10,6 +10,7 @@ import {
   type Product,
 } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
+import { sectionForCategory } from "@/data/sections";
 import { absoluteUrl, jsonLd } from "@/lib/site";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
@@ -44,6 +45,7 @@ export async function generateMetadata({
 // rupees. Stock is left out until stock tracking (build step 7) is live, so
 // search never shows an item as available when it isn't.
 function productJsonLd(product: Product, categoryLabel: string) {
+  const section = sectionForCategory(product.category);
   const url = absoluteUrl(`/shop/${product.slug}`);
   const prices = SITE_CONFIG.showStarterPrices
     ? product.variants
@@ -87,14 +89,23 @@ function productJsonLd(product: Product, categoryLabel: string) {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") },
-        { "@type": "ListItem", position: 2, name: "Shop", item: absoluteUrl("/shop") },
+        { "@type": "ListItem", position: 2, name: section.label, item: absoluteUrl(section.href) },
+        ...(section.categories.length > 1
+          ? [
+              {
+                "@type": "ListItem",
+                position: 3,
+                name: categoryLabel,
+                item: absoluteUrl(`${section.href}?category=${product.category}`),
+              },
+            ]
+          : []),
         {
           "@type": "ListItem",
-          position: 3,
-          name: categoryLabel,
-          item: absoluteUrl(`/shop?category=${product.category}`),
+          position: section.categories.length > 1 ? 4 : 3,
+          name: product.name,
+          item: url,
         },
-        { "@type": "ListItem", position: 4, name: product.name, item: url },
       ],
     },
   ];
@@ -108,6 +119,7 @@ export default async function ProductDetailPage({
   if (!product) notFound();
 
   const category = getCategoryMeta(product.category);
+  const section = sectionForCategory(product.category);
   const related = PRODUCTS.filter(
     (p) => p.slug !== product.slug && p.category === product.category,
   ).slice(0, 4);
@@ -129,17 +141,21 @@ export default async function ProductDetailPage({
           Home
         </Link>
         <span>/</span>
-        <Link href="/shop" className="hover:text-[var(--accent-text)]">
-          Shop
+        <Link href={section.href} className="hover:text-[var(--accent-text)]">
+          {section.label}
         </Link>
         <span>/</span>
-        <Link
-          href={`/shop?category=${category.id}`}
-          className="hover:text-[var(--accent-text)]"
-        >
-          {category.label}
-        </Link>
-        <span>/</span>
+        {section.categories.length > 1 ? (
+          <>
+            <Link
+              href={`${section.href}?category=${category.id}`}
+              className="hover:text-[var(--accent-text)]"
+            >
+              {category.label}
+            </Link>
+            <span>/</span>
+          </>
+        ) : null}
         <span className="text-[var(--text-primary)]">{product.name}</span>
       </nav>
 
@@ -256,7 +272,7 @@ export default async function ProductDetailPage({
               </div>
             </div>
             <Link
-              href={`/shop?category=${category.id}`}
+              href={section.categories.length > 1 ? `${section.href}?category=${category.id}` : section.href}
               className="control-transition text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
             >
               View all

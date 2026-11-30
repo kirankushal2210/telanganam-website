@@ -20,13 +20,17 @@ const CATEGORY_PILLS: { id: CategoryFilter; label: string }[] = [
   { id: "combos", label: "Gift boxes" },
 ];
 
-export function ShopCatalogView() {
+// `categories` limits the grid to one section (Food & masalas, Handlooms,
+// Gifts); without it every product shows, as on /shop
+export function ShopCatalogView({ categories }: { categories?: ProductCategory[] } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const allowed = useMemo(() => categories ?? CATEGORIES.map((c) => c.id), [categories]);
+  const pills = CATEGORY_PILLS.filter((p) => p.id === "all" || allowed.includes(p.id));
   const paramCategory = searchParams.get("category") as CategoryFilter | null;
   const selectedCategory: CategoryFilter =
-    paramCategory && CATEGORIES.some((c) => c.id === paramCategory)
+    paramCategory && allowed.includes(paramCategory as ProductCategory)
       ? paramCategory
       : "all";
 
@@ -49,6 +53,7 @@ export function ShopCatalogView() {
     const q = query.trim().toLowerCase();
     const list = PRODUCTS.filter((p) => {
       if (isHidden(state, p.id)) return false;
+      if (!allowed.includes(p.category)) return false;
       if (selectedCategory !== "all" && p.category !== selectedCategory) {
         return false;
       }
@@ -76,17 +81,19 @@ export function ShopCatalogView() {
         ? basePrice(a) - basePrice(b)
         : basePrice(b) - basePrice(a),
     );
-  }, [selectedCategory, query, sortBy, state]);
+  }, [selectedCategory, query, sortBy, state, allowed]);
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-8 pt-8 pb-12 sm:pb-16">
-      {/* Filters: one row of category pills, then search and sort */}
+      {/* Filters: one row of category pills (only when the page has more
+          than one category), then search and sort */}
+      {pills.length > 2 ? (
       <div
         role="tablist"
         aria-label="Product categories"
         className="-mx-4 sm:mx-0 px-4 sm:px-0 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
-        {CATEGORY_PILLS.map((pill) => {
+        {pills.map((pill) => {
           const active = selectedCategory === pill.id;
           return (
             <button
@@ -106,8 +113,9 @@ export function ShopCatalogView() {
           );
         })}
       </div>
+      ) : null}
 
-      <div className="mt-4 mb-8 flex gap-2">
+      <div className={`${pills.length > 2 ? "mt-4" : ""} mb-8 flex gap-2`}>
         <div className="relative flex-1">
           <SearchIcon className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input

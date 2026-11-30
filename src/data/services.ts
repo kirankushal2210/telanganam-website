@@ -281,6 +281,63 @@ export const EVENT_PACKAGES: EventPackage[] = [
   },
 ];
 
+export interface Artist {
+  id: string;
+  name: string;
+  te: string;
+  art: string;
+  summary: string;
+  suits: string[];
+  image: string;
+  // true until the real artist's name, photo and details are filled in
+  sample: boolean;
+}
+
+// Artists and troupes on the Book an artist page. These are SAMPLE listings
+// until the business sends the real names, photos and details.
+export const ARTISTS: Artist[] = [
+  {
+    id: "dappu-ensemble",
+    name: "Dappu ensemble",
+    te: "డప్పు బృందం",
+    art: "Dappu percussion",
+    summary: "A troupe of dappu drummers for processions, Bonalu and wedding baraats.",
+    suits: ["Weddings", "Pandugas", "Processions"],
+    image: "/images/service-folk.jpg",
+    sample: true,
+  },
+  {
+    id: "oggu-katha",
+    name: "Oggu katha troupe",
+    te: "ఒగ్గు కథ",
+    art: "Oggu katha storytelling",
+    summary: "Traditional storytelling with the oggu drum, sung in Telangana Telugu.",
+    suits: ["Pandugas", "Cultural nights"],
+    image: "/images/events.jpg",
+    sample: true,
+  },
+  {
+    id: "folk-singers",
+    name: "Telangana folk singers",
+    te: "జానపద గాయకులు",
+    art: "Folk songs",
+    summary: "Folk and Bathukamma songs with live dappu and dolak, for evenings and stage shows.",
+    suits: ["Weddings", "Corporate events", "Cultural nights"],
+    image: "/images/service-pandugas-bonalu.jpg",
+    sample: true,
+  },
+  {
+    id: "burra-katha",
+    name: "Burra katha artists",
+    te: "బుర్ర కథ",
+    art: "Burra katha",
+    summary: "A three-artist narrative performance with tambura and burra drums.",
+    suits: ["Cultural nights", "Schools and colleges"],
+    image: "/images/events.jpg",
+    sample: true,
+  },
+];
+
 export const BOOKING_SERVICES = [
   "Telangana catering",
   "Dawath at home",

@@ -10,9 +10,14 @@ const PAGES: {
   priority: number;
 }[] = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
-  { path: "/shop", changeFrequency: "weekly", priority: 0.9 },
-  { path: "/catering", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/events", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/events", changeFrequency: "monthly", priority: 0.9 },
+  { path: "/events/catering", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/events/pandugas", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/events/artists", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/food", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/handlooms", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/gifts", changeFrequency: "weekly", priority: 0.9 },
+  { path: "/shop", changeFrequency: "weekly", priority: 0.7 },
   { path: "/book", changeFrequency: "monthly", priority: 0.7 },
   { path: "/about", changeFrequency: "monthly", priority: 0.5 },
   { path: "/faq", changeFrequency: "monthly", priority: 0.5 },

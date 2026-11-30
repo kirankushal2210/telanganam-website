@@ -17,11 +17,14 @@ export function ProductRail({
   te,
   seeAllHref,
   products,
+  bare = false,
 }: {
   title: string;
   te?: string;
   seeAllHref: string;
   products: Product[];
+  // No title row: the section around it already names it
+  bare?: boolean;
 }) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [canPrev, setCanPrev] = useState(false);
@@ -54,8 +57,8 @@ export function ProductRail({
   };
 
   return (
-    <section aria-label={title} className="mt-12 first:mt-0">
-      <div className="flex items-baseline justify-between gap-4 mb-4">
+    <section aria-label={title} className={bare ? "" : "mt-12 first:mt-0"}>
+      <div className={bare ? "hidden" : "flex items-baseline justify-between gap-4 mb-4"}>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
             {title}

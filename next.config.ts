@@ -59,6 +59,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: SECURITY_HEADERS }];
   },
+  // Old addresses from before Events got its own section keep working
+  async redirects() {
+    return [{ source: "/catering", destination: "/events/catering", permanent: true }];
+  },
 };
 
 export default nextConfig;

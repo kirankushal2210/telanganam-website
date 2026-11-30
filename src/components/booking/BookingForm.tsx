@@ -12,6 +12,7 @@ interface BookingFormProps {
   defaultGuests?: string;
   defaultServingStyle?: string;
   defaultDishes?: string[];
+  defaultNotes?: string;
   serviceValue?: string;
   onServiceChange?: (val: string) => void;
   guestsValue?: string;
@@ -28,6 +29,7 @@ export function BookingForm({
   defaultGuests = "",
   defaultServingStyle = "",
   defaultDishes = [],
+  defaultNotes = "",
   serviceValue,
   onServiceChange,
   guestsValue,
@@ -49,7 +51,7 @@ export function BookingForm({
   const [internalDishes, setInternalDishes] = useState<string[]>(defaultDishes);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [notes, setNotes] = useState("");
+  const [notes, setNotes] = useState(defaultNotes);
   const [touched, setTouched] = useState<{
     service?: boolean;
     name?: boolean;

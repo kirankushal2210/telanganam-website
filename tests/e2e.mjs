@@ -156,7 +156,9 @@ try {
   await fill('input[autocomplete="postal-code"]', "999999");
   await sleep(200);
   await fill('input[autocomplete="postal-code"]', "500038");
-  for (let i = 0; i < 40 && !(await cityValue()).startsWith("Hyderabad"); i++) await sleep(250);
+  const areaText = () => evaluate(`[...document.querySelectorAll('[aria-label="Areas for this PIN code"] button, #area-options option')].map(e => e.textContent || e.value).join(", ")`);
+  // Wait for this PIN's own answer: the area list, not just the city name
+  for (let i = 0; i < 40 && !(await areaText()).includes("Sanjeev Reddy Nagar"); i++) await sleep(250);
   const areas = await evaluate(`[...document.querySelectorAll('[aria-label="Areas for this PIN code"] button, #area-options option')].map(e => e.textContent || e.value).join(", ")`);
   check("PIN 500038 fills Hyderabad, Telangana, suggests the area, no same-day promise", (await cityValue()) === "Hyderabad / Telangana" && /Sanjeev Reddy Nagar/.test(areas) && (await bodyText()).includes("Delivery to this PIN code: ₹79") && !/same.day/i.test(await bodyText()), `${await cityValue()}; ${areas}`);
   await fill("#coupon", "WELCOME10");
@@ -218,6 +220,30 @@ try {
   const cartText = await bodyText();
   check("Bag page shows the staff price", cartText.includes("₹150") && cartText.includes("Price changed from ₹145 to ₹150"));
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
+
+  // 6b. Site structure: Events, Food & masalas, Handlooms, Gifts, in that order
+  await go("/");
+  const nav = await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] > a, nav[aria-label="Primary navigation"] > div > a')].map(a => a.textContent.trim()).join(" | ")`);
+  check("Menu reads Events | Food & masalas | Handlooms | Gifts", nav === "Events | Food & masalas | Handlooms | Gifts", nav);
+  const sectionTops = await evaluate(`["events","food","handlooms","gifts"].map(id => document.getElementById(id)?.getBoundingClientRect().top ?? -1)`);
+  check("Home sections run Events, Food & masalas, Handlooms, Gifts", sectionTops.every((y, i) => y >= 0 && (i === 0 || y > sectionTops[i - 1])), sectionTops.map(Math.round).join(", "));
+  await go("/food");
+  const food = await bodyText();
+  check("Food & masalas page shows masalas and pindi vantalu only", food.includes("Mutton Masala") && food.includes("Sakinalu") && !food.includes("Ikat Silk Saree"));
+  await go("/handlooms");
+  const loom = await bodyText();
+  check("Handlooms page shows only handlooms", loom.includes("Pochampally Ikat Silk Saree") && !loom.includes("Mutton Masala"), loom.includes("Mutton Masala") ? "Mutton Masala near: " + loom.slice(Math.max(0, loom.indexOf("Mutton Masala") - 80), loom.indexOf("Mutton Masala") + 40).replace(/s+/g, " ") : "saree missing");
+  await go("/gifts");
+  check("Gifts page shows gift boxes", /hamper|box/i.test(await bodyText()) && !(await bodyText()).includes("Mutton Masala"));
+  await go("/events");
+  const ev = await bodyText();
+  check("Events page leads to Catering, Pandugas and Book an artist", ev.includes("Catering") && ev.includes("Pandugas") && ev.includes("Book an artist"));
+  await go("/catering");
+  check("Old /catering address opens the new catering page", (await evaluate("location.pathname")) === "/events/catering");
+  await go("/events/artists");
+  await clickText("Book Dappu ensemble", "a"); await sleep(1500);
+  const artistNotes = await evaluate(`document.querySelector('textarea[name="notes"]')?.value ?? ""`);
+  check("Book an artist opens the form with the artist filled in", artistNotes === "Artist: Dappu ensemble", artistNotes);
 
   // 6c. Footer links to order tracking
   check("Footer links to Track your order", await evaluate(`Boolean(document.querySelector("footer a[href=\\"/track\\"]"))`));

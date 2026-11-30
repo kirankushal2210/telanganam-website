@@ -3,9 +3,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { IkatBand } from "@/components/brand/IkatBand";
 import { FAMILY_BRANDS } from "@/data/services";
-import { HomeShopShowcase } from "@/components/home/HomeShopShowcase";
+import { HomeShopSection } from "@/components/home/HomeShopShowcase";
 import { BookingForm } from "@/components/booking/BookingForm";
-import { ServiceTiles } from "@/components/home/ServiceTiles";
+import { EventTiles } from "@/components/home/EventTiles";
+import { EVENTS_SECTION, SHOP_SECTIONS } from "@/data/sections";
 import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/data/config";
 import { SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
@@ -70,62 +71,52 @@ export default function HomePage() {
       />
       <IkatBand />
 
-      {/* Shop first: the products are the first thing a visitor sees */}
-      {/* The shop sits on white so the product photos read true */}
+      {/* 1. Events first: catering, pandugas and artists */}
       <section
         className="pt-6 pb-16 sm:pt-8 lg:pt-10 lg:pb-24 bg-[var(--bg)] text-[var(--text-primary)]"
-        id="shop"
+        id="events"
         data-page-theme="light"
       >
         <div className={CONTAINER}>
-          <header className="max-w-xl mb-6">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[var(--text-primary)]">
-                Shop Telanganam
-              </h1>
-              <span
-                lang="te"
-                className="font-telugu text-base text-[var(--text-muted)]"
-              >
-                మా షాప్
-              </span>
-            </div>
-            <p className="mt-2 text-[var(--text-muted)]">
-              Stone-ground masalas, pindi vantalu and Pochampally handlooms. We ship across India, or you can order on WhatsApp.
-            </p>
-          </header>
-
-          <HomeShopShowcase />
-        </div>
-      </section>
-
-      {/* Caterings and events: service-booking tiles, right under the shop */}
-      <section
-        className={`${SECTION} bg-[var(--bg)] text-[var(--text-primary)]`}
-        id="services"
-        data-page-theme="light"
-      >
-        <div className={CONTAINER}>
-          <header className="flex items-end justify-between gap-4 mb-8">
-            <div>
+          <header className="flex items-end justify-between gap-4 mb-6">
+            <div className="max-w-xl">
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <h2 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
-                  Caterings and events
-                </h2>
+                <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[var(--text-primary)]">
+                  {EVENTS_SECTION.label}
+                </h1>
                 <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                  వేడుకలు
+                  {EVENTS_SECTION.te}
                 </span>
               </div>
-              <p className="mt-3 text-[var(--text-muted)]">
-                Pick a service and we&apos;ll call you back the same day.
-              </p>
+              <p className="mt-2 text-[var(--text-muted)]">{EVENTS_SECTION.line}</p>
             </div>
+            <Link
+              href={EVENTS_SECTION.href}
+              className="control-transition shrink-0 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+            >
+              See all
+            </Link>
           </header>
-          <ServiceTiles />
+          <EventTiles />
         </div>
       </section>
 
-      {/* Brand story: one scene photograph, now below the shop */}
+      {/* 2–4. Shop sections in the agreed order: Food & masalas, Handlooms,
+          Gifts. On white so the product photos read true. */}
+      {SHOP_SECTIONS.map((section) => (
+        <section
+          key={section.id}
+          id={section.id}
+          className="pb-16 lg:pb-24 bg-[var(--bg)] text-[var(--text-primary)]"
+          data-page-theme="light"
+        >
+          <div className={CONTAINER}>
+            <HomeShopSection section={section} />
+          </div>
+        </section>
+      ))}
+
+      {/* Brand story: one scene photograph, below the sections */}
       <section className="relative overflow-hidden">
         {/* The photo sits behind the text on the right at every width;
             the fade keeps the headline readable over it */}
@@ -162,11 +153,11 @@ export default function HomePage() {
               in Hyderabad.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/shop" className={PRIMARY_BUTTON}>
-                Shop pantry &amp; handlooms
+              <Link href="/events" className={PRIMARY_BUTTON}>
+                Plan an event
               </Link>
-              <Link href="/book" className={SECONDARY_BUTTON}>
-                Plan catering or an event
+              <Link href={SHOP_SECTIONS[0].href} className={SECONDARY_BUTTON}>
+                Shop {SHOP_SECTIONS[0].label.toLowerCase()}
               </Link>
             </div>
           </div>
@@ -273,7 +264,7 @@ export default function HomePage() {
             <p className="mt-6 text-sm text-[var(--text-muted)]">
               Want to pick dishes first?{" "}
               <Link
-                href="/catering"
+                href="/events/catering"
                 className="font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
               >
                 Open the catering menu

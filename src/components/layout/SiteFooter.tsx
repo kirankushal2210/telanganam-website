@@ -4,14 +4,15 @@ import React from "react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { SITE_CONFIG } from "@/data/config";
+import { MAIN_NAV } from "@/data/sections";
 
 const LINK =
   "control-transition text-[var(--text-primary)] hover:text-[var(--accent-text)]";
 
+// Sections in the agreed order, then the pages that left the top menu
 const SITE_LINKS = [
-  { href: "/shop", label: "Shop" },
-  { href: "/catering", label: "Catering" },
-  { href: "/events", label: "Events & pandugas" },
+  ...MAIN_NAV.map((l) => ({ href: l.href, label: l.label })),
+  { href: "/shop", label: "All products" },
   { href: "/about", label: "Our family story" },
   { href: "/faq", label: "Freshness & care FAQ" },
   { href: "/cart", label: "Shopping bag" },

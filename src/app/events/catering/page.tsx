@@ -2,10 +2,11 @@ import React from "react";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { IkatBand } from "@/components/brand/IkatBand";
+import { EventsTrail } from "@/components/home/EventTiles";
 import { CateringConfigurator } from "@/components/booking/CateringConfigurator";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/catering" },
+  alternates: { canonical: "/events/catering" },
   title: "Telangana Catering & Dawath at Home",
   description:
     "Authentic Telangana wedding catering, corporate thalis, and in-home dawaths from 25 guests up — Bagara annam, mutton curry, natukodi pulusu, mutton dalcha and more.",
@@ -18,7 +19,8 @@ export default function CateringPage() {
       <section>
         <div className="mx-auto max-w-[1180px] px-4 sm:px-8 pt-12 sm:pt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-7">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <EventsTrail current="Catering" />
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
               Telangana catering &amp; dawath at home
             </h1>
