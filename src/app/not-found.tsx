@@ -18,9 +18,6 @@ export default function NotFound() {
       <h1 className="mt-2 font-display text-[clamp(2.25rem,5vw,3.75rem)] font-semibold text-balance text-[var(--text-primary)]">
         We couldn&apos;t find that page
       </h1>
-      <p lang="te" className="mt-3 font-telugu text-lg text-[var(--text-muted)]">
-        ఈ పేజీ దొరకలేదు
-      </p>
       <p className="mt-6 max-w-[46ch] text-[var(--text-muted)] leading-relaxed">
         The link may be old, or the product may have moved. Everything we make
         is still in the shop.

@@ -1,13 +1,9 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { IkatBand } from "@/components/brand/IkatBand";
-import { FAMILY_BRANDS } from "@/data/services";
-import { HomeShopSection } from "@/components/home/HomeShopShowcase";
-import { BookingForm } from "@/components/booking/BookingForm";
-import { EventTiles } from "@/components/home/EventTiles";
-import { EVENTS_SECTION, SHOP_SECTIONS } from "@/data/sections";
 import type { Metadata } from "next";
+import { HomeShopSection } from "@/components/home/HomeShopShowcase";
+import { EVENTS_SECTION, SHOP_SECTIONS } from "@/data/sections";
 import { SITE_CONFIG } from "@/data/config";
 import { SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
 
@@ -52,233 +48,179 @@ const ORGANIZATION = {
 };
 
 const PRIMARY_BUTTON =
-  "control-transition inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-6 py-3 text-sm sm:text-base font-medium text-white hover:bg-[var(--accent-hover)]";
-const SECONDARY_BUTTON =
-  "control-transition inline-flex items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-6 py-3 text-sm sm:text-base font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]";
+  "control-transition inline-flex items-center justify-center rounded-full bg-[var(--accent)] px-6 py-3 text-sm sm:text-base font-medium text-white hover:bg-[var(--accent-hover)]";
 
-// One continuous white page: sections are separated by space alone
-// (2 × 96px = 192px between sections on desktop), never by bands or rules.
-const SECTION = "py-16 lg:py-24";
 const CONTAINER = "mx-auto max-w-[1180px] px-4 sm:px-8";
+
+// Four short reasons to trust us, under the headline
+const TRUST = [
+  "Stone-ground in Hyderabad",
+  "Handmade pindi vantalu",
+  "Pochampally & Gadwal weavers",
+  "Catering from 25 guests",
+];
+
+// The four sections as tiles, in the agreed order
+const TILES = [
+  {
+    href: EVENTS_SECTION.href,
+    label: EVENTS_SECTION.label,
+    line: "Catering, pandugas & folk artists",
+    image: EVENTS_SECTION.image,
+  },
+  ...SHOP_SECTIONS.map((s) => ({
+    href: s.href,
+    label: s.label,
+    line: s.tileLine,
+    image: s.image,
+  })),
+];
+
+const STATS = [
+  ["2", "kitchens in Hyderabad"],
+  ["~300", "folk artists on our stage"],
+  ["2025", "Pakka Telangana opened"],
+];
 
 export default function HomePage() {
   return (
-    // Dark brown theme for this page is set by URL: see src/lib/theme.ts
     <div>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLd(ORGANIZATION) }}
       />
-      <IkatBand />
 
-      {/* 1. Events first: catering, pandugas and artists */}
-      <section
-        className="pt-6 pb-16 sm:pt-8 lg:pt-10 lg:pb-24 bg-[var(--bg)] text-[var(--text-primary)]"
-        id="events"
-        data-page-theme="light"
-      >
-        <div className={CONTAINER}>
-          <header className="flex items-end justify-between gap-4 mb-6">
-            <div className="max-w-xl">
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[var(--text-primary)]">
-                  {EVENTS_SECTION.label}
-                </h1>
-                <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                  {EVENTS_SECTION.te}
-                </span>
-              </div>
-              <p className="mt-2 text-[var(--text-muted)]">{EVENTS_SECTION.line}</p>
-            </div>
-            <Link
-              href={EVENTS_SECTION.href}
-              className="control-transition shrink-0 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
-            >
-              See all
-            </Link>
-          </header>
-          <EventTiles />
-        </div>
-      </section>
-
-      {/* 2–4. Shop sections in the agreed order: Telangana Kitchen, Handlooms,
-          Gifts. On white so the product photos read true. */}
-      {SHOP_SECTIONS.map((section) => (
-        <section
-          key={section.id}
-          id={section.id}
-          className="pb-16 lg:pb-24 bg-[var(--bg)] text-[var(--text-primary)]"
-          data-page-theme="light"
-        >
-          <div className={CONTAINER}>
-            <HomeShopSection section={section} />
-          </div>
-        </section>
-      ))}
-
-      {/* Brand story: one scene photograph, below the sections */}
-      <section className="relative overflow-hidden">
-        {/* The photo sits behind the text on the right at every width;
-            the fade keeps the headline readable over it */}
-        <div className="absolute inset-0">
-          <Image
-            src="/images/hero-telanganam.jpg"
-            alt="Stone-ground masala in a brass bowl, sakinalu on a terracotta plate, and Pochampally ikat silk"
-            fill
-            sizes="100vw"
-            className="object-cover object-[78%_50%] lg:object-right"
-          />
-          <div
-            className="absolute inset-0 lg:inset-y-0 lg:left-0 lg:right-auto lg:w-[72%] bg-gradient-to-r from-[var(--bg)] from-30% via-[var(--bg)]/85 to-[var(--bg)]/25 lg:from-40% lg:via-[var(--bg)]/80 lg:to-transparent"
-            aria-hidden="true"
-          />
-        </div>
-
-        <div
-          className={`relative ${CONTAINER} py-16 sm:py-20 lg:py-28 min-h-[520px] lg:min-h-[640px] flex flex-col justify-center`}
-        >
-          <div className="hero-enter max-w-[600px]">
-            <h2 className="font-display text-[clamp(2.75rem,6.4vw,5.25rem)] font-semibold text-balance text-[var(--text-primary)]">
-              The Original Taste &amp; Weave of Telangana
-            </h2>
-            <p
-              lang="te"
-              className="mt-3 font-telugu text-lg text-[var(--text-muted)]"
-            >
-              అసలైన తెలంగాణ రుచి, మగ్గం సిరి
+      {/* Hero: one headline, one line, one button */}
+      <section className="pt-10 sm:pt-14 lg:pt-16">
+        <div className={`${CONTAINER} grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center`}>
+          <div className="lg:col-span-6 hero-enter">
+            <h1 className="font-display text-[clamp(2.4rem,5.2vw,4.25rem)] font-semibold leading-[1.05] tracking-[-0.02em] text-balance text-[var(--text-primary)]">
+              Everything Telangana, in one place
+            </h1>
+            <p lang="te" className="mt-3 font-telugu text-lg text-[var(--text-muted)]">
+              {SITE_CONFIG.taglineTelugu}
             </p>
-            <p className="mt-6 text-base sm:text-lg text-[var(--text-muted)] max-w-[46ch] leading-relaxed">
-              Stone-ground masalas, handmade pindi vantalu and Pochampally ikat,
-              plus catering, pandugas and folk nights, from our family kitchens
-              in Hyderabad.
+            <p className="mt-5 max-w-[46ch] text-base sm:text-lg text-[var(--text-muted)] leading-relaxed">
+              Masalas and pindi vantalu from our Hyderabad kitchens, handwoven sarees, and catering and
+              pandugas for your family occasions.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8">
               <Link href="/events" className={PRIMARY_BUTTON}>
                 Plan an event
               </Link>
-              <Link href={SHOP_SECTIONS[0].href} className={SECONDARY_BUTTON}>
-                Shop {SHOP_SECTIONS[0].label}
-              </Link>
             </div>
+          </div>
+          <div className="lg:col-span-6 relative aspect-[4/3] overflow-hidden rounded-2xl bg-[var(--surface-subtle)]">
+            <Image
+              src="/images/hero-telanganam.jpg"
+              alt="Stone-ground masala in a brass bowl, sakinalu and Pochampally ikat silk"
+              fill
+              priority
+              sizes="(max-width: 1024px) 100vw, 560px"
+              className="object-cover object-right"
+            />
           </div>
         </div>
       </section>
 
-      {/* Thesis: one sentence, most of the band left empty */}
-      <section className={SECTION} aria-label="About Telanganam">
-        <div className={`${CONTAINER} grid grid-cols-12`}>
-          <p className="col-span-12 lg:col-span-8 font-display text-[clamp(1.75rem,3.6vw,3.25rem)] font-medium leading-[1.12] tracking-[-0.02em] text-[var(--text-primary)]">
-            Telanganam is the shop of Pakka Telangana, the home-style kitchen
-            that opened in SR Nagar and Kompally on 31 October 2025.
-          </p>
-        </div>
-      </section>
-
-      {/* Family of brands: text grouped by space and one hairline */}
-      <section className={SECTION} id="about">
+      {/* Trust strip: four short facts */}
+      <section aria-label="Why Telanganam" className="mt-10 sm:mt-12">
         <div className={CONTAINER}>
-          <header className="max-w-xl mb-10">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h2 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
-                One family of brands
-              </h2>
-              <span
-                lang="te"
-                className="font-telugu text-base text-[var(--text-muted)]"
-              >
-                మా కుటుంబం
-              </span>
-            </div>
-            <p className="mt-4 text-[var(--text-muted)]">
-              Telanganam brings our kitchens, folk stage and weaving partners
-              together under one direct name.
-            </p>
-          </header>
-
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-8 border-t border-[var(--border)] pt-10">
-            {FAMILY_BRANDS.map((brand) => (
-              <article key={brand.id} className="md:col-span-4 flex flex-col">
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                  <h3 className="font-display text-2xl font-semibold text-[var(--text-primary)]">
-                    {brand.name}
-                  </h3>
-                  <span
-                    lang="te"
-                    className="font-telugu text-sm text-[var(--text-muted)]"
-                  >
-                    {brand.te}
-                  </span>
-                </div>
-                <p className="text-sm text-[var(--text-muted)] mt-1 mb-4">
-                  {brand.role}
-                </p>
-                <p className="text-sm text-[var(--text-muted)] leading-relaxed flex-1">
-                  {brand.description}
-                </p>
-                {brand.href && brand.linkLabel ? (
-                  <a
-                    href={brand.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="control-transition mt-4 inline-flex text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
-                  >
-                    {brand.linkLabel}
-                  </a>
-                ) : (
-                  <Link
-                    href="/about"
-                    className="control-transition mt-4 inline-flex text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
-                  >
-                    Read our story
-                  </Link>
-                )}
-              </article>
+          <ul className="grid grid-cols-2 lg:grid-cols-4 gap-y-3 gap-x-6 border-y border-[var(--border)] py-5 text-sm text-[var(--text-primary)]">
+            {TRUST.map((t) => (
+              <li key={t} className="flex items-center gap-2">
+                <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
+                {t}
+              </li>
             ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* The four sections, in order: Events, Telangana Kitchen, Handlooms, Gifts */}
+      <section aria-label="Shop and plan" id="sections" className="mt-14 sm:mt-20">
+        <ul className={`${CONTAINER} grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6`}>
+          {TILES.map((t) => (
+            <li key={t.href}>
+              <Link href={t.href} className="group block">
+                <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[var(--surface-subtle)]">
+                  <Image
+                    src={t.image}
+                    alt=""
+                    fill
+                    sizes="(max-width: 1024px) 50vw, 280px"
+                    className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  />
+                </div>
+                <h2 className="mt-3 font-display text-lg sm:text-xl font-semibold text-[var(--text-primary)] group-hover:underline underline-offset-4">
+                  {t.label}
+                </h2>
+                <p className="mt-0.5 text-sm text-[var(--text-muted)] leading-snug">{t.line}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Two short product rows */}
+      <section id="kitchen-row" className="mt-20 sm:mt-28">
+        <div className={CONTAINER}>
+          <HomeShopSection section={SHOP_SECTIONS[0]} />
+        </div>
+      </section>
+      <section id="handlooms-row" className="mt-16 sm:mt-24">
+        <div className={CONTAINER}>
+          <HomeShopSection section={SHOP_SECTIONS[1]} />
+        </div>
+      </section>
+
+      {/* One short story block */}
+      <section aria-label="Our story" className="mt-20 sm:mt-28">
+        <div className={CONTAINER}>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center rounded-2xl bg-[var(--surface-subtle)] px-6 py-10 sm:px-10 sm:py-14">
+            <div className="lg:col-span-7">
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">
+                From the Pakka Telangana family
+              </h2>
+              <p className="mt-4 max-w-[56ch] text-[var(--text-muted)] leading-relaxed">
+                Telanganam is the shop of Pakka Telangana, the home-style kitchen in SR Nagar and Kompally,
+                and the Telangana Dhaba folk stage. The same cooks grind our masalas, and the same artists
+                play your pandugas.
+              </p>
+              <Link
+                href="/about"
+                className="mt-5 inline-flex text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+              >
+                Read our story
+              </Link>
+            </div>
+            <dl className="lg:col-span-5 grid grid-cols-3 gap-4">
+              {STATS.map(([n, label]) => (
+                <div key={label}>
+                  <dt className="sr-only">{label}</dt>
+                  <dd className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-primary)] tabular-nums">
+                    {n}
+                  </dd>
+                  <dd className="mt-1 text-xs sm:text-sm text-[var(--text-muted)] leading-snug">{label}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
         </div>
       </section>
 
-      {/* Enquiry: the page's conversion point */}
-      <section className={SECTION} id="book">
-        <div
-          className={`${CONTAINER} grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start`}
-        >
-          <div className="lg:col-span-5">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h2 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
-                Tell us about your occasion
-              </h2>
-              <span
-                lang="te"
-                className="font-telugu text-base text-[var(--text-muted)]"
-              >
-                బుక్ చేసుకోండి
-              </span>
-            </div>
-            <p className="mt-4 text-[var(--text-muted)] leading-relaxed">
-              Share your date, roughly how many guests, and what you need. Our
-              Hyderabad team reviews it and calls back with a clear menu and
-              quote. You don&apos;t pay anything to enquire, and we reply the
-              same day on WhatsApp or by phone.
-            </p>
-            <p className="mt-6 text-sm text-[var(--text-muted)]">
-              Want to pick dishes first?{" "}
-              <Link
-                href="/events/catering"
-                className="font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
-              >
-                Open the catering menu
-              </Link>
-            </p>
-          </div>
-
-          {/* The form stays white on the brown page */}
-          <div
-            className="lg:col-span-7 rounded-xl"
-            data-page-theme="light"
-          >
-            <BookingForm />
-          </div>
+      {/* One closing call to action */}
+      <section aria-label="Plan your occasion" className="mt-20 sm:mt-28">
+        <div className={`${CONTAINER} text-center`}>
+          <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">
+            Planning a dawath, wedding or panduga?
+          </h2>
+          <p className="mt-3 text-[var(--text-muted)]">
+            Tell us the date and the number of guests, and our Hyderabad team will call you back.
+          </p>
+          <Link href="/book" className={`${PRIMARY_BUTTON} mt-6`}>
+            Send an enquiry
+          </Link>
         </div>
       </section>
     </div>

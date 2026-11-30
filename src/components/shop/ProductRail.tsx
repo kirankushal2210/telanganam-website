@@ -8,18 +8,19 @@ import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import { MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
+import { effectivePrice, useStore } from "@/lib/store/store";
 
 /* Quick-commerce product row: horizontally scrolling cards with a grey
    image well, size, price and an ADD button that turns into a stepper. */
 
 export function ProductRail({
   title,
-  te,
   seeAllHref,
   products,
   bare = false,
 }: {
   title: string;
+  // Kept for older callers; Telugu is no longer shown on rows
   te?: string;
   seeAllHref: string;
   products: Product[];
@@ -63,11 +64,6 @@ export function ProductRail({
           <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
             {title}
           </h3>
-          {te ? (
-            <span lang="te" className="font-telugu text-sm text-[var(--text-muted)]">
-              {te}
-            </span>
-          ) : null}
         </div>
         <Link
           href={seeAllHref}
@@ -117,7 +113,9 @@ export function ProductRail({
   );
 }
 
-// One product card, shared by the home rows and the shop grid
+// The one product card used everywhere: photo, name, price, and for food
+// and gifts an Add button (adds the smallest pack; other sizes on the
+// product page). At most one badge: Sold out or Only N left.
 export function ProductTile({
   product,
   className = "",
@@ -126,21 +124,16 @@ export function ProductTile({
   className?: string;
 }) {
   const { addItem, setQty, getVariantQty } = useCart();
-  const [variantId, setVariantId] = useState(product.variants[0].id);
-  const variant =
-    product.variants.find((v) => v.id === variantId) ?? product.variants[0];
+  const state = useStore();
+  const variant = product.variants[0];
   const qty = getVariantQty(variant.id);
-  const { price, soldOut, low, available } = useVariantStock(
-    variant.id,
-    variant.price,
-  );
+  const { price, soldOut, low, available } = useVariantStock(variant.id, variant.price);
   const atLimit = available !== null && qty >= available;
-  const hasSizes = product.variants.length > 1;
-  // Short sizes ("100 g", "1 kg", "2.5 m") fit as chips; longer names
-  // ("2.5 m silk-cotton", "4 × 100 g box") fall back to a compact select.
-  const sizesFitAsChips = product.variants.every(
-    (v) => v.weightOrMeasure.length <= 6,
-  );
+  const quickAdd = product.category !== "handlooms";
+  const prices = product.variants
+    .map((v) => effectivePrice(state, v.id, v.price))
+    .filter((p): p is number => typeof p === "number");
+  const fromPrice = prices.length ? Math.min(...prices) : null;
   const href = `/shop/${product.slug}`;
 
   const add = () =>
@@ -157,109 +150,52 @@ export function ProductTile({
     });
 
   return (
-    <article className={`${className} flex flex-col rounded-xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden`}>
+    <article className={`${className} group flex flex-col`}>
       <Link
         href={href}
         tabIndex={-1}
         aria-hidden="true"
-        className="relative block aspect-square bg-[var(--surface-subtle)]"
+        className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-[var(--surface-subtle)]"
       >
         <Image
           src={product.image}
           alt=""
           fill
           sizes="(max-width: 640px) 50vw, 280px"
-          className="object-cover"
+          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
         />
+        {soldOut || low ? (
+          <span className="absolute left-2 top-2 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
+            {soldOut ? "Sold out" : `Only ${available} left`}
+          </span>
+        ) : null}
       </Link>
 
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <p lang="te" className="font-telugu text-xs text-[var(--text-muted)] truncate">
-          {product.te}
-        </p>
-        <h4 className="mt-1 text-sm font-medium leading-snug text-[var(--text-primary)] line-clamp-2 min-h-[2.5em]">
+      <div className="flex flex-1 flex-col pt-3">
+        <h3 className="text-sm sm:text-base font-medium leading-snug text-[var(--text-primary)] line-clamp-2">
           <Link href={href} className="hover:underline underline-offset-2">
             {product.name}
           </Link>
-        </h4>
-        {!hasSizes ? (
-          <p className="mt-2 text-xs text-[var(--text-muted)]">
-            {variant.weightOrMeasure}
-          </p>
-        ) : sizesFitAsChips ? (
-          <div
-            role="radiogroup"
-            aria-label={`${product.name} size`}
-            className="mt-2 flex gap-1"
-          >
-            {product.variants.map((v) => {
-              const selected = v.id === variant.id;
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setVariantId(v.id)}
-                  className={`control-transition flex-1 min-w-0 h-7 rounded-md border px-1 text-[11px] sm:text-xs font-medium whitespace-nowrap cursor-pointer ${
-                    selected
-                      ? "bg-[var(--accent)] border-[var(--accent)] text-white"
-                      : "border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent)]"
-                  }`}
-                >
-                  {v.weightOrMeasure}
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <select
-            value={variant.id}
-            onChange={(e) => setVariantId(e.target.value)}
-            aria-label={`${product.name} size`}
-            className="mt-2 h-7 w-full rounded-md border border-[var(--border-strong)] bg-[var(--surface)] px-1.5 text-xs font-medium text-[var(--text-primary)] cursor-pointer focus:outline-none focus:border-[var(--accent)]"
-          >
-            {product.variants.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </select>
-        )}
+        </h3>
 
-        <p
-          aria-live="polite"
-          className={`mt-2 min-h-4 text-xs font-medium ${soldOut ? "text-[var(--text-muted)]" : "text-[var(--accent-text)]"}`}
-        >
-          {soldOut ? "Sold out" : low ? `Only ${available} left` : ""}
-        </p>
-
-        <div className="mt-auto pt-2 flex items-center justify-between gap-2">
-          <span
-            aria-live="polite"
-            className="text-sm sm:text-base font-semibold tabular-nums text-[var(--text-primary)]"
-          >
-            {formatPrice(price)}
+        <div className="mt-auto pt-2 flex items-center justify-between gap-2 min-h-9">
+          <span aria-live="polite" className="text-sm sm:text-base tabular-nums text-[var(--text-muted)]">
+            {fromPrice === null
+              ? formatPrice(null)
+              : `${product.variants.length > 1 ? "from " : ""}${formatPrice(fromPrice)}`}
           </span>
 
-          {soldOut && qty === 0 ? (
-            <span className="h-9 px-3 inline-flex items-center rounded-lg border border-[var(--border)] text-xs font-semibold text-[var(--text-muted)]">
-              SOLD OUT
-            </span>
-          ) : qty > 0 ? (
-            <div className="flex items-center h-9 rounded-lg bg-[var(--accent)] text-white">
+          {!quickAdd ? null : soldOut && qty === 0 ? null : qty > 0 ? (
+            <div className="flex items-center h-9 rounded-full bg-[var(--accent)] text-white">
               <button
                 type="button"
                 onClick={() => setQty(variant.id, qty - 1)}
                 aria-label={`Remove one ${product.name}`}
-                className="control-transition grid place-items-center w-8 h-full rounded-l-lg hover:bg-[var(--accent-hover)] cursor-pointer"
+                className="control-transition grid place-items-center w-8 h-full rounded-l-full hover:bg-[var(--accent-hover)] cursor-pointer"
               >
                 <MinusIcon className="w-3.5 h-3.5" />
               </button>
-              <span
-                className="min-w-5 text-center text-sm font-semibold tabular-nums"
-                aria-live="polite"
-              >
+              <span className="min-w-5 text-center text-sm font-semibold tabular-nums" aria-live="polite">
                 {qty}
               </span>
               <button
@@ -267,7 +203,7 @@ export function ProductTile({
                 onClick={() => setQty(variant.id, qty + 1)}
                 disabled={atLimit}
                 aria-label={`Add one more ${product.name}`}
-                className="control-transition grid place-items-center w-8 h-full rounded-r-lg hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                className="control-transition grid place-items-center w-8 h-full rounded-r-full hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <PlusIcon className="w-3.5 h-3.5" />
               </button>
@@ -277,9 +213,9 @@ export function ProductTile({
               type="button"
               onClick={add}
               aria-label={`Add ${product.name}, ${variant.weightOrMeasure}, to bag`}
-              className="control-transition h-9 px-4 sm:px-5 rounded-lg border border-[var(--accent)] text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-tint)] cursor-pointer"
+              className="control-transition h-9 px-4 rounded-full border border-[var(--border-strong)] text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-text)] cursor-pointer"
             >
-              ADD
+              Add
             </button>
           )}
         </div>

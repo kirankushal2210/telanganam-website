@@ -8,14 +8,14 @@ import { EVENT_PAGES } from "@/data/sections";
 export function EventTiles({ headingLevel = "h3" }: { headingLevel?: "h2" | "h3" }) {
   const Heading = headingLevel;
   return (
-    <ul className="grid grid-cols-3 gap-3 sm:gap-5">
+    <ul className="grid grid-cols-1 sm:grid-cols-3 gap-6">
       {EVENT_PAGES.map((p) => (
         <li key={p.id}>
           <Link
             href={p.href}
-            className="group flex h-full flex-col rounded-2xl border border-[var(--border)] bg-[var(--surface)] overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            className="group flex h-full flex-col focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)] rounded-2xl"
           >
-            <div className="relative aspect-[4/5] overflow-hidden bg-[var(--surface-subtle)]">
+            <div className="relative aspect-[4/3] sm:aspect-[4/5] overflow-hidden rounded-2xl bg-[var(--surface-subtle)]">
               <Image
                 src={p.image}
                 alt=""
@@ -24,19 +24,13 @@ export function EventTiles({ headingLevel = "h3" }: { headingLevel?: "h2" | "h3"
                 className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               />
             </div>
-            <div className="flex flex-1 flex-col p-2.5 sm:p-4">
-              <Heading className="font-display text-sm sm:text-lg font-semibold leading-tight text-[var(--text-primary)]">
+            <div className="flex flex-1 flex-col pt-3">
+              <Heading className="font-display text-lg sm:text-xl font-semibold leading-tight text-[var(--text-primary)]">
                 {p.label}
               </Heading>
-              <span lang="te" className="font-telugu text-[11px] sm:text-xs text-[var(--text-muted)]">
-                {p.te}
-              </span>
-              <p className="hidden sm:block mt-1 mb-4 text-sm text-[var(--text-muted)] leading-snug">
+              <p className="mt-1 text-sm text-[var(--text-muted)] leading-snug">
                 {p.line}
               </p>
-              <span className="control-transition mt-auto pt-2 sm:pt-0 inline-flex h-8 sm:h-9 items-center justify-center rounded-lg border border-[var(--accent)] text-xs sm:text-sm font-semibold text-[var(--accent-text)] group-hover:bg-[var(--accent)] group-hover:text-white">
-                Explore
-              </span>
             </div>
           </Link>
         </li>

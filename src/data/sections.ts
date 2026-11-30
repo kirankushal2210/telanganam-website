@@ -45,6 +45,7 @@ export const EVENTS_SECTION = {
   label: "Events",
   te: "వేడుకలు",
   line: "Catering, pandugas and folk artists for your occasion, anywhere in Hyderabad and Telangana.",
+  image: "/images/events.jpg",
 };
 
 export interface ShopSection {
@@ -54,6 +55,9 @@ export interface ShopSection {
   te: string;
   line: string;
   categories: ProductCategory[];
+  // Photo and short caption for the home-page section tile
+  image: string;
+  tileLine: string;
 }
 
 export const SHOP_SECTIONS: ShopSection[] = [
@@ -64,6 +68,8 @@ export const SHOP_SECTIONS: ShopSection[] = [
     te: "తెలంగాణ వంటిల్లు",
     line: "Stone-ground masalas and handmade pindi vantalu from our Hyderabad kitchens.",
     categories: ["masalas", "pindi-vantalu"],
+    image: "/images/mutton-masala.jpg",
+    tileLine: "Masalas & pindi vantalu",
   },
   {
     id: "handlooms",
@@ -72,6 +78,8 @@ export const SHOP_SECTIONS: ShopSection[] = [
     te: "తెలంగాణ చేనేత",
     line: "Pochampally ikat and Gadwal sarees, dupattas and fabric from Telangana weavers.",
     categories: ["handlooms"],
+    image: "/images/ikat-silk-saree.jpg",
+    tileLine: "Pochampally & Gadwal sarees",
   },
   {
     id: "gifts",
@@ -80,6 +88,8 @@ export const SHOP_SECTIONS: ShopSection[] = [
     te: "బహుమతులు",
     line: "Gift boxes pairing our masalas, pindi vantalu and ikat for weddings and festivals.",
     categories: ["combos"],
+    image: "/images/ikat-dupatta.jpg",
+    tileLine: "Boxes for weddings & festivals",
   },
 ];
 

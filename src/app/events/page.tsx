@@ -23,9 +23,6 @@ export default function EventsPage() {
               <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
                 {EVENTS_SECTION.label}
               </h1>
-              <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                {EVENTS_SECTION.te}
-              </span>
             </div>
             <p className="mt-3 text-[var(--text-muted)]">{EVENTS_SECTION.line}</p>
           </header>

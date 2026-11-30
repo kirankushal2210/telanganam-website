@@ -22,9 +22,6 @@ export default function AboutPage() {
             <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)] max-w-3xl">
             One Telangana family of kitchens, folk stages &amp; craft looms
           </h1>
-            <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-              మా కుటుంబం, మా కథ
-            </span>
           </div>
           <p className="mt-4 text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed">
             Telanganam brings what we serve at our restaurant tables and dhaba
@@ -60,9 +57,6 @@ export default function AboutPage() {
                 <h2 className="font-display text-2xl font-medium text-[var(--text-primary)]">
                 {brand.name}
               </h2>
-                <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                  {brand.te}
-                </span>
               </div>
               <p className="text-xs font-medium text-[var(--text-muted)] mt-1 mb-3">
                 {brand.role}
@@ -106,9 +100,6 @@ export default function AboutPage() {
               <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-primary)]">
               Kitchen &amp; weaver standards
             </h2>
-              <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                మా వంటగది నియమాలు
-              </span>
             </div>
             <ul className="space-y-3 text-sm sm:text-base text-[var(--text-secondary)] list-disc pl-5">
               <li>

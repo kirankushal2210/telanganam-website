@@ -243,7 +243,7 @@ export default async function ProductDetailPage({
                 >
                   <th
                     scope="row"
-                    className="w-[38%] py-3.5 pr-4 text-left font-mono text-xs font-normal text-[var(--text-muted)]"
+                    className="w-[38%] py-3.5 pr-4 text-left text-sm font-normal text-[var(--text-muted)]"
                   >
                     {row.label}
                   </th>
@@ -266,9 +266,6 @@ export default async function ProductDetailPage({
                 <h2 className="font-display text-2xl sm:text-3xl font-medium text-[var(--text-primary)]">
                 More in {category.label}
               </h2>
-                <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                  ఇంకా చూడండి
-                </span>
               </div>
             </div>
             <Link

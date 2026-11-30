@@ -31,9 +31,6 @@ export default function PandugasPage() {
               <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
               Pandugas, cultural nights &amp; live stations
             </h1>
-              <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                పండుగలు, సాంస్కృతిక కార్యక్రమాలు, లైవ్ స్టేషన్లు
-              </span>
             </div>
             <p className="mt-4 text-base text-[var(--text-secondary)] leading-relaxed max-w-2xl">
               From family Maisamma &amp; Yellamma pandugas to wedding dappu
@@ -77,9 +74,6 @@ export default function PandugasPage() {
               <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-primary)]">
               Family &amp; colony pandugas
             </h2>
-              <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                మైసమ్మ, ఎల్లమ్మ పండుగలు
-              </span>
             </div>
             <p className="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
               Traditional kitchen prep, serving, dappu percussion, and setup
@@ -97,9 +91,6 @@ export default function PandugasPage() {
                   <h3 className="font-display text-2xl font-medium text-[var(--text-primary)]">
                   {pkg.title}
                 </h3>
-                  <span lang="te" className="font-telugu text-sm text-[var(--text-muted)]">
-                    {pkg.te}
-                  </span>
                 </div>
                 <p className="mt-3 text-sm text-[var(--text-secondary)] leading-relaxed">
                   {pkg.summary}
@@ -129,9 +120,6 @@ export default function PandugasPage() {
               <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-primary)]">
               Folk artists, dappu &amp; festival nights
             </h2>
-              <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                తెలంగాణ దాబా స్టేజ్ నుండి
-              </span>
             </div>
             <p className="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
               Roughly 300 folk singers, dappu performers, and artists have
@@ -150,9 +138,6 @@ export default function PandugasPage() {
                   <h3 className="font-display text-2xl font-medium text-[var(--text-primary)]">
                   {pkg.title}
                 </h3>
-                  <span lang="te" className="font-telugu text-sm text-[var(--text-muted)]">
-                    {pkg.te}
-                  </span>
                 </div>
                 <p className="mt-3 text-sm text-[var(--text-secondary)] leading-relaxed">
                   {pkg.summary}
@@ -185,9 +170,6 @@ export default function PandugasPage() {
               <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-primary)]">
               Neera &amp; Padi live stations
             </h2>
-              <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                లైవ్ స్టేషన్లు
-              </span>
             </div>
             <p className="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
               Standalone village-jatara counters or add-ons to your wedding and
@@ -205,9 +187,6 @@ export default function PandugasPage() {
                   <h3 className="font-display text-2xl font-medium text-[var(--text-primary)]">
                   {pkg.title}
                 </h3>
-                  <span lang="te" className="font-telugu text-sm text-[var(--text-muted)]">
-                    {pkg.te}
-                  </span>
                 </div>
                 <p className="mt-3 text-sm text-[var(--text-secondary)] leading-relaxed">
                   {pkg.summary}

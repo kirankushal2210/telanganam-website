@@ -20,9 +20,6 @@ export default function ShopPage() {
             <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
             All products
           </h1>
-            <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-              అన్ని ఉత్పత్తులు
-            </span>
           </div>
           <p className="mt-3 text-[var(--text-muted)]">
             We ship across India, or you can order on WhatsApp.

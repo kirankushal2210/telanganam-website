@@ -47,9 +47,6 @@ export default function FaqPage() {
             <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
             Freshness, handloom care &amp; ordering FAQ
           </h1>
-            <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-              సందేహాలు, సమాధానాలు
-            </span>
           </div>
         </div>
       </section>

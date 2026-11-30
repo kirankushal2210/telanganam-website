@@ -233,9 +233,6 @@ export default function CheckoutPage() {
           <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">
             Checkout
           </h1>
-          <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-            చెక్‌అవుట్
-          </span>
         </div>
       </div>
 

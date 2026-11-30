@@ -58,9 +58,6 @@ export function TrackOrderClient() {
           <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">
             Track your order
           </h1>
-          <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-            ఆర్డర్ ట్రాక్
-          </span>
         </div>
         <p className="mt-3 text-[var(--text-muted)]">
           Your order number is on the confirmation page and in our WhatsApp message.

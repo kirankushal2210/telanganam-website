@@ -4,93 +4,94 @@ import React from "react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { SITE_CONFIG } from "@/data/config";
-import { MAIN_NAV } from "@/data/sections";
+import { EVENT_PAGES, SHOP_SECTIONS } from "@/data/sections";
 
 const LINK =
-  "control-transition text-[var(--text-primary)] hover:text-[var(--accent-text)]";
+  "control-transition text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]";
 
-// Sections in the agreed order, then the pages that left the top menu
-const SITE_LINKS = [
-  ...MAIN_NAV.map((l) => ({ href: l.href, label: l.label })),
-  { href: "/shop", label: "All products" },
-  { href: "/about", label: "Our family story" },
-  { href: "/faq", label: "Freshness & care FAQ" },
-  { href: "/cart", label: "Shopping bag" },
-  { href: "/track", label: "Track your order" },
-  { href: "/privacy", label: "Privacy policy" },
+// Grouped columns, like most calm D2C sites: Shop · Events · Help · About
+const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
+  {
+    title: "Shop",
+    links: [
+      ...SHOP_SECTIONS.map((s) => ({ href: s.href, label: s.label })),
+      { href: "/shop", label: "All products" },
+    ],
+  },
+  {
+    title: "Events",
+    links: EVENT_PAGES.map((p) => ({ href: p.href, label: p.label })),
+  },
+  {
+    title: "Help",
+    links: [
+      { href: "/track", label: "Track your order" },
+      { href: "/faq", label: "Freshness & care FAQ" },
+      { href: "/cart", label: "Shopping bag" },
+      { href: "/privacy", label: "Privacy policy" },
+    ],
+  },
+  {
+    title: "About",
+    links: [{ href: "/about", label: "Our family story" }],
+  },
 ];
 
 export function SiteFooter() {
   const { dispatchWhatsApp } = useCart();
 
   return (
-    // Same white page as everything above it: no dark band, no seam
-    <footer className="mt-16 lg:mt-24 overflow-hidden">
-      <div className="mx-auto max-w-[1180px] px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 pb-12">
-        <div className="lg:col-span-4 text-sm text-[var(--text-muted)] leading-relaxed">
-          <p>
-            Everything Telangana, in one place. From the makers of Pakka
-            Telangana and Telangana Dhaba.
+    <footer className="mt-20 lg:mt-28 border-t border-[var(--border)] bg-[var(--surface-subtle)]">
+      <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-12 grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10">
+        <div className="col-span-2 md:col-span-4">
+          <span aria-hidden="true" className="logo-mark h-10" />
+          <p className="mt-4 max-w-xs text-sm text-[var(--text-muted)] leading-relaxed">
+            Everything Telangana, in one place. From the makers of Pakka Telangana and Telangana Dhaba.
           </p>
-          <p className="mt-2">{SITE_CONFIG.location}</p>
+          <p className="mt-2 text-sm text-[var(--text-muted)]">{SITE_CONFIG.location}</p>
         </div>
 
-        <nav
-          aria-label="Footer"
-          className="lg:col-span-8 lg:col-start-6 flex flex-wrap gap-x-6 gap-y-3 text-sm font-medium content-start"
-        >
-          {SITE_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} className={LINK}>
-              {l.label}
-            </Link>
-          ))}
-          <button
-            type="button"
-            onClick={() => dispatchWhatsApp("Namaste Telanganam.")}
-            className={`${LINK} cursor-pointer`}
-          >
-            WhatsApp desk
-          </button>
-          {SITE_CONFIG.phone ? (
-            <a href={`tel:${SITE_CONFIG.phone}`} className={LINK}>
-              Call {SITE_CONFIG.phone}
-            </a>
-          ) : null}
-          {SITE_CONFIG.instagram ? (
-            <a
-              href={SITE_CONFIG.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={LINK}
-            >
-              Instagram
-            </a>
-          ) : null}
-          <a
-            href="https://www.pakkatelangana.in"
-            target="_blank"
-            rel="noopener noreferrer"
-            className={LINK}
-          >
-            pakkatelangana.in
-          </a>
-        </nav>
+        {COLUMNS.map((col) => (
+          <nav key={col.title} aria-label={col.title} className="md:col-span-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+              {col.title}
+            </h2>
+            <ul className="mt-3 space-y-2.5">
+              {col.links.map((l) => (
+                <li key={l.href}>
+                  <Link href={l.href} className={LINK}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+              {col.title === "About" ? (
+                <>
+                  <li>
+                    <button type="button" onClick={() => dispatchWhatsApp("Namaste Telanganam.")} className={`${LINK} cursor-pointer`}>
+                      WhatsApp us
+                    </button>
+                  </li>
+                  {SITE_CONFIG.phone ? (
+                    <li><a href={`tel:${SITE_CONFIG.phone}`} className={LINK}>Call {SITE_CONFIG.phone}</a></li>
+                  ) : null}
+                  {SITE_CONFIG.instagram ? (
+                    <li><a href={SITE_CONFIG.instagram} target="_blank" rel="noopener noreferrer" className={LINK}>Instagram</a></li>
+                  ) : null}
+                  <li>
+                    <a href="https://www.pakkatelangana.in" target="_blank" rel="noopener noreferrer" className={LINK}>
+                      pakkatelangana.in
+                    </a>
+                  </li>
+                </>
+              ) : null}
+            </ul>
+          </nav>
+        ))}
       </div>
 
-      {/* Oversized logo, nearly edge to edge */}
-      <span
-        aria-hidden="true"
-        className="logo-mark w-[min(92%,960px)] mx-auto select-none"
-      />
-
-      <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-6 flex flex-col sm:flex-row sm:justify-between gap-1 text-xs text-[var(--text-muted)]">
+      <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-6 border-t border-[var(--border)] flex flex-col sm:flex-row sm:justify-between gap-1 text-xs text-[var(--text-muted)]">
         <p>© 2026 {SITE_CONFIG.brandName}, a Pakka Telangana family company</p>
-        {SITE_CONFIG.illustrativePhotos ? (
-          <p>
-            Product and event photographs are illustrative placeholders until
-            studio photography is ready
-          </p>
-        ) : null}
+        {SITE_CONFIG.illustrativePhotos ? <p>Photos are illustrative until studio photography is ready</p> : null}
       </div>
     </footer>
   );

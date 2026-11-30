@@ -20,9 +20,6 @@ export default function BookPage() {
             <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
             Tell us about your occasion
           </h1>
-            <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-              బుక్ చేసుకోండి
-            </span>
           </div>
           <p className="mt-3 text-[var(--text-secondary)] max-w-2xl">
             Share your event date, guest estimate, and dishes or stations of

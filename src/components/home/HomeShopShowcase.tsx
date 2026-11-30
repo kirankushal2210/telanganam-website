@@ -2,60 +2,39 @@
 
 import React from "react";
 import Link from "next/link";
-import { CATEGORIES, PRODUCTS } from "@/data/catalog";
-import { ProductRail } from "@/components/shop/ProductRail";
+import { PRODUCTS } from "@/data/catalog";
+import { ProductTile } from "@/components/shop/ProductRail";
 import { useHiddenProducts } from "@/lib/store/hooks";
 import type { ShopSection } from "@/data/sections";
 
-// Short row titles inside a section with more than one category
-const RAIL_TITLES: Record<string, string> = {
-  masalas: "Masalas",
-  "pindi-vantalu": "Pindi vantalu",
-  handlooms: "Handlooms",
-  combos: "Gift boxes",
-};
-
-// One home-page section (Telangana Kitchen, Handlooms or Gifts): its heading,
-// then a row of products per category
-export function HomeShopSection({ section }: { section: ShopSection }) {
+// One short home-page row: a heading, "View all", and 4 products
+// (featured first), shown as a 2 × 2 grid on phones and one row on desktop
+export function HomeShopSection({ section, limit = 4 }: { section: ShopSection; limit?: number }) {
   const hidden = useHiddenProducts();
-  const many = section.categories.length > 1;
+  const products = PRODUCTS.filter((p) => section.categories.includes(p.category) && !hidden(p.id))
+    .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)))
+    .slice(0, limit);
+  if (products.length === 0) return null;
   return (
     <div>
       <header className="flex items-end justify-between gap-4 mb-6">
-        <div className="max-w-xl">
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-primary)]">
-              {section.label}
-            </h2>
-            <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-              {section.te}
-            </span>
-          </div>
-          <p className="mt-2 text-[var(--text-muted)]">{section.line}</p>
-        </div>
+        <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">
+          {section.label}
+        </h2>
         <Link
           href={section.href}
           className="control-transition shrink-0 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
         >
-          See all
+          View all
         </Link>
       </header>
-      {section.categories.map((id) => {
-        const category = CATEGORIES.find((c) => c.id === id);
-        const products = PRODUCTS.filter((p) => p.category === id && !hidden(p.id));
-        if (!category || products.length === 0) return null;
-        return (
-          <ProductRail
-            key={id}
-            title={RAIL_TITLES[id] ?? category.label}
-            te={many ? category.te : undefined}
-            seeAllHref={many ? `${section.href}?category=${id}` : section.href}
-            products={products}
-            bare={!many}
-          />
-        );
-      })}
+      <ul className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-x-6">
+        {products.map((product) => (
+          <li key={product.id} className="flex">
+            <ProductTile product={product} className="w-full" />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

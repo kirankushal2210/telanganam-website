@@ -118,10 +118,10 @@ export function SiteHeader() {
           </button>
 
           <Link
-            href="/book"
-            className="control-transition hidden md:inline-flex items-center justify-center h-9 rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+            href="/events"
+            className="control-transition hidden md:inline-flex items-center justify-center h-9 rounded-full bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
           >
-            Book
+            Plan an event
           </Link>
 
           <button
@@ -182,11 +182,11 @@ export function SiteHeader() {
                 All products
               </Link>
               <Link
-                href="/book"
+                href="/events"
                 onClick={() => setMobileOpen(false)}
                 className="control-transition flex-1 text-center rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white"
               >
-                Book occasion
+                Plan an event
               </Link>
             </div>
           </motion.nav>

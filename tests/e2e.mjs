@@ -225,8 +225,8 @@ try {
   await go("/");
   const nav = await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] > a, nav[aria-label="Primary navigation"] > div > a')].map(a => a.textContent.trim()).join(" | ")`);
   check("Menu reads Events | Telangana Kitchen | Handlooms | Gifts", nav === "Events | Telangana Kitchen | Handlooms | Gifts", nav);
-  const sectionTops = await evaluate(`["events","food","handlooms","gifts"].map(id => document.getElementById(id)?.getBoundingClientRect().top ?? -1)`);
-  check("Home sections run Events, Telangana Kitchen, Handlooms, Gifts", sectionTops.every((y, i) => y >= 0 && (i === 0 || y > sectionTops[i - 1])), sectionTops.map(Math.round).join(", "));
+  const tiles = await evaluate(`[...document.querySelectorAll("#sections h2")].map(h => h.textContent.trim()).join(" | ")`);
+  check("Home tiles run Events, Telangana Kitchen, Handlooms, Gifts", tiles === "Events | Telangana Kitchen | Handlooms | Gifts", tiles);
   await go("/food");
   const food = await bodyText();
   check("Telangana Kitchen page shows masalas and pindi vantalu only", food.includes("Mutton Masala") && food.includes("Sakinalu") && !food.includes("Ikat Silk Saree"));

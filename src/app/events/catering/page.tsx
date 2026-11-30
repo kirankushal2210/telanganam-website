@@ -24,9 +24,6 @@ export default function CateringPage() {
               <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
               Telangana catering &amp; dawath at home
             </h1>
-              <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                పక్కా తెలంగాణ క్యాటరింగ్, ఇంట్ల దావత్
-              </span>
             </div>
             <p className="mt-4 text-base text-[var(--text-secondary)] leading-relaxed max-w-2xl">
               Every wedding pangati, office lunch, and home dawath follows the

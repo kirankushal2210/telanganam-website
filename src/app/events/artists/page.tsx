@@ -26,9 +26,6 @@ export default function ArtistsPage() {
               <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
                 Book an artist
               </h1>
-              <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                కళాకారులను బుక్ చేయండి
-              </span>
             </div>
             <p className="mt-3 text-[var(--text-muted)]">
               Roughly 300 folk singers, dappu performers and storytellers have played the Telangana Dhaba stage. Pick one and we&apos;ll confirm the date and fee.
@@ -54,7 +51,6 @@ export default function ArtistsPage() {
                 <div className="flex flex-1 flex-col p-4">
                   <div className="flex flex-wrap items-baseline gap-x-2">
                     <h2 className="font-display text-lg font-semibold text-[var(--text-primary)]">{a.name}</h2>
-                    <span lang="te" className="font-telugu text-xs text-[var(--text-muted)]">{a.te}</span>
                   </div>
                   <p className="text-xs font-medium text-[var(--text-muted)]">{a.art}</p>
                   <p className="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed flex-1">{a.summary}</p>

@@ -41,9 +41,6 @@ export default function CartPage() {
             <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)] tabular-nums">
             Your bag ({totalCount})
           </h1>
-            <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-              మీ ఆర్డర్ సంచి
-            </span>
           </div>
         </div>
         {items.length > 0 ? (
@@ -105,9 +102,6 @@ export default function CartPage() {
                       >
                         {item.name}
                       </Link>
-                      <span lang="te" className="font-telugu text-xs text-[var(--text-muted)]">
-                        {item.te}
-                      </span>
                       <p className="text-xs text-[var(--text-secondary)] mt-1">
                         {item.variantLabel}
                       </p>

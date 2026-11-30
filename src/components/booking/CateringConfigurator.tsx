@@ -55,9 +55,6 @@ export function CateringConfigurator() {
                 <h3 className="font-display text-2xl font-medium text-[var(--text-primary)]">
                 {tier.name}
               </h3>
-                <span lang="te" className="font-telugu text-sm text-[var(--text-muted)]">
-                  {tier.te}
-                </span>
               </div>
               <p className="mt-1 text-xs font-medium text-[var(--text-muted)] tabular-nums">
                 {tier.guestsRange}
@@ -125,9 +122,6 @@ export function CateringConfigurator() {
             <h2 className="font-display text-2xl font-medium text-[var(--text-primary)]">
             Shortlist your menu
           </h2>
-            <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-              వంటకాలు ఎంచుకోండి
-            </span>
           </div>
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
             Select any signature dish to include it in your catering quote.

@@ -16,9 +16,6 @@ export function ShopSectionPage({ section }: { section: ShopSection }) {
             <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
               {section.label}
             </h1>
-            <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-              {section.te}
-            </span>
           </div>
           <p className="mt-3 text-[var(--text-muted)]">
             {section.line} We ship across India, or you can order on WhatsApp.
