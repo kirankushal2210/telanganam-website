@@ -294,9 +294,10 @@ try {
     drawer = await evaluate(`Boolean(document.querySelector('[role="dialog"][aria-labelledby="filter-drawer-title"]'))`);
   }
   await evaluate(`[...document.querySelectorAll('[role="dialog"] button[aria-pressed]')].find(b => b.textContent.trim() === "Cotton").click()`);
-  await sleep(500);
-  const cotton = await evaluate("location.search");
-  check("Phone filter drawer sets fabric=cotton in the URL", drawer && cotton.includes("fabric=cotton"), cotton);
+  // The URL updates after the click; on a slow connection that can take a moment
+  let cotton = "";
+  for (let i = 0; i < 20 && !cotton.includes("fabric=cotton"); i++) { await sleep(250); cotton = await evaluate("location.search"); }
+  check("Phone filter drawer sets fabric=cotton in the URL", drawer && cotton.includes("fabric=cotton"), "drawer " + drawer + " | " + (cotton || "no query"));
 
   // 6b4. Card size choice puts the right line in the bag (masala, snack, handloom, gift)
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
