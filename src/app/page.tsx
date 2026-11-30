@@ -114,57 +114,25 @@ export default function HomePage() {
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ORGANIZATION) }} />
 
-      {/* Brand hero: the Telangana celebration photograph (folk drummers,
-          Bathukamma, masalas and snacks, handloom sarees, gift hampers) fills
-          the section as a decorative background. Overlay layers sit between
-          photo and text (never opacity on the section, so text stays solid):
-            1. phones: an even earth-brown wash, darkest where the text sits
-            2. desktop: dark behind the text on the left, fading right so the
-               sarees, gifts and dancers stay visible
-            3. a soft top and bottom vignette for the header and next section */}
+      {/* Brand hero: the Telangana celebration photograph (Bathukamma, folk
+          drummers, masalas and snacks, handloom sarees, gift hampers) on its
+          own warm cream ground (#FDF6EC, sampled from the photo). The photo's
+          empty cream left side carries the text, so no dark overlay is needed.
+            desktop: the photo fills the right of the section behind the text
+            phones: the text sits on cream, the scene shows below it */}
       <section
         aria-labelledby="hero-heading"
-        className="relative isolate overflow-hidden bg-[var(--surface-deep)] lg:min-h-[min(84vh,780px)] lg:flex lg:items-center"
+        className="relative isolate overflow-hidden bg-[#fdf6ec] lg:min-h-[min(82vh,760px)] lg:flex lg:items-center"
       >
-        <Image
-          src="/images/hero-celebration-2.webp"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className="-z-20 object-cover object-[40%_center] lg:object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(32,21,15,0.62)_0%,rgba(32,21,15,0.70)_35%,rgba(32,21,15,0.74)_70%,rgba(32,21,15,0.82)_100%)] lg:bg-[linear-gradient(90deg,rgba(32,21,15,0.86)_0%,rgba(32,21,15,0.78)_42%,rgba(32,21,15,0.56)_64%,rgba(32,21,15,0.22)_86%,rgba(32,21,15,0.12)_100%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(32,21,15,0.30)_0%,rgba(32,21,15,0)_22%,rgba(32,21,15,0)_75%,rgba(32,21,15,0.40)_100%)]"
-        />
-        <div className={`${CONTAINER} w-full py-10 sm:py-16 lg:py-24`}>
-          {/* Option A (chosen 1 Dec 2026): the About paragraph is the main text,
-              in the heritage serif with the offerings in bold contrast-gold italic;
-              the brand line above it is set in Cinzel inscription capitals with
-              a gold gradient and diamond ornaments. */}
-          <div className="max-w-[40rem] lg:max-w-[60rem] [text-shadow:0_1px_28px_rgba(20,12,8,0.5)]">
-            <p lang="te" className="font-telugu text-base sm:text-lg font-medium text-[var(--turmeric)]">
+        <div className={`${CONTAINER} w-full pt-8 sm:pt-12 lg:py-20`}>
+          <div className="max-w-[40rem] lg:max-w-[44vw] xl:max-w-[min(44vw,40rem)]">
+            <p lang="te" className="font-telugu text-base sm:text-lg font-medium text-[var(--accent-text)]">
               తెలంగాణ రుచులు, వేడుకలు, వన్నెలు
             </p>
-            <h1 id="hero-heading" className="mt-3 sm:mt-4 flex items-center gap-4 [text-shadow:none] sr-only">
-              <span aria-hidden="true" className="hidden lg:flex items-center gap-1.5 shrink-0">
-                <span className="h-px w-10 bg-gradient-to-r from-transparent to-[var(--turmeric)]" />
-                <span className="h-2 w-2 rotate-45 bg-[var(--turmeric)]" />
-              </span>
-              <span className="font-inscription font-semibold uppercase text-[clamp(1rem,0.75rem+1vw,1.5rem)] lg:text-[clamp(1.2rem,0.4rem+1.05vw,1.45rem)] leading-[1.25] tracking-[0.06em] text-balance lg:whitespace-nowrap bg-[linear-gradient(100deg,#f7d58b_0%,#e4b65c_45%,#fbe7bd_70%,#e4b65c_100%)] bg-clip-text text-transparent [filter:drop-shadow(0_1px_10px_rgba(20,12,8,0.55))]">
-                The original taste, celebrations &amp; weaves of Telangana
-              </span>
-              <span aria-hidden="true" className="hidden lg:flex items-center gap-1.5 shrink-0">
-                <span className="h-2 w-2 rotate-45 bg-[var(--turmeric)]" />
-                <span className="h-px w-10 bg-gradient-to-l from-transparent to-[var(--turmeric)]" />
-              </span>
+            <h1 id="hero-heading" className="sr-only">
+              The original taste, celebrations &amp; weaves of Telangana
             </h1>
-            <p className="mt-4 sm:mt-5 font-display font-medium text-[clamp(1.85rem,1.3rem+2.2vw,3.25rem)] leading-[1.18] tracking-[-0.01em] text-[var(--hero-text)]">
+            <p className="mt-3 sm:mt-4 font-display font-medium text-[clamp(1.85rem,1.2rem+1.9vw,2.85rem)] lg:text-[2.05rem] xl:text-[clamp(1.85rem,1.2rem+1.9vw,2.85rem)] leading-[1.18] tracking-[-0.01em] text-[var(--hero-text)]">
               Telanganam brings together Telangana&apos;s{" "}
               <strong className="font-bold italic text-[var(--hero-highlight)]">event experiences</strong>, authentic{" "}
               <strong className="font-bold italic text-[var(--hero-highlight)]">regional food</strong>,{" "}
@@ -174,21 +142,38 @@ export default function HomePage() {
               textiles and <strong className="font-bold italic text-[var(--hero-highlight)]">curated gifts</strong>, making
               the best of Telangana available for your occasions, your home and your loved ones across India.
             </p>
-            <div className="mt-8 flex flex-col min-[420px]:flex-row min-[420px]:flex-wrap gap-3">
+            <div className="mt-7 flex flex-col min-[420px]:flex-row min-[420px]:flex-wrap gap-3">
               <Link
                 href={EVENTS_SECTION.href}
-                className="[text-shadow:none] inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] bg-[var(--turmeric)] px-7 text-base font-semibold text-[var(--text-primary)] hover:bg-[#d9a748] transition-colors duration-150"
+                className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] bg-[var(--accent)] px-7 text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150"
               >
                 Plan an Event
               </Link>
               <Link
                 href={kitchen.href}
-                className="[text-shadow:none] inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] border border-[rgba(252,250,248,0.75)] bg-[rgba(20,12,8,0.25)] px-7 text-base font-semibold text-[var(--on-forest)] hover:bg-[rgba(252,250,248,0.1)] transition-colors duration-150"
+                className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] border border-[var(--forest)] bg-[rgba(253,246,236,0.7)] px-7 text-base font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] transition-colors duration-150"
               >
                 Shop {kitchen.label}
               </Link>
             </div>
           </div>
+        </div>
+        {/* One image: in the flow under the text on phones; behind the text,
+            filling the right side, on desktop */}
+        <div className="relative mt-6 aspect-[5/4] sm:aspect-[16/9] lg:mt-0 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[50%] xl:w-[64%] lg:aspect-auto lg:-z-10">
+          <Image
+            src="/images/hero-celebration-3.webp"
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 1023px) 100vw, (max-width: 1279px) 50vw, 64vw"
+            className="object-cover object-[86%_center] lg:object-[88%_center]"
+          />
+          {/* Soft cream fade where the photo meets the text */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-[linear-gradient(180deg,#fdf6ec_0%,rgba(253,246,236,0)_22%)] lg:bg-[linear-gradient(90deg,#fdf6ec_0%,rgba(253,246,236,0)_18%)]"
+          />
         </div>
       </section>
 

@@ -19,7 +19,9 @@ import { findVariant } from "@/data/skus";
 
 const findVariantRate = (variantId: string) => findVariant(variantId)?.meta.gstRate ?? 0;
 import { isEmail, isHyderabadPin, isPin, normalisePhone } from "@/lib/validate";
-import { INDIAN_STATES, lookupPincode, type PincodeResult } from "@/lib/pincode";
+import { INDIAN_STATES, lookupPincode, stateFromPin, type PincodeResult } from "@/lib/pincode";
+import { fetchServerQuote, isServerCoupon } from "@/lib/pricing";
+import type { PriceCheck } from "@/lib/store/types";
 import { computeTax } from "@/lib/store/tax";
 
 const CHECKOUT_KEY = "telanganam_checkout_key";
@@ -99,6 +101,11 @@ export default function CheckoutPage() {
           setCity(result.city);
           setRegion(result.state);
           setArea((a) => (a && result.areas.includes(a) ? a : result.areas.length === 1 ? result.areas[0] : ""));
+        } else if (result.status === "unavailable") {
+          // India Post didn't answer: fill what the PIN itself tells us
+          const guess = stateFromPin(pin);
+          if (guess) setRegion((r) => r || guess);
+          if (isHyderabadPin(pin)) setCity((c) => c || "Hyderabad");
         }
       })
       .catch(() => {});
@@ -161,8 +168,12 @@ export default function CheckoutPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  // A second tap while the first is still being checked is ignored
+  const submitting = useRef(false);
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (submitting.current) return;
     setSubmitError("");
     setTouched({ name: true, phone: true, email: true, address: true, city: true, region: true, pincode: true });
     if (Object.values(errors).some(Boolean)) return;
@@ -171,8 +182,38 @@ export default function CheckoutPage() {
       return;
     }
     setPlacing(true);
+    submitting.current = true;
+    const lines = items.map((i) => ({ variantId: i.variantId, qty: i.qty }));
+    const usedCoupon = coupon && coupon.ok ? appliedCoupon : "";
+
+    // Server price check: the server re-prices the bag from the catalogue.
+    // Staff price changes and Admin-made coupons exist only in the staff
+    // member's own browser until the database is connected, so a bag using
+    // them is recorded as "staff prices" rather than refused.
+    const usesStaffPrices =
+      lines.some((l) => state.priceOverrides[l.variantId] !== undefined) ||
+      (usedCoupon !== "" && !isServerCoupon(usedCoupon));
+    const server = await fetchServerQuote({ lines, pincode: pincode.trim(), state: region, couponCode: usedCoupon });
+    let priceCheck: PriceCheck;
+    if (!server) {
+      priceCheck = { status: "offline" };
+    } else if (usesStaffPrices) {
+      priceCheck = { status: "staff-prices", ...(server.ok ? { serverTotal: server.total } : {}) };
+    } else if (!server.ok || Math.abs(server.total - total) >= 0.01) {
+      setPlacing(false);
+      submitting.current = false;
+      setSubmitError(
+        server.ok
+          ? `Prices have changed since this page opened: the total is now ${formatInr(server.total)}. Please refresh the page and check your bag.`
+          : server.error,
+      );
+      return;
+    } else {
+      priceCheck = { status: "verified", serverTotal: server.total };
+    }
+
     const result = placeOrder({
-      lines: items.map((i) => ({ variantId: i.variantId, qty: i.qty })),
+      lines,
       customer: {
         name: name.trim(),
         phone: normalisePhone(phone)!,
@@ -185,11 +226,13 @@ export default function CheckoutPage() {
         marketingOptIn: offers,
       },
       giftNote,
-      couponCode: coupon && coupon.ok ? appliedCoupon : "",
+      couponCode: usedCoupon,
       checkoutKey: checkoutKey(),
+      priceCheck,
     });
     if (!result.ok) {
       setPlacing(false);
+      submitting.current = false;
       setSubmitError(result.error);
       return;
     }
@@ -278,7 +321,9 @@ export default function CheckoutPage() {
                 {lookup?.pin === pincode && lookup.result === "loading"
                   ? "Finding your area…"
                   : found?.status === "unavailable"
-                    ? "We couldn't check this PIN right now. Type your city and choose your state."
+                    ? stateFromPin(pincode)
+                      ? "We couldn't reach India Post, so we filled in the state from your PIN. Please check your city."
+                      : "We couldn't check this PIN right now. Type your city and choose your state."
                     : ""}
               </span>
             </label>

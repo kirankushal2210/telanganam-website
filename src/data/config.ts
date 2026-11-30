@@ -9,6 +9,8 @@ export const SITE_CONFIG = {
   phone: "",
   // Instagram page URL
   instagram: "",
+  // Customer support email, e.g. "hello@telanganam.in"
+  email: "",
   // City & studio details
   location: "SR Nagar & Kompally, Hyderabad, Telangana",
   // true while photos in public/images are illustrative AI placeholders;
@@ -47,6 +49,25 @@ export const SITE_CONFIG = {
     registeredAddress: "",
     // Person who answers privacy questions and complaints
     grievanceOfficer: { name: "", designation: "", email: "", phone: "" },
+    // Courts for disputes, e.g. "the courts at Hyderabad, Telangana"
+    jurisdiction: "",
+  },
+  /* Shop policies (Terms, Shipping, Refund and cancellation, Contact).
+     Blank = shown on the page as "to be confirmed"; never guessed. */
+  policies: {
+    lastUpdated: "1 December 2026",
+    // e.g. "within 2 working days of payment" (no speed is promised until set)
+    dispatchTime: "",
+    // e.g. "within 5–7 working days"
+    refundTime: "",
+    // e.g. "within 48 hours of delivery"
+    damageReportWindow: "",
+    // Cancellation terms for catering, pandugas and artist bookings
+    eventCancellation: "",
+    // e.g. "Monday to Saturday, 10 am to 7 pm"
+    supportHours: "",
+    // Set to true once the business confirms returnWindowDays above
+    returnWindowConfirmed: false,
   },
   privacy: {
     lastUpdated: "30 November 2026",

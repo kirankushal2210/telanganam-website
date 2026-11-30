@@ -46,9 +46,16 @@ const check = (name, ok, detail = "") => {
 
 // No BASE given: start the built site on a spare port and test that
 if (!BASE) {
-  BASE = "http://localhost:3100";
+  // A free port, so another app already running on a fixed port is never
+  // tested by mistake
+  const SITE_PORT = await new Promise((resolve, reject) => {
+    const probe = createServer();
+    probe.once("error", reject);
+    probe.listen(0, "127.0.0.1", () => { const { port } = probe.address(); probe.close(() => resolve(port)); });
+  });
+  BASE = `http://localhost:${SITE_PORT}`;
   // Run Next directly with Node so the server stops cleanly afterwards
-  server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3100"], {
+  server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(SITE_PORT)], {
     stdio: "ignore",
   });
   for (let i = 0; i < 60; i++) {
@@ -66,6 +73,13 @@ const edge = spawn(EDGE, [
 ], { stdio: "ignore" });
 
 let ws, id = 0;
+let fakes = [];
+// Answer requests whose URL contains "match" with a made-up response
+async function fake(list) {
+  fakes = list;
+  if (list.length) await send("Fetch.enable", { patterns: list.map((f) => ({ urlPattern: "*" + f.match + "*" })) });
+  else await send("Fetch.disable");
+}
 const pending = new Map();
 const errors = [];
 function send(method, params = {}) {
@@ -118,7 +132,15 @@ try {
     const msg = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id).resolve(msg.result ?? msg); pending.delete(msg.id); }
     if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description?.split("\n")[0]);
-    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error") errors.push(msg.params.entry.text);
+    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text)) errors.push(msg.params.entry.text);
+    // Faked server answers (see fake() above), e.g. an India Post outage
+    if (msg.method === "Fetch.requestPaused") {
+      const hit = fakes.find((f) => msg.params.request.url.includes(f.match));
+      if (hit) {
+        const body = Buffer.from(JSON.stringify(hit.body)).toString("base64");
+        send("Fetch.fulfillRequest", { requestId: msg.params.requestId, responseCode: hit.status, responseHeaders: [{ name: "Content-Type", value: "application/json" }], body });
+      } else send("Fetch.continueRequest", { requestId: msg.params.requestId });
+    }
   };
   await send("Page.enable"); await send("Runtime.enable"); await send("Log.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
@@ -180,6 +202,8 @@ try {
   const url = await evaluate("location.href");
   const orderNo = new URL(url).searchParams.get("no");
   check("Placing the order opens the confirmation page", url.includes("/order?no="), orderNo ?? url);
+  const placed = (await store()).orders[0];
+  check("The server price check verified the order total", placed?.priceCheck?.status === "verified" && placed.priceCheck.serverTotal === placed.total, JSON.stringify(placed?.priceCheck));
   const after = await store();
   const order = after.orders[0];
   const afterQty = after.batches.filter((b) => b.variantId === "mutton-masala-100g").reduce((n, b) => n + b.qty, 0);
@@ -236,7 +260,7 @@ try {
   check("Home category discovery runs Events, Kitchen, Handlooms, Gifts", tiles === ORDER, tiles);
   const homeOrder = await evaluate(`[...document.querySelectorAll("[data-home-section]")].map(s => s.dataset.homeSection).join(",")`);
   check("Home sections 01–04 run events, kitchen, handlooms, gifts", homeOrder === "events,kitchen,handlooms,gifts", homeOrder);
-  const footerShop = await evaluate(`[...document.querySelectorAll('footer nav')].map(n => n.querySelector("h2").textContent.trim()).join(",") + " / " + [...document.querySelectorAll('nav[aria-label="Footer: Shop"] a')].map(a => a.textContent.trim()).filter(t => ["Telanganam Kitchen","Handlooms","Gifts"].includes(t)).join(",")`);
+  const footerShop = await evaluate(`[...document.querySelectorAll('footer nav')].filter(n => n.querySelector("h2")).map(n => n.querySelector("h2").textContent.trim()).join(",") + " / " + [...document.querySelectorAll('nav[aria-label="Footer: Shop"] a')].map(a => a.textContent.trim()).filter(t => ["Telanganam Kitchen","Handlooms","Gifts"].includes(t)).join(",")`);
   check("Footer puts Events first, then Kitchen, Handlooms, Gifts", footerShop.startsWith("Events,Shop") && footerShop.endsWith("Telanganam Kitchen,Handlooms,Gifts"), footerShop);
   check("Home hero buttons: Plan an event and Shop Telanganam Kitchen", await evaluate(`Boolean([...document.querySelectorAll('main a[href="/events"]')].some(a => a.textContent.trim().toLowerCase() === "plan an event") && [...document.querySelectorAll('main a[href="/food"]')].some(a => a.textContent.includes("Shop Telanganam Kitchen")))`));
   check("Events section links to the enquiry form", await evaluate(`Boolean(document.querySelector('#events a[href="/book"]'))`));
@@ -470,6 +494,45 @@ try {
   const navTop = await evaluate(`Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().top)`);
   check("Category row stays pinned at the top when scrolling", navTop === 0, `top ${navTop}px`);
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+
+  // 9g. Server price check and PIN backup, with faked server answers
+  const quoteRes = await fetch(BASE + "/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: [{ variantId: "mutton-masala-100g", qty: 4, unitPrice: 1 }], pincode: "500038", state: "Telangana", couponCode: "WELCOME10" }) });
+  const quote = await quoteRes.json();
+  check("Server quote re-prices from the catalogue (ignores a sent price)", quote.ok && quote.subtotal === 580 && quote.discount === 58 && quote.total === 601, JSON.stringify({ subtotal: quote.subtotal, total: quote.total }));
+  const badQuote = await fetch(BASE + "/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: [{ variantId: "nope", qty: 1 }], pincode: "500038" }) });
+  check("Server quote refuses an unknown item", badQuote.status === 422, "status " + badQuote.status);
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ productId: "sakinalu", slug: "sakinalu", name: "Sakinalu", te: "", image: "/images/sakinalu.jpg", variantId: "sakinalu-500g", variantLabel: "500 g pack", unitLabel: "pack", price: 330, qty: 1 }]))`);
+  await fake([{ match: "/api/pincode", status: 503, body: { status: "unavailable" } }]);
+  await go("/checkout");
+  const cityState = () => evaluate(`document.querySelector('input[autocomplete="address-level2"]').value + " / " + document.querySelector('select[autocomplete="address-level1"]').value`);
+  await fill('input[autocomplete="postal-code"]', "500038");
+  for (let i = 0; i < 20 && (await cityState()) !== "Hyderabad / Telangana"; i++) await sleep(250);
+  check("India Post down: a Hyderabad PIN still fills Hyderabad, Telangana", (await cityState()) === "Hyderabad / Telangana", await cityState());
+  await fill('input[autocomplete="address-level2"]', "");
+  await evaluate(`(() => { const s = document.querySelector('select[autocomplete="address-level1"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, ""); s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  await fill('input[autocomplete="postal-code"]', "560001");
+  for (let i = 0; i < 20 && !(await cityState()).endsWith("Karnataka"); i++) await sleep(250);
+  check("India Post down: PIN 560001 still fills the state Karnataka", (await cityState()) === " / Karnataka", await cityState());
+  // A server price that differs from the page blocks the order
+  await fake([{ match: "/api/quote", status: 200, body: { ok: true, lines: [], subtotal: 999, couponCode: null, discount: 0, zone: "india", shipping: 0, total: 999, tax: {} } }]);
+  await fill('input[autocomplete="name"]', "Price Check");
+  await fill('input[autocomplete="tel"]', "9000011111");
+  await fill('textarea[autocomplete="street-address"]', "House 9, Road 9");
+  await fill('input[autocomplete="address-level2"]', "Bengaluru");
+  const ordersBefore = (await store()).orders.length;
+  await clickText("Place order"); await sleep(1500);
+  const blockedText = await bodyText();
+  check("A changed server price blocks the order and says so", (await store()).orders.length === ordersBefore && blockedText.includes("Prices have changed"), blockedText.match(/Prices have changed[^.]*\./)?.[0] ?? "no message");
+  await fake([]);
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
+
+  // 9h. Shop policy pages and their footer links
+  for (const [path, title] of [["/terms", "Terms and conditions"], ["/shipping-policy", "Shipping and delivery"], ["/refund-policy", "Refunds and cancellations"], ["/contact", "Contact us"]]) {
+    await go(path, 1500);
+    check(title + " page opens", (await evaluate(`document.querySelector("h1")?.textContent.trim()`)) === title);
+  }
+  check("Footer links to all four policy pages", await evaluate(`["/terms", "/shipping-policy", "/refund-policy", "/contact"].every((h) => document.querySelector('footer a[href="' + h + '"]'))`));
 
   // 10. Reports and coupons pages render
   await go("/admin/reports");

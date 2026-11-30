@@ -36,11 +36,10 @@
   --on-forest-muted: #d9e2da;
   --turmeric: #e4b65c; /* highlight only, with brown text */
   --turmeric-tint: #fbf1dc;
-  /* Hero text over the warm celebration photo: white serif paragraph,
-     offerings in bright contrast gold; the brand line in a gold gradient */
-  --hero-text: #fff8ec;
-  --hero-highlight: #f7c24f;
-  --hero-tagline: #e4b65c;
+  /* Hero text on the light celebration photo (cream ground): earth-brown
+     serif paragraph, offerings in bold terracotta for contrast */
+  --hero-text: #38251c;
+  --hero-highlight: #8b3026;
   /* Antique gold for the brand line on the white header (5:1 on white) */
   --brand-line: #9a6c1c;
   --semantic-positive: #1e7a4a;

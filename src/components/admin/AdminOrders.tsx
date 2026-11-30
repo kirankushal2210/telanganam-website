@@ -101,6 +101,15 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
             Message customer on WhatsApp
           </a>
           {order.giftNote ? <p className="mt-2">Gift note: {order.giftNote}</p> : null}
+          {order.priceCheck ? (
+            <p className={`mt-2 ${order.priceCheck.status === "verified" ? "text-[var(--semantic-positive)]" : "text-[var(--accent-text)]"}`}>
+              {order.priceCheck.status === "verified"
+                ? "Price checked by the server: total matches."
+                : order.priceCheck.status === "staff-prices"
+                  ? "Placed with a staff price or coupon the server can't see yet; check the total before sending the payment link."
+                  : "The server price check couldn't run (connection); check the total before sending the payment link."}
+            </p>
+          ) : null}
           {order.returnRequest ? (
             <p className="mt-2">Return reason: {order.returnRequest.reason || "—"}</p>
           ) : null}

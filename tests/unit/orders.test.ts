@@ -1,0 +1,112 @@
+// Placing, cancelling and expiring orders against the browser store
+// (src/lib/store/orders.ts), with an in-memory stand-in for localStorage
+import { beforeEach, test } from "node:test";
+import assert from "node:assert/strict";
+
+const memory = new Map<string, string>();
+(globalThis as unknown as { window: unknown }).window = {
+  localStorage: {
+    getItem: (k: string) => memory.get(k) ?? null,
+    setItem: (k: string, v: string) => void memory.set(k, String(v)),
+    removeItem: (k: string) => void memory.delete(k),
+  },
+  dispatchEvent: () => true,
+  addEventListener: () => {},
+  removeEventListener: () => {},
+};
+
+const { readStore, resetStore, updateStore, availableQty } = await import("@/lib/store/store");
+const { cancelOrder, checkCoupon, expireUnpaidOrders, placeOrder, priceBag } = await import("@/lib/store/orders");
+
+const customer = {
+  name: "Test Customer",
+  phone: "9876543210",
+  email: "",
+  address: "Flat 4, Road 2",
+  city: "Hyderabad",
+  state: "Telangana",
+  pincode: "500038",
+  zone: "hyderabad" as const,
+  marketingOptIn: false,
+};
+let key = 0;
+const order = (lines: { variantId: string; qty: number }[], extra: Partial<Parameters<typeof placeOrder>[0]> = {}) =>
+  placeOrder({ lines, customer, giftNote: "", couponCode: "", checkoutKey: `k${++key}`, ...extra });
+
+beforeEach(() => {
+  memory.clear();
+  resetStore();
+});
+
+test("an order takes stock, oldest food batch first", () => {
+  const before = availableQty(readStore(), "mutton-masala-100g")!;
+  const r = order([{ variantId: "mutton-masala-100g", qty: 3 }]);
+  assert.ok(r.ok);
+  assert.equal(availableQty(readStore(), "mutton-masala-100g"), before - 3);
+  const picked = r.order.items[0].batches;
+  assert.equal(picked.reduce((n, b) => n + b.qty, 0), 3);
+  assert.equal(r.order.total, 145 * 3 + 79);
+});
+
+test("the same checkout sent twice makes one order", () => {
+  const a = placeOrder({ lines: [{ variantId: "sakinalu-250g", qty: 1 }], customer, giftNote: "", couponCode: "", checkoutKey: "same" });
+  const b = placeOrder({ lines: [{ variantId: "sakinalu-250g", qty: 1 }], customer, giftNote: "", couponCode: "", checkoutKey: "same" });
+  assert.ok(a.ok && b.ok);
+  assert.equal(a.order.number, b.order.number);
+  assert.equal(readStore().orders.length, 1);
+});
+
+test("the server price check result is kept on the order", () => {
+  const r = order([{ variantId: "sakinalu-250g", qty: 1 }], { priceCheck: { status: "verified", serverTotal: 254 } });
+  assert.ok(r.ok);
+  assert.deepEqual(readStore().orders[0].priceCheck, { status: "verified", serverTotal: 254 });
+});
+
+test("cancelling puts stock and the coupon back", () => {
+  const before = availableQty(readStore(), "mutton-masala-100g")!;
+  const r = order([{ variantId: "mutton-masala-100g", qty: 4 }], { couponCode: "WELCOME10" });
+  assert.ok(r.ok);
+  assert.equal(r.order.discount, 58);
+  assert.equal(readStore().coupons.find((c) => c.code === "WELCOME10")!.used, 1);
+  assert.ok(cancelOrder(r.order.number, "customer"));
+  const s = readStore();
+  assert.equal(availableQty(s, "mutton-masala-100g"), before);
+  assert.equal(s.coupons.find((c) => c.code === "WELCOME10")!.used, 0);
+  assert.equal(s.orders[0].status, "cancelled");
+});
+
+test("WELCOME10 works once per mobile number", () => {
+  assert.ok(order([{ variantId: "mutton-masala-100g", qty: 4 }], { couponCode: "WELCOME10" }).ok);
+  const again = checkCoupon(readStore(), "WELCOME10", 1000, "+91 98765 43210");
+  assert.equal(again.ok, false);
+  assert.ok(checkCoupon(readStore(), "WELCOME10", 1000, "9000000001").ok);
+});
+
+test("a coupon below its minimum is refused with the amount still needed", () => {
+  const c = checkCoupon(readStore(), "WELCOME10", 400, null);
+  assert.equal(c.ok, false);
+  assert.match(c.ok ? "" : c.reason, /₹99 more/);
+});
+
+test("a bag asking for more than the stock is refused", () => {
+  updateStore((s) => ({ ...s, stock: { ...s.stock, "ikat-silk-saree-std": 2 } }));
+  const bag = priceBag(readStore(), [{ variantId: "ikat-silk-saree-std", qty: 3 }]);
+  assert.ok(bag.hasProblems);
+  assert.equal(bag.lines[0].problem, "Only 2 left.");
+  assert.equal(order([{ variantId: "ikat-silk-saree-std", qty: 3 }]).ok, false);
+});
+
+test("a hidden product can't be ordered", () => {
+  updateStore((s) => ({ ...s, hiddenProducts: ["sakinalu"] }));
+  assert.equal(order([{ variantId: "sakinalu-250g", qty: 1 }]).ok, false);
+});
+
+test("an order unpaid after 24 hours is cancelled and its stock returns", () => {
+  const before = availableQty(readStore(), "chekkalu-250g")!;
+  const r = order([{ variantId: "chekkalu-250g", qty: 2 }]);
+  assert.ok(r.ok);
+  assert.equal(expireUnpaidOrders(Date.now() + 23 * 3_600_000), 0);
+  assert.equal(expireUnpaidOrders(Date.now() + 25 * 3_600_000), 1);
+  assert.equal(readStore().orders[0].status, "cancelled");
+  assert.equal(availableQty(readStore(), "chekkalu-250g"), before);
+});

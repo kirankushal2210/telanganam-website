@@ -101,6 +101,7 @@ export interface Order {
   // One-time key from the checkout page: the same key never makes a second
   // order (double tap, refresh, back button)
   checkoutKey?: string;
+  priceCheck?: PriceCheck;
   returnRequest: ReturnRequest | null;
   staffNotes: { at: string; text: string }[];
   history: OrderEvent[];
@@ -140,6 +141,14 @@ export interface Enquiry {
   status: EnquiryStatus;
   quote: number | null;
   staffNotes: { at: string; text: string }[];
+}
+
+// Result of the server price check made when the order was placed
+export interface PriceCheck {
+  // verified: server total matched; staff-prices: the bag used a staff price
+  // or coupon the server cannot see yet; offline: the server was unreachable
+  status: "verified" | "staff-prices" | "offline";
+  serverTotal?: number;
 }
 
 export interface Coupon {

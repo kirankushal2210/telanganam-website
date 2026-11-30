@@ -4,6 +4,7 @@ import { SITE_CONFIG } from "@/data/config";
 import { findVariant } from "@/data/skus";
 import { istDate } from "@/lib/store/dates";
 import { computeTax } from "@/lib/store/tax";
+import { couponDiscount, deliveryFee } from "@/lib/pricing";
 import {
   availableQty,
   effectivePrice,
@@ -14,9 +15,9 @@ import {
 } from "@/lib/store/store";
 import type {
   Coupon,
-  DeliveryZone,
   Order,
   OrderItem,
+  PriceCheck,
   OrderStatus,
   ReturnStatus,
   StoreState,
@@ -24,16 +25,9 @@ import type {
 
 /* ---------- Delivery fee and coupons ---------- */
 
-export function deliveryFee(subtotalAfterDiscount: number, zone: DeliveryZone) {
-  const free =
-    zone === "hyderabad"
-      ? SITE_CONFIG.freeDeliveryThresholdHyderabad
-      : SITE_CONFIG.freeDeliveryThresholdIndia;
-  if (subtotalAfterDiscount <= 0 || subtotalAfterDiscount >= free) return 0;
-  return zone === "hyderabad"
-    ? SITE_CONFIG.standardDeliveryHyderabad
-    : SITE_CONFIG.standardDeliveryIndia;
-}
+// The delivery and coupon maths live in src/lib/pricing.ts, shared with the
+// server price check so the two can never disagree
+export { deliveryFee };
 
 export type CouponCheck =
   | { ok: true; coupon: Coupon; discount: number }
@@ -75,11 +69,7 @@ export function checkCoupon(
       reason: `Add ₹${(coupon.minOrder - subtotal).toLocaleString("en-IN")} more to use this code (minimum ₹${coupon.minOrder.toLocaleString("en-IN")}).`,
     };
   }
-  const raw =
-    coupon.kind === "percent"
-      ? Math.round((subtotal * coupon.value) / 100)
-      : coupon.value;
-  return { ok: true, coupon, discount: Math.min(raw, subtotal) };
+  return { ok: true, coupon, discount: couponDiscount(coupon, subtotal) };
 }
 
 /* ---------- Pricing a bag against the catalogue ---------- */
@@ -133,6 +123,8 @@ export interface CheckoutInput {
   couponCode: string;
   // One-time key made when the checkout page opens
   checkoutKey: string;
+  // What the server price check said (see src/lib/pricing.ts)
+  priceCheck?: PriceCheck;
 }
 
 export type PlaceOrderResult =
@@ -239,6 +231,7 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
     awb: "",
     tax: tax.order,
     checkoutKey: input.checkoutKey || undefined,
+    priceCheck: input.priceCheck,
     returnRequest: null,
     staffNotes: [],
     history: [{ at: now, text: "Order placed, awaiting payment", by: "customer" }],
