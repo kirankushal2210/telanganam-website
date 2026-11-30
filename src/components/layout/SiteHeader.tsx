@@ -608,6 +608,13 @@ export function SiteHeader() {
         </div>
         <PrimaryNav pathname={pathname} />
       </header>
+      {/* Phones and tablets: the brand line sits right under the logo bar and
+          scrolls away with the page, so the pinned header stays compact */}
+      <div aria-hidden="true" className="lg:hidden bg-[var(--surface)] border-b border-[var(--border)] px-4 py-2.5">
+        <p className="mx-auto max-w-[26rem] sm:max-w-none text-center font-inscription font-semibold uppercase text-[13px] sm:text-[15px] leading-[1.35] tracking-[0.07em] text-balance bg-[linear-gradient(100deg,#8a5f14_0%,#b3832a_40%,#7a5210_70%,#a87a22_100%)] bg-clip-text text-transparent">
+          The original taste, celebrations &amp; weaves of Telangana
+        </p>
+      </div>
       {mobileOpen ? <MobileDrawer onClose={closeMenu} pathname={pathname} /> : null}
       {searchOpen ? <SearchPanel onClose={closeSearch} /> : null}
     </>
