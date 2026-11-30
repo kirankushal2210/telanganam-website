@@ -520,9 +520,10 @@ export function SiteHeader() {
         Skip to content
       </a>
       <AnnouncementBar />
-      {/* lg:-top-20 lets row 1 (80px) scroll away while row 2 stays pinned */}
-      <header className="sticky top-0 lg:-top-20 z-40 bg-[var(--surface)] border-b border-[var(--border)]">
-        <div className={`${CONTAINER} h-16 lg:h-20 grid grid-cols-[1fr_auto_1fr] items-center gap-3`}>
+      {/* Desktop: row 1 (76px) and the brand line (32px) scroll away together
+          (sticky at -108px) while the category row stays pinned */}
+      <header className="sticky top-0 lg:-top-[108px] z-40 bg-[var(--surface)] border-b border-[var(--border)]">
+        <div className={`${CONTAINER} h-16 lg:h-[76px] grid grid-cols-[1fr_auto_1fr] items-center gap-3`}>
           <div className="flex items-center">
             <button
               ref={menuButtonRef}
@@ -589,6 +590,21 @@ export function SiteHeader() {
               </span>
             </button>
           </div>
+        </div>
+        {/* Brand line under the logo (desktop). Decorative here: the home page
+            hero carries the same words as its h1 for screen readers. */}
+        <div aria-hidden="true" className="hidden lg:flex h-8 items-start justify-center gap-4">
+          <span className="flex items-center gap-1.5 mt-[9px]">
+            <span className="h-px w-12 bg-gradient-to-r from-transparent to-[var(--brand-line)]" />
+            <span className="h-[7px] w-[7px] rotate-45 bg-[var(--brand-line)]" />
+          </span>
+          <span className="font-inscription font-semibold uppercase text-[17px] leading-[22px] tracking-[0.08em] whitespace-nowrap bg-[linear-gradient(100deg,#8a5f14_0%,#b3832a_40%,#7a5210_70%,#a87a22_100%)] bg-clip-text text-transparent">
+            The original taste, celebrations &amp; weaves of Telangana
+          </span>
+          <span className="flex items-center gap-1.5 mt-[9px]">
+            <span className="h-[7px] w-[7px] rotate-45 bg-[var(--brand-line)]" />
+            <span className="h-px w-12 bg-gradient-to-l from-transparent to-[var(--brand-line)]" />
+          </span>
         </div>
         <PrimaryNav pathname={pathname} />
       </header>

@@ -151,7 +151,7 @@ export default function HomePage() {
             <p lang="te" className="font-telugu text-base sm:text-lg font-medium text-[var(--turmeric)]">
               తెలంగాణ రుచులు, వేడుకలు, వన్నెలు
             </p>
-            <h1 id="hero-heading" className="mt-3 sm:mt-4 flex items-center gap-4 [text-shadow:none]">
+            <h1 id="hero-heading" className="mt-3 sm:mt-4 flex items-center gap-4 [text-shadow:none] lg:sr-only">
               <span aria-hidden="true" className="hidden lg:flex items-center gap-1.5 shrink-0">
                 <span className="h-px w-10 bg-gradient-to-r from-transparent to-[var(--turmeric)]" />
                 <span className="h-2 w-2 rotate-45 bg-[var(--turmeric)]" />

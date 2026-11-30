@@ -41,6 +41,8 @@
   --hero-text: #fff8ec;
   --hero-highlight: #f7c24f;
   --hero-tagline: #e4b65c;
+  /* Antique gold for the brand line on the white header (5:1 on white) */
+  --brand-line: #9a6c1c;
   --semantic-positive: #1e7a4a;
   --semantic-positive-hover: #17613a;
   --semantic-positive-tint: #e8f4ec;
