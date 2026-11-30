@@ -1,142 +1,53 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import type { Product } from "@/data/catalog";
+import { SITE_CONFIG } from "@/data/config";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
 import { MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
-import { effectivePrice, useStore } from "@/lib/store/store";
 
-/* Quick-commerce product row: horizontally scrolling cards with a grey
-   image well, size, price and an ADD button that turns into a stepper. */
+/* The product card used everywhere (DESIGN.md): white card on the warm
+   canvas, 8px corners, 1:1 photo for food and gifts, 4:5 for handlooms;
+   English name, Telugu name, size choice, the selected size's real price
+   and a full-width terracotta Add to bag that turns into the existing
+   quantity stepper. States come from real stock: loading, sold out, only
+   N left, and "all available stock is in your bag". */
 
-export function ProductRail({
-  title,
-  seeAllHref,
-  products,
-  bare = false,
-}: {
-  title: string;
-  // Kept for older callers; Telugu is no longer shown on rows
-  te?: string;
-  seeAllHref: string;
-  products: Product[];
-  // No title row: the section around it already names it
-  bare?: boolean;
-}) {
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const [canPrev, setCanPrev] = useState(false);
-  const [canNext, setCanNext] = useState(false);
+export const imageRatioFor = (p: Product) => (p.category === "handlooms" ? "aspect-[4/5]" : "aspect-square");
 
-  const updateArrows = useCallback(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    setCanPrev(el.scrollLeft > 4);
-    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    updateArrows();
-    const el = trackRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(updateArrows);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [updateArrows, products]);
-
-  const scrollByPage = (dir: 1 | -1) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollBy({
-      left: dir * el.clientWidth * 0.85,
-      behavior: reduce ? "auto" : "smooth",
-    });
-  };
-
-  return (
-    <section aria-label={title} className={bare ? "" : "mt-12 first:mt-0"}>
-      <div className={bare ? "hidden" : "flex items-baseline justify-between gap-4 mb-4"}>
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <h3 className="font-display text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
-            {title}
-          </h3>
-        </div>
-        <Link
-          href={seeAllHref}
-          className="control-transition shrink-0 text-sm font-medium text-[var(--text-primary)] hover:text-[var(--accent-text)]"
-        >
-          see all
-        </Link>
-      </div>
-
-      <div className="relative">
-        <div
-          ref={trackRef}
-          onScroll={updateArrows}
-          className="-mx-4 sm:mx-0 px-4 sm:px-0 flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory scroll-px-4 sm:scroll-px-0 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {products.map((product) => (
-            <ProductTile
-              key={product.id}
-              product={product}
-              className="snap-start shrink-0 w-[168px] sm:w-[216px]"
-            />
-          ))}
-        </div>
-
-        {canPrev ? (
-          <button
-            type="button"
-            onClick={() => scrollByPage(-1)}
-            aria-label={`Scroll ${title} back`}
-            className="control-transition hidden sm:grid absolute left-0 top-[34%] -translate-x-1/2 -translate-y-1/2 size-10 place-items-center rounded-full bg-[var(--surface)] border border-[var(--border)] shadow-[0_4px_14px_rgba(20,18,16,0.14)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
-          >
-            <Chevron dir="left" />
-          </button>
-        ) : null}
-        {canNext ? (
-          <button
-            type="button"
-            onClick={() => scrollByPage(1)}
-            aria-label={`Scroll ${title} forward`}
-            className="control-transition hidden sm:grid absolute right-0 top-[34%] translate-x-1/2 -translate-y-1/2 size-10 place-items-center rounded-full bg-[var(--surface)] border border-[var(--border)] shadow-[0_4px_14px_rgba(20,18,16,0.14)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
-          >
-            <Chevron dir="right" />
-          </button>
-        ) : null}
-      </div>
-    </section>
-  );
-}
-
-// The one product card used everywhere: photo, name, price, and for food
-// and gifts an Add button (adds the smallest pack; other sizes on the
-// product page). At most one badge: Sold out or Only N left.
 export function ProductTile({
   product,
   className = "",
+  priority = false,
 }: {
   product: Product;
   className?: string;
+  priority?: boolean;
 }) {
   const { addItem, setQty, getVariantQty } = useCart();
-  const state = useStore();
-  const variant = product.variants[0];
+  const [variantId, setVariantId] = useState(product.variants[0].id);
+  const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0];
   const qty = getVariantQty(variant.id);
   const { price, soldOut, low, available } = useVariantStock(variant.id, variant.price);
-  const atLimit = available !== null && qty >= available;
-  const quickAdd = product.category !== "handlooms";
-  const prices = product.variants
-    .map((v) => effectivePrice(state, v.id, v.price))
-    .filter((p): p is number => typeof p === "number");
-  const fromPrice = prices.length ? Math.min(...prices) : null;
+  const [notice, setNotice] = useState("");
+  const loading = available === null;
+  const atLimit = available !== null && qty >= Math.min(available, SITE_CONFIG.maxQtyPerLine);
+  const unpriced = typeof price !== "number";
+  // Short sizes ("100 g", "1 kg") as buttons; longer names in a select
+  const sizesAsChips =
+    product.variants.length > 1 && product.variants.every((v) => v.weightOrMeasure.length <= 6);
   const href = `/shop/${product.slug}`;
 
-  const add = () =>
+  const add = () => {
+    setNotice("");
+    if (atLimit) {
+      setNotice("All available stock is already in your bag.");
+      return;
+    }
     addItem({
       productId: product.id,
       slug: product.slug,
@@ -148,95 +59,163 @@ export function ProductTile({
       unitLabel: variant.unitLabel,
       price,
     });
+  };
 
   return (
-    <article className={`${className} group flex flex-col`}>
+    <article
+      className={`${className} flex flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden`}
+    >
       <Link
         href={href}
         tabIndex={-1}
         aria-hidden="true"
-        className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-[var(--surface-subtle)]"
+        className={`relative block ${imageRatioFor(product)} bg-[var(--surface-subtle)]`}
       >
         <Image
           src={product.image}
           alt=""
           fill
-          sizes="(max-width: 640px) 50vw, 280px"
-          className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+          priority={priority}
+          sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 340px"
+          className="object-cover"
         />
         {soldOut || low ? (
-          <span className="absolute left-2 top-2 rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
+          <span className="absolute left-2 top-2 rounded-[var(--radius-button)] bg-[var(--surface)] px-2 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
             {soldOut ? "Sold out" : `Only ${available} left`}
           </span>
         ) : null}
       </Link>
 
-      <div className="flex flex-1 flex-col pt-3">
-        <h3 className="text-sm sm:text-base font-medium leading-snug text-[var(--text-primary)] line-clamp-2">
+      <div className="flex flex-1 flex-col p-3 sm:p-4">
+        <h3 className="text-[15px] sm:text-base font-semibold leading-snug text-[var(--text-primary)]">
           <Link href={href} className="hover:underline underline-offset-2">
             {product.name}
           </Link>
         </h3>
+        <p lang="te" className="mt-0.5 font-telugu text-[13px] text-[var(--text-muted)]">
+          {product.te}
+        </p>
 
-        <div className="mt-auto pt-2 flex items-center justify-between gap-2 min-h-9">
-          <span aria-live="polite" className="text-sm sm:text-base tabular-nums text-[var(--text-muted)]">
-            {fromPrice === null
-              ? formatPrice(null)
-              : `${product.variants.length > 1 ? "from " : ""}${formatPrice(fromPrice)}`}
-          </span>
+        {product.variants.length === 1 ? (
+          <p className="mt-3 text-sm text-[var(--text-muted)]">{variant.weightOrMeasure}</p>
+        ) : sizesAsChips ? (
+          <div role="radiogroup" aria-label={`${product.name} size`} className="mt-3 flex flex-wrap gap-1.5">
+            {product.variants.map((v) => {
+              const selected = v.id === variant.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => {
+                    setVariantId(v.id);
+                    setNotice("");
+                  }}
+                  className={`h-11 min-w-11 rounded-[var(--radius-button)] border px-2.5 text-[13px] font-medium cursor-pointer transition-colors duration-150 ${
+                    selected
+                      ? "border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--accent-text)]"
+                      : "border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent)]"
+                  }`}
+                >
+                  {v.weightOrMeasure}
+                </button>
+              );
+            })}
+          </div>
+        ) : (
+          <select
+            value={variant.id}
+            onChange={(e) => {
+              setVariantId(e.target.value);
+              setNotice("");
+            }}
+            aria-label={`${product.name} size`}
+            className="mt-3 h-11 w-full rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--text-primary)] cursor-pointer"
+          >
+            {product.variants.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.label}
+              </option>
+            ))}
+          </select>
+        )}
 
-          {!quickAdd ? null : soldOut && qty === 0 ? null : qty > 0 ? (
-            <div className="flex items-center h-9 rounded-full bg-[var(--accent)] text-white">
+        <div className="mt-auto pt-3">
+          <p aria-live="polite" className="text-base font-semibold tabular-nums text-[var(--text-primary)]">
+            {formatPrice(price)}
+          </p>
+
+          <div className="mt-3">
+            {qty > 0 ? (
+              <div className="flex items-center justify-between h-11 rounded-[var(--radius-button)] bg-[var(--accent)] text-white">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNotice("");
+                    setQty(variant.id, qty - 1);
+                  }}
+                  aria-label={`Remove one ${product.name}, ${variant.weightOrMeasure}`}
+                  className="grid place-items-center w-11 h-full rounded-l-[var(--radius-button)] hover:bg-[var(--accent-hover)] cursor-pointer"
+                >
+                  <MinusIcon className="w-4 h-4" />
+                </button>
+                <span className="text-sm font-semibold tabular-nums" aria-live="polite">
+                  {qty} in bag
+                </span>
+                <button
+                  type="button"
+                  onClick={add}
+                  disabled={atLimit}
+                  aria-label={`Add one more ${product.name}, ${variant.weightOrMeasure}`}
+                  className="grid place-items-center w-11 h-full rounded-r-[var(--radius-button)] hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  <PlusIcon className="w-4 h-4" />
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                onClick={() => setQty(variant.id, qty - 1)}
-                aria-label={`Remove one ${product.name}`}
-                className="control-transition grid place-items-center w-8 h-full rounded-l-full hover:bg-[var(--accent-hover)] cursor-pointer"
+                onClick={add}
+                disabled={loading || soldOut || unpriced}
+                aria-label={`Add ${product.name}, ${variant.weightOrMeasure}, to bag`}
+                className="w-full h-11 rounded-[var(--radius-button)] bg-[var(--accent)] text-sm font-semibold text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)] transition-colors duration-150"
               >
-                <MinusIcon className="w-3.5 h-3.5" />
+                {loading ? "Checking stock…" : soldOut ? "Sold out" : unpriced ? "Price on WhatsApp" : "Add to bag"}
               </button>
-              <span className="min-w-5 text-center text-sm font-semibold tabular-nums" aria-live="polite">
-                {qty}
-              </span>
-              <button
-                type="button"
-                onClick={() => setQty(variant.id, qty + 1)}
-                disabled={atLimit}
-                aria-label={`Add one more ${product.name}`}
-                className="control-transition grid place-items-center w-8 h-full rounded-r-full hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                <PlusIcon className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={add}
-              aria-label={`Add ${product.name}, ${variant.weightOrMeasure}, to bag`}
-              className="control-transition h-9 px-4 rounded-full border border-[var(--border-strong)] text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-text)] cursor-pointer"
-            >
-              Add
-            </button>
-          )}
+            )}
+          </div>
+          {notice ? (
+            <p role="status" className="mt-2 text-xs font-medium text-[var(--accent-text)]">
+              {notice}
+            </p>
+          ) : null}
         </div>
       </div>
     </article>
   );
 }
 
-function Chevron({ dir }: { dir: "left" | "right" }) {
+// A responsive grid of product cards: 2 columns on phones, 3 on tablets,
+// 4 on desktops (one column below 360px so nothing is squeezed)
+export function ProductGrid({
+  products,
+  priorityCount = 0,
+  columns = 4,
+}: {
+  products: Product[];
+  priorityCount?: number;
+  columns?: 3 | 4;
+}) {
   return (
-    <svg
-      viewBox="0 0 24 24"
-      className="w-4 h-4"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
+    <ul
+      className={`grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 ${columns === 4 ? "xl:grid-cols-4" : ""} gap-3 lg:gap-6`}
     >
-      <path d={dir === "right" ? "m9 6 6 6-6 6" : "m15 6-6 6 6 6"} />
-    </svg>
+      {products.map((product, i) => (
+        <li key={product.id} className="flex">
+          <ProductTile product={product} className="w-full" priority={i < priorityCount} />
+        </li>
+      ))}
+    </ul>
   );
 }

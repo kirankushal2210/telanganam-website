@@ -1,9 +1,5 @@
 import type { Metadata } from "next";
-import {
-  Bricolage_Grotesque,
-  IBM_Plex_Mono,
-  Noto_Sans_Telugu,
-} from "next/font/google";
+import { Cormorant_Garamond, DM_Sans, Noto_Serif_Telugu } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -15,23 +11,27 @@ import { ThemeSync } from "@/components/layout/ThemeSync";
 import { BROWN_THEME_PATHS } from "@/lib/theme";
 import { SITE_URL } from "@/lib/site";
 
-// One family for the whole interface (variable weight + optical size)
-const bricolage = Bricolage_Grotesque({
-  variable: "--font-bricolage",
+// DESIGN.md: Cormorant Garamond for editorial headings, DM Sans for all
+// functional UI, Noto Serif Telugu for Telugu. next/font self-hosts the
+// subsets at build time and uses font-display: swap.
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
   subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  display: "swap",
 });
 
-// Mono only for spec-table labels
-const plexMono = IBM_Plex_Mono({
-  variable: "--font-plex-mono",
+const dmSans = DM_Sans({
+  variable: "--font-dm-sans",
   subsets: ["latin"],
-  weight: ["400", "500"],
+  display: "swap",
 });
 
-const notoTelugu = Noto_Sans_Telugu({
-  variable: "--font-noto-telugu",
-  subsets: ["telugu", "latin"],
+const notoSerifTelugu = Noto_Serif_Telugu({
+  variable: "--font-noto-serif-telugu",
+  subsets: ["telugu"],
   weight: ["400", "500", "600"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -73,7 +73,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${bricolage.variable} ${plexMono.variable} ${notoTelugu.variable} h-full`}
+      className={`${cormorant.variable} ${dmSans.variable} ${notoSerifTelugu.variable} h-full`}
       // The before-paint script sets data-site-theme, which the server
       // HTML doesn't have
       suppressHydrationWarning
@@ -86,7 +86,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionProvider>
           <CartProvider>
             <SiteHeader />
-            <main className="flex-1">{children}</main>
+            <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
             <SiteFooter />
             <CartDrawer />
             <WhatsAppPreviewModal />

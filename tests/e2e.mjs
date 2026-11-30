@@ -71,7 +71,11 @@ const errors = [];
 function send(method, params = {}) {
   const msgId = ++id;
   ws.send(JSON.stringify({ id: msgId, method, params }));
-  return new Promise((resolve, reject) => pending.set(msgId, { resolve, reject }));
+  // A browser call that never answers fails after 30 s instead of freezing the run
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { pending.delete(msgId); reject(new Error(`${method} did not answer within 30 s`)); }, 30000);
+    pending.set(msgId, { resolve: (v) => { clearTimeout(timer); resolve(v); }, reject });
+  });
 }
 async function evaluate(expression) {
   const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
@@ -99,6 +103,8 @@ const clickText = (text, tag = "button") => evaluate(`(() => {
 })()`);
 const store = () => evaluate(`JSON.parse(localStorage.getItem("telanganam_store_v1") || "null")`);
 const bodyText = () => evaluate(`document.body.innerText`);
+let lastText = "";
+const cartTextIncludes = (t) => lastText.includes(t);
 
 try {
   let ver;
@@ -221,15 +227,105 @@ try {
   check("Bag page shows the staff price", cartText.includes("₹150") && cartText.includes("Price changed from ₹145 to ₹150"));
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
 
-  // 6b. Site structure: Events, Telangana Kitchen, Handlooms, Gifts, in that order
+  // 6b. Mandatory hierarchy (DESIGN.md): Events → Telanganam Kitchen → Handlooms → Gifts
   await go("/");
-  const nav = await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] > a, nav[aria-label="Primary navigation"] > div > a')].map(a => a.textContent.trim()).join(" | ")`);
-  check("Menu reads Events | Telangana Kitchen | Handlooms | Gifts", nav === "Events | Telangana Kitchen | Handlooms | Gifts", nav);
+  const ORDER = "Events | Telanganam Kitchen | Handlooms | Gifts";
+  const nav = await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button, nav[aria-label="Primary navigation"] [data-nav-item] > a')].map(a => a.textContent.trim()).join(" | ")`);
+  check("Menu reads Events | Telanganam Kitchen | Handlooms | Gifts | Our Story", nav === ORDER + " | Our Story", nav);
   const tiles = await evaluate(`[...document.querySelectorAll("#sections h2")].map(h => h.textContent.trim()).join(" | ")`);
-  check("Home tiles run Events, Telangana Kitchen, Handlooms, Gifts", tiles === "Events | Telangana Kitchen | Handlooms | Gifts", tiles);
+  check("Home category discovery runs Events, Kitchen, Handlooms, Gifts", tiles === ORDER, tiles);
+  const homeOrder = await evaluate(`[...document.querySelectorAll("[data-home-section]")].map(s => s.dataset.homeSection).join(",")`);
+  check("Home sections 01–04 run events, kitchen, handlooms, gifts", homeOrder === "events,kitchen,handlooms,gifts", homeOrder);
+  const footerShop = await evaluate(`[...document.querySelectorAll('footer nav')].map(n => n.querySelector("h2").textContent.trim()).join(",") + " / " + [...document.querySelectorAll('nav[aria-label="Footer: Shop"] a')].map(a => a.textContent.trim()).filter(t => ["Telanganam Kitchen","Handlooms","Gifts"].includes(t)).join(",")`);
+  check("Footer puts Events first, then Kitchen, Handlooms, Gifts", footerShop.startsWith("Events,Shop") && footerShop.endsWith("Telanganam Kitchen,Handlooms,Gifts"), footerShop);
+  check("Home hero buttons: Plan an event and Shop Telanganam Kitchen", await evaluate(`Boolean([...document.querySelectorAll('main a[href="/events"]')].some(a => a.textContent.includes("Plan an event")) && [...document.querySelectorAll('main a[href="/food"]')].some(a => a.textContent.includes("Shop Telanganam Kitchen")))`));
+  check("Events section links to the enquiry form", await evaluate(`Boolean(document.querySelector('#events a[href="/book"]'))`));
+  check("Home keeps the illustrative-photo note", (await bodyText()).includes("illustrative"));
+  // Featured tabs: arrow key moves to the next tab and shows its products
+  await evaluate(`document.querySelector('[role="tab"][aria-selected="true"]').focus()`);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
+  await sleep(200);
+  const tab = await evaluate(`document.activeElement?.getAttribute("role") + ":" + document.activeElement?.textContent + ":" + document.querySelector('[role="tabpanel"]').innerText.includes("Sakinalu")`);
+  check("Each category in the menu has its own icon", await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] svg:first-child')].length >= 5`));
+  check("Kitchen tabs move with the arrow keys", tab === "tab:Pindi Vantalu:true", tab);
+  // Phone menu lists the four groups in the same order
+  await evaluate(`document.querySelector('button[aria-label="Open menu"]').click()`);
+  await sleep(300);
+  const drawerOrder = await evaluate(`(() => { const t = document.querySelector("#mobile-nav-drawer").textContent; const idx = ["Events","Telanganam Kitchen","Handlooms","Gifts"].map(w => t.indexOf(w)); return idx.join(","); })()`);
+  check("Phone menu runs Events, Kitchen, Handlooms, Gifts", drawerOrder.split(",").map(Number).every((n, i, a) => n >= 0 && (i === 0 || n > a[i - 1])), drawerOrder);
+  await go("/");
+
+  // 6b1. Phone menu: opens, Escape closes it and focus goes back to the button
+  await evaluate(`document.querySelector('button[aria-label="Open menu"]').focus(); document.querySelector('button[aria-label="Open menu"]').click()`);
+  await sleep(300);
+  const menuOpen = await evaluate(`Boolean(document.querySelector("#mobile-nav-drawer"))`);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await sleep(300);
+  const menuAfter = await evaluate(`!document.querySelector("#mobile-nav-drawer") && document.activeElement?.getAttribute("aria-label") === "Open menu"`);
+  check("Phone menu opens, Escape closes it, focus returns to the menu button", menuOpen && menuAfter);
+
+  // 6b2. Header search uses the catalog and lands on search results
+  await evaluate(`document.querySelector('button[aria-label="Search products"]').click()`);
+  await sleep(300);
+  await fill('[role="dialog"] input[type="search"]', "sakinalu");
+  await sleep(300);
+  const live = await evaluate(`[...document.querySelectorAll('[role="dialog"] a[href^="/shop/"]')].map(a => a.getAttribute("href")).join(",")`);
+  check("Header search suggests Sakinalu from the catalog", live.includes("/shop/sakinalu"), live);
+  await go("/shop?q=sakinalu");
+  const sr = await bodyText();
+  check("Search results page shows the match and a count", sr.includes("Search results") && sr.includes("Sakinalu") && /\b3 products\b/.test(sr) && sr.includes("Utsav Trunk"), sr.match(/\d+ products?/)?.[0] ?? "no count");
+  await go("/shop?q=zzzz");
+  check("Search with no match shows the empty state", (await bodyText()).includes("No products match"));
+
+  // 6b3. Collection filters live in the URL: direct link, and Back returns to it
+  await go("/food?category=masalas&size=250%20g");
+  const fm = await bodyText();
+  check("Direct link /food?category=masalas&size=250 g filters to masalas", fm.includes("Mutton Masala") && !fm.includes("Sakinalu") && fm.includes("Masalas"));
+  await go("/shop/mutton-masala");
+  await evaluate("history.back()"); await sleep(2000);
+  check("Browser Back returns to the filtered collection", (await evaluate("location.pathname + location.search")) === "/food?category=masalas&size=250+g" || (await evaluate("decodeURIComponent(location.search)")).includes("size=250"), await evaluate("location.pathname + location.search"));
+  await go("/handlooms");
+  await clickText("Filter"); await sleep(300);
+  const drawer = await evaluate(`Boolean(document.querySelector('[role="dialog"][aria-labelledby="filter-drawer-title"]'))`);
+  await evaluate(`[...document.querySelectorAll('[role="dialog"] button[aria-pressed]')].find(b => b.textContent.trim() === "Cotton").click()`);
+  await sleep(500);
+  const cotton = await evaluate("location.search");
+  check("Phone filter drawer sets fabric=cotton in the URL", drawer && cotton.includes("fabric=cotton"), cotton);
+
+  // 6b4. Card size choice puts the right line in the bag (masala, snack, handloom, gift)
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
+  await go("/food");
+  await evaluate(`(() => { const g = document.querySelector('[role="radiogroup"][aria-label="Mutton Masala size"]'); [...g.querySelectorAll("button")].find(b => b.textContent.trim() === "250 g").click(); })()`);
+  await sleep(150);
+  await evaluate(`document.querySelector('button[aria-label="Add Mutton Masala, 250 g, to bag"]').click()`);
+  await evaluate(`(() => { const g = document.querySelector('[role="radiogroup"][aria-label="Sakinalu size"]'); [...g.querySelectorAll("button")].find(b => b.textContent.trim() === "1 kg").click(); })()`);
+  await sleep(150);
+  await evaluate(`document.querySelector('button[aria-label="Add Sakinalu, 1 kg, to bag"]').click()`);
+  await sleep(300);
+  await go("/handlooms");
+  await fill('select[aria-label="Gadwal Saree size"]', "gadwal-saree-silk");
+  await sleep(150);
+  await evaluate(`document.querySelector('button[aria-label^="Add Gadwal Saree"]').click()`);
+  await sleep(300);
+  await go("/gifts");
+  await evaluate(`document.querySelector('button[aria-label^="Add The Telanganam Utsav Trunk"]').click()`);
+  await sleep(300);
+  const lines = (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`)).map((l) => l.variantId + "×" + l.qty).sort().join(", ");
+  check("Cards add the chosen sizes as separate bag lines", lines === "gadwal-saree-silk×1, mutton-masala-250g×1, sakinalu-1kg×1, utsav-hamper-std×1", lines);
+  await go("/cart");
+  lastText = await bodyText();
+  check("Bag keeps the lines after a reload", ["Mutton Masala", "Sakinalu", "Gadwal Saree", "Utsav Trunk"].every((n) => cartTextIncludes(n)));
+  await evaluate(`document.querySelector('button[aria-label^="Remove Sakinalu"]').click()`);
+  await sleep(300);
+  const afterRemove = (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`)).length;
+  check("Remove takes one line out of the bag", afterRemove === 3, afterRemove + " lines");
+  check("Bag says there is no online payment yet", (await bodyText()).includes("no online payment yet"));
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
   await go("/food");
   const food = await bodyText();
-  check("Telangana Kitchen page shows masalas and pindi vantalu only", food.includes("Mutton Masala") && food.includes("Sakinalu") && !food.includes("Ikat Silk Saree"));
+  check("Telanganam Kitchen page shows masalas and pindi vantalu only", food.includes("Mutton Masala") && food.includes("Sakinalu") && !food.includes("Ikat Silk Saree"));
   await go("/handlooms");
   const loom = await bodyText();
   check("Handlooms page shows only handlooms", loom.includes("Pochampally Ikat Silk Saree") && !loom.includes("Mutton Masala"), loom.includes("Mutton Masala") ? "Mutton Masala near: " + loom.slice(Math.max(0, loom.indexOf("Mutton Masala") - 80), loom.indexOf("Mutton Masala") + 40).replace(/s+/g, " ") : "saree missing");
@@ -275,7 +371,7 @@ try {
   await fill('input[name="name"]', "Enquiry Tester");
   await fill('input[name="phone"]', "9876500000");
   await sleep(200);
-  await evaluate(`document.querySelector('form button[type="submit"]').click()`);
+  await evaluate(`document.querySelector('main form button[type="submit"]').click()`);
   await sleep(600);
   const enq = (await store()).enquiries;
   check("Booking enquiry saved with a reference", enq.length === 1 && /^ENQ-/.test(enq[0].ref), enq[0]?.ref ?? "none");
@@ -323,6 +419,24 @@ try {
   await sleep(500);
   const stale = (await store()).orders.find((o) => o.number === "TLG-OLD-UNPAID");
   check("Unpaid order cancelled after 24 hours, stock back", stale?.status === "cancelled" && (await store()).stock["ikat-silk-saree-std"] === 7, `${stale?.status}, stock ${(await store()).stock["ikat-silk-saree-std"]}`);
+
+  // 9f. Desktop two-row header: search field, mega panel, Escape, pinned row 2
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+  await go("/");
+  check("Desktop header has a search field in the top row", await evaluate(`Boolean(document.querySelector("#header-search"))`));
+  await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telanganam Kitchen")).click()`);
+  await sleep(300);
+  const panel = await evaluate(`(() => { const b = [...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telanganam Kitchen")); const p = document.getElementById(b.getAttribute("aria-controls")); return b.getAttribute("aria-expanded") + ":" + (!p.hidden) + ":" + Boolean(p.querySelector('a[href="/food?category=masalas"]')) + ":" + Boolean(p.querySelector("svg")) + ":" + Boolean(p.querySelector('a[href="/food"]')); })()`);
+  check("Kitchen menu panel opens with icon links and Shop all", panel === "true:true:true:true:true", panel);
+  await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telanganam Kitchen")).focus()`);
+  await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
+  await sleep(200);
+  check("Escape closes the panel and keeps focus on its button", await evaluate(`document.activeElement.getAttribute("aria-expanded") === "false" && document.activeElement.textContent.includes("Telanganam Kitchen")`));
+  await evaluate("void window.scrollTo({ top: 1500, behavior: 'instant' })"); await sleep(300);
+  const navTop = await evaluate(`Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().top)`);
+  check("Category row stays pinned at the top when scrolling", navTop === 0, `top ${navTop}px`);
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
   // 10. Reports and coupons pages render
   await go("/admin/reports");

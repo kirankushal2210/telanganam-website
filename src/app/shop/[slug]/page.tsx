@@ -12,7 +12,7 @@ import {
 import { SITE_CONFIG } from "@/data/config";
 import { sectionForCategory } from "@/data/sections";
 import { absoluteUrl, jsonLd } from "@/lib/site";
-import { ProductCard } from "@/components/shop/ProductCard";
+import { ProductGrid } from "@/components/shop/ProductRail";
 import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
 
 export function generateStaticParams() {
@@ -120,166 +120,168 @@ export default async function ProductDetailPage({
 
   const category = getCategoryMeta(product.category);
   const section = sectionForCategory(product.category);
+  const textile = product.category === "handlooms";
+  const categoryHref =
+    section.categories.length > 1 ? `${section.href}?category=${category.id}` : section.href;
   const related = PRODUCTS.filter(
     (p) => p.slug !== product.slug && p.category === product.category,
   ).slice(0, 4);
 
+  // Only fields the catalog actually has; empty ones are left out
+  const details = [
+    {
+      label: textile ? "Weave & material" : product.category === "combos" ? "In the box" : "Ingredients",
+      value: product.ingredientsOrMaterial.length ? (
+        <ul className="space-y-1">
+          {product.ingredientsOrMaterial.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      ) : null,
+    },
+    { label: "Sizes", value: product.variants.map((v) => v.weightOrMeasure).join(", ") },
+    { label: textile ? "Care" : "How to use", value: product.preparationOrCare || null },
+    { label: textile ? "Origin" : "Origin & shelf life", value: product.shelfLifeOrOrigin || null },
+  ].filter((row) => row.value);
+
   return (
-    <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-8 sm:py-12">
+    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 pt-6 sm:pt-8 pb-24 lg:pb-[72px]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: jsonLd(productJsonLd(product, category.label)),
         }}
       />
-      {/* Wayfinding Breadcrumb */}
-      <nav
-        aria-label="Breadcrumb"
-        className="mb-8 flex flex-wrap items-center gap-2 text-xs font-medium text-[var(--text-muted)]"
-      >
-        <Link href="/" className="hover:text-[var(--accent-text)]">
-          Home
-        </Link>
-        <span>/</span>
-        <Link href={section.href} className="hover:text-[var(--accent-text)]">
-          {section.label}
-        </Link>
-        <span>/</span>
-        {section.categories.length > 1 ? (
-          <>
-            <Link
-              href={`${section.href}?category=${category.id}`}
-              className="hover:text-[var(--accent-text)]"
-            >
-              {category.label}
+      <nav aria-label="Breadcrumb">
+        <ol className="flex flex-wrap items-center gap-1.5 text-sm text-[var(--text-muted)]">
+          <li>
+            <Link href="/" className="hover:text-[var(--text-primary)] hover:underline underline-offset-4">
+              Home
             </Link>
-            <span>/</span>
-          </>
-        ) : null}
-        <span className="text-[var(--text-primary)]">{product.name}</span>
+          </li>
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden="true">/</span>
+            <Link href={section.href} className="hover:text-[var(--text-primary)] hover:underline underline-offset-4">
+              {section.label}
+            </Link>
+          </li>
+          {section.categories.length > 1 ? (
+            <li className="flex items-center gap-1.5">
+              <span aria-hidden="true">/</span>
+              <Link href={categoryHref} className="hover:text-[var(--text-primary)] hover:underline underline-offset-4">
+                {category.label}
+              </Link>
+            </li>
+          ) : null}
+          <li className="flex items-center gap-1.5">
+            <span aria-hidden="true">/</span>
+            <span aria-current="page" className="text-[var(--text-primary)]">
+              {product.name}
+            </span>
+          </li>
+        </ol>
       </nav>
 
-      {/* Main PDP */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-        <div className="lg:col-span-6 lg:sticky lg:top-24 relative aspect-[16/11] rounded-xl overflow-hidden bg-[var(--surface-subtle)]">
-          <Image
-            src={product.image}
-            alt={`${product.name} — ${product.te}`}
-            fill
-            priority
-            sizes="(max-width: 1024px) 100vw, 50vw"
-            className="object-cover"
-          />
-          {product.imageCredit ? (
-            <a
-              href={product.imageCredit.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="absolute bottom-2 right-2 rounded bg-black/55 px-2 py-0.5 text-[11px] text-white hover:underline"
-            >
-              {product.imageCredit.text}
-            </a>
-          ) : null}
-        </div>
+      <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
+        {/* Media: the catalog has one photo per product */}
+        <figure className="lg:col-span-7 lg:sticky lg:top-28">
+          <div
+            className={`relative ${textile ? "aspect-[4/5] max-w-[640px]" : "aspect-square max-w-[720px]"} mx-auto overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]`}
+          >
+            <Image
+              src={product.image}
+              alt={`${product.name} (${product.te})`}
+              fill
+              priority
+              sizes="(max-width: 1023px) 100vw, 58vw"
+              className="object-cover"
+            />
+          </div>
+          <figcaption className="mt-2 text-center text-xs text-[var(--text-muted)]">
+            {SITE_CONFIG.illustrativePhotos ? "Illustrative photograph. " : null}
+            {product.imageCredit ? (
+              <a
+                href={product.imageCredit.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:text-[var(--text-primary)]"
+              >
+                {product.imageCredit.text}
+              </a>
+            ) : null}
+          </figcaption>
+        </figure>
 
-        <div className="lg:col-span-6 space-y-6">
+        <div className="lg:col-span-5 space-y-6">
           <div>
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
+            <h1 className="font-display text-4xl sm:text-5xl leading-tight text-[var(--text-primary)]">
               {product.name}
             </h1>
-              <span lang="te" className="font-telugu text-base text-[var(--text-muted)]">
-                {product.te}
-              </span>
-            </div>
-            <p className="mt-3 text-base text-[var(--text-secondary)] leading-relaxed">
-              {product.story}
+            <p lang="te" className="mt-1 font-telugu text-lg text-[var(--text-muted)]">
+              {product.te}
             </p>
+            <p className="mt-4 text-base text-[var(--text-muted)] leading-relaxed">{product.story}</p>
           </div>
 
           <ProductDetailClient product={product} />
 
-          {/* Specifications: Swiss hairline table, horizontal rules only */}
-          <table className="w-full text-sm border-t border-[var(--text-primary)]">
-            <caption className="sr-only">
-              {product.name} specifications
-            </caption>
-            <tbody>
-              {[
-                {
-                  label:
-                    product.category === "handlooms"
-                      ? "Weave & material"
-                      : "Ingredients",
-                  value: (
-                    <ul className="space-y-1">
-                      {product.ingredientsOrMaterial.map((line) => (
-                        <li key={line}>{line}</li>
-                      ))}
-                    </ul>
-                  ),
-                },
-                {
-                  label: "Sizes",
-                  value: product.variants
-                    .map((v) => v.weightOrMeasure)
-                    .join(", "),
-                },
-                {
-                  label:
-                    product.category === "handlooms"
-                      ? "Care"
-                      : "Serving note",
-                  value: product.preparationOrCare,
-                },
-                {
-                  label: "Origin & freshness",
-                  value: product.shelfLifeOrOrigin,
-                },
-              ].map((row) => (
-                <tr
-                  key={row.label}
-                  className="border-b border-[var(--border)] align-top"
-                >
-                  <th
-                    scope="row"
-                    className="w-[38%] py-3.5 pr-4 text-left text-sm font-normal text-[var(--text-muted)]"
-                  >
-                    {row.label}
-                  </th>
-                  <td className="py-3.5 text-[var(--text-primary)] leading-relaxed tabular-nums">
-                    {row.value}
-                  </td>
-                </tr>
+          <section aria-labelledby="details-heading" className="border-t border-[var(--border)] pt-5">
+            <h2 id="details-heading" className="font-sans text-base font-semibold text-[var(--text-primary)]">
+              Product details
+            </h2>
+            <dl className="mt-3 text-sm">
+              {details.map((row) => (
+                <div key={row.label} className="grid grid-cols-[38%_1fr] gap-4 border-b border-[var(--border)] py-3">
+                  <dt className="text-[var(--text-muted)]">{row.label}</dt>
+                  <dd className="text-[var(--text-primary)] leading-relaxed">{row.value}</dd>
+                </div>
               ))}
-            </tbody>
-          </table>
+            </dl>
+          </section>
+
+          <section
+            aria-labelledby="delivery-heading"
+            className="rounded-[var(--radius-card)] bg-[var(--surface-subtle)] p-4 text-sm"
+          >
+            <h2 id="delivery-heading" className="font-sans text-sm font-semibold text-[var(--text-primary)]">
+              Delivery &amp; help
+            </h2>
+            <ul className="mt-2 space-y-1 text-[var(--text-muted)]">
+              <li>The delivery charge for your PIN code is shown at checkout.</li>
+              <li>
+                Questions about freshness or care?{" "}
+                <Link href="/faq" className="font-medium text-[var(--text-primary)] underline underline-offset-4">
+                  Read the FAQ
+                </Link>
+              </li>
+              <li>
+                <Link href="/track" className="font-medium text-[var(--text-primary)] underline underline-offset-4">
+                  Track an order
+                </Link>
+                {" · "}
+                <Link href="/privacy" className="font-medium text-[var(--text-primary)] underline underline-offset-4">
+                  Privacy policy
+                </Link>
+              </li>
+            </ul>
+          </section>
         </div>
       </div>
 
-      {/* Related */}
       {related.length > 0 ? (
-        <section className="mt-24 lg:mt-40">
-          <div className="flex items-end justify-between gap-4 mb-8">
-            <div>
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <h2 className="font-display text-2xl sm:text-3xl font-medium text-[var(--text-primary)]">
-                More in {category.label}
-              </h2>
-              </div>
-            </div>
+        <section aria-labelledby="related-heading" className="mt-16 lg:mt-[72px]">
+          <div className="flex items-end justify-between gap-4 mb-5">
+            <h2 id="related-heading" className="font-display text-3xl text-[var(--text-primary)]">
+              More in {category.label}
+            </h2>
             <Link
-              href={section.categories.length > 1 ? `${section.href}?category=${category.id}` : section.href}
-              className="control-transition text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+              href={categoryHref}
+              className="shrink-0 inline-flex items-center min-h-11 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
             >
               View all
             </Link>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {related.map((item) => (
-              <ProductCard key={item.id} product={item} />
-            ))}
-          </div>
+          <ProductGrid products={related} />
         </section>
       ) : null}
     </div>

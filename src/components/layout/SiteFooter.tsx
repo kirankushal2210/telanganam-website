@@ -4,23 +4,30 @@ import React from "react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { SITE_CONFIG } from "@/data/config";
-import { EVENT_PAGES, SHOP_SECTIONS } from "@/data/sections";
+import { FAMILY_BRANDS } from "@/data/services";
+import { CATEGORY_GROUPS } from "@/data/sections";
 
 const LINK =
-  "control-transition text-sm text-[var(--text-muted)] hover:text-[var(--text-primary)]";
+  "inline-flex items-center min-h-11 sm:min-h-0 sm:py-1 text-sm text-[var(--on-forest-muted)] hover:text-[var(--on-forest)] underline-offset-4 hover:underline";
 
-// Grouped columns, like most calm D2C sites: Shop · Events · Help · About
+// DESIGN.md: forest green footer with warm off-white text; real links only.
+// Category columns follow CATEGORY_GROUPS: Events, then the shop groups.
+const [EVENTS, ...SHOP] = CATEGORY_GROUPS;
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
   {
-    title: "Shop",
+    title: EVENTS.label,
     links: [
-      ...SHOP_SECTIONS.map((s) => ({ href: s.href, label: s.label })),
-      { href: "/shop", label: "All products" },
+      { href: EVENTS.href, label: "All events" },
+      ...EVENTS.children,
+      { href: "/book", label: "Send an enquiry" },
     ],
   },
   {
-    title: "Events",
-    links: EVENT_PAGES.map((p) => ({ href: p.href, label: p.label })),
+    title: "Shop",
+    links: [
+      ...SHOP.flatMap((g) => [{ href: g.href, label: g.label }, ...g.children]),
+      { href: "/shop", label: "All products" },
+    ],
   },
   {
     title: "Help",
@@ -31,67 +38,74 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
       { href: "/privacy", label: "Privacy policy" },
     ],
   },
-  {
-    title: "About",
-    links: [{ href: "/about", label: "Our family story" }],
-  },
 ];
 
 export function SiteFooter() {
   const { dispatchWhatsApp } = useCart();
 
   return (
-    <footer className="mt-20 lg:mt-28 border-t border-[var(--border)] bg-[var(--surface-subtle)]">
-      <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-12 grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10">
-        <div className="col-span-2 md:col-span-4">
-          <span aria-hidden="true" className="logo-mark h-10" />
-          <p className="mt-4 max-w-xs text-sm text-[var(--text-muted)] leading-relaxed">
-            Everything Telangana, in one place. From the makers of Pakka Telangana and Telangana Dhaba.
+    <footer className="mt-10 lg:mt-[72px] bg-[var(--forest)] text-[var(--on-forest)]">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 py-12 lg:py-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-8 gap-y-10">
+        <div className="lg:col-span-4">
+          <span aria-hidden="true" className="logo-mark h-12 [--logo:var(--on-forest)]" />
+          <p className="mt-4 max-w-xs text-sm text-[var(--on-forest-muted)] leading-relaxed">
+            {SITE_CONFIG.tagline} The original taste and weave of Telangana, from {SITE_CONFIG.location}.
           </p>
-          <p className="mt-2 text-sm text-[var(--text-muted)]">{SITE_CONFIG.location}</p>
+          <p lang="te" className="mt-2 font-telugu text-sm text-[var(--on-forest-muted)]">
+            {SITE_CONFIG.taglineTelugu}
+          </p>
+          <ul className="mt-5 space-y-1">
+            <li>
+              <button type="button" onClick={() => dispatchWhatsApp("Namaste Telanganam.")} className={`${LINK} cursor-pointer`}>
+                WhatsApp us
+              </button>
+            </li>
+            {SITE_CONFIG.phone ? (
+              <li><a href={`tel:${SITE_CONFIG.phone}`} className={LINK}>Call {SITE_CONFIG.phone}</a></li>
+            ) : null}
+            {SITE_CONFIG.instagram ? (
+              <li><a href={SITE_CONFIG.instagram} target="_blank" rel="noopener noreferrer" className={LINK}>Instagram</a></li>
+            ) : null}
+          </ul>
         </div>
 
         {COLUMNS.map((col) => (
-          <nav key={col.title} aria-label={col.title} className="md:col-span-2">
-            <h2 className="text-xs font-semibold uppercase tracking-wider text-[var(--text-primary)]">
+          <nav key={col.title} aria-label={`Footer: ${col.title}`} className="lg:col-span-2">
+            <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-[var(--on-forest)]">
               {col.title}
             </h2>
-            <ul className="mt-3 space-y-2.5">
+            <ul className="mt-3 space-y-0.5">
               {col.links.map((l) => (
-                <li key={l.href}>
-                  <Link href={l.href} className={LINK}>
-                    {l.label}
-                  </Link>
+                <li key={l.href + l.label}>
+                  <Link href={l.href} className={LINK}>{l.label}</Link>
                 </li>
               ))}
-              {col.title === "About" ? (
-                <>
-                  <li>
-                    <button type="button" onClick={() => dispatchWhatsApp("Namaste Telanganam.")} className={`${LINK} cursor-pointer`}>
-                      WhatsApp us
-                    </button>
-                  </li>
-                  {SITE_CONFIG.phone ? (
-                    <li><a href={`tel:${SITE_CONFIG.phone}`} className={LINK}>Call {SITE_CONFIG.phone}</a></li>
-                  ) : null}
-                  {SITE_CONFIG.instagram ? (
-                    <li><a href={SITE_CONFIG.instagram} target="_blank" rel="noopener noreferrer" className={LINK}>Instagram</a></li>
-                  ) : null}
-                  <li>
-                    <a href="https://www.pakkatelangana.in" target="_blank" rel="noopener noreferrer" className={LINK}>
-                      pakkatelangana.in
-                    </a>
-                  </li>
-                </>
-              ) : null}
             </ul>
           </nav>
         ))}
+
+        <nav aria-label="Footer: Our family" className="lg:col-span-2">
+          <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-[var(--on-forest)]">
+            Our family
+          </h2>
+          <ul className="mt-3 space-y-0.5">
+            <li><Link href="/about" className={LINK}>Our story</Link></li>
+            {FAMILY_BRANDS.filter((b) => b.href).map((b) => (
+              <li key={b.id}>
+                <a href={b.href} target="_blank" rel="noopener noreferrer" className={LINK}>{b.name}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
 
-      <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-6 border-t border-[var(--border)] flex flex-col sm:flex-row sm:justify-between gap-1 text-xs text-[var(--text-muted)]">
-        <p>© 2026 {SITE_CONFIG.brandName}, a Pakka Telangana family company</p>
-        {SITE_CONFIG.illustrativePhotos ? <p>Photos are illustrative until studio photography is ready</p> : null}
+      <div className="border-t border-[rgba(252,250,248,0.16)]">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 py-5 flex flex-col sm:flex-row sm:justify-between gap-1 text-xs text-[var(--on-forest-muted)]">
+          <p>© 2026 {SITE_CONFIG.brandName}, a Pakka Telangana family company</p>
+          {SITE_CONFIG.illustrativePhotos ? (
+            <p>Product and event photographs are illustrative until studio photography is ready</p>
+          ) : null}
+        </div>
       </div>
     </footer>
   );

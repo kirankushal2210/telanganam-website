@@ -242,7 +242,7 @@ Reference: ${enquiry.ref}`);
                   type="button"
                   onClick={() => toggleDish(dish.name)}
                   aria-pressed={selected}
-                  className={`control-transition rounded-lg px-3 py-1.5 text-xs font-medium cursor-pointer border ${
+                  className={`control-transition rounded-[var(--radius-button)] min-h-11 px-3 py-1.5 text-sm font-medium cursor-pointer border ${
                     selected
                       ? "bg-[var(--accent-tint)] text-[var(--accent-text)] border-[var(--accent)]"
                       : "bg-[var(--bg)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"

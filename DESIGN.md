@@ -1,0 +1,77 @@
+---
+version: alpha
+name: Telanganam
+description: Premium Telangana heritage and lifestyle commerce; warm off-white surfaces, terracotta actions, editorial serif headings and bilingual typography.
+---
+
+# Telanganam Design System
+
+## Overview
+
+Telanganam is a premium Telangana heritage and lifestyle storefront spanning Events (catering, pandugas, folk artists), Telanganam Kitchen (masalas and pindi vantalu), Handlooms (Pochampally and Gadwal) and Gifts. Brand promise: "The Original Taste & Weave of Telangana." Proposed design, not measured from the existing implementation. Reference: Two Brothers Organic Farms storefront and supplied extracted DESIGN.md (30 November 2026). Borrow commercial patterns, not proprietary imagery, copy, logo or fonts.
+
+## Mandatory section hierarchy
+
+Wherever the four business categories appear together (desktop menu, mobile drawer, dropdowns, category discovery, homepage sections, footer category links) they follow one order, without exception:
+
+1. **Events**: catering, pandugas, book an artist, event enquiries
+2. **Telanganam Kitchen**: masalas, pindi vantalu, other food
+3. **Handlooms**: sarees, dupattas, fabric
+4. **Gifts**: gift boxes and festive hampers
+
+The order lives in one place, `CATEGORY_GROUPS` in `src/data/sections.ts`; menus, footer and homepage read it. Secondary links (Our Story, Search, Bag) sit after or beside the four. This hierarchy overrides any earlier ordering in this file.
+
+## Colour and typography
+
+Approved palette: Terracotta #8B3026, Turmeric #E4B65C, Warm Off-White #FCFAF8, Forest Green #354B35, Earth Brown #38251C, White #FFFFFF card surfaces. Tokens live in `src/app/globals.css`.
+
+
+Warm off-white (#FCFAF8) is the dominant canvas; white (#FFFFFF) lifts cards and form surfaces. The original cream (#F5EDD9) is optional for small editorial accents only, never the default page background. Earth brown is the default text. Terracotta is reserved for commerce actions and selected states. Forest green anchors secondary actions and the footer. Turmeric is a restrained highlight with brown text, never white small text. Keep semantic errors distinct from success; use text/icons as well as colour. Ensure WCAG AA contrast, including hover, disabled and focus states. Use Cormorant Garamond only for editorial headings; DM Sans for all functional UI; Noto Serif Telugu for Telugu text with lang="te". Do not transliterate or invent translations. Self-host licensed font subsets where feasible, use swap and sensible fallbacks.
+
+## Layout
+
+Use a centered 1440px maximum content container, 24–48px desktop gutters and 16px mobile gutters. Breakpoints: 480, 768, 1024, 1280px (adapt existing framework conventions where practical). Four product columns desktop, three tablet where space permits, two mobile; use one column if content cannot fit at 320px. Section spacing 72px desktop, 40px mobile. Product grid gap 20–24px desktop and 12px mobile. No page-level horizontal overflow. Flat surfaces, subtle borders, 8px card corners, 4px buttons, 14px larger editorial surfaces. No decorative drop shadows; overlays may use a restrained scrim. Keep primary controls at least 44px high.
+
+## Homepage composition
+
+1. Slim announcement bar (verified promotions only).
+2. Main header: brand, Events, Telanganam Kitchen, Handlooms, Gifts, Our Story, search and bag; account only if supported. Mobile drawer in the same order.
+3. Photography-led hero with the brand message; Plan an event primary CTA, Shop Telanganam Kitchen secondary.
+4. Category discovery in the mandatory order: Events, Telanganam Kitchen, Handlooms, Gifts.
+5. Section 01, Events & Celebrations: deep earth band, immersive event photography, service cards (not product cards), prominent enquiry CTA.
+6. Section 02, Telanganam Kitchen: cream band, category tabs (Masalas, Pindi Vantalu) with product cards, prices, variants and add to bag.
+7. Section 03, Handlooms & Traditional Textiles: white editorial band, large textile photograph, craft note, collection links, product cards.
+8. Section 04, Gifts & Festive Hampers: turmeric-tint band, curated gift boxes with purchase actions.
+9. Brand story and Telangana heritage with family brand links.
+10. Trust and quality indicators: verified facts only.
+11. Testimonials only when genuine data exists; newsletter only with a real integration (neither exists yet).
+12. Footer.
+
+## Components and states
+
+- **Header:** categories in the mandatory order; accessible dropdowns, keyboard navigation, sticky behavior only if useful; compact mobile header. Search must use existing catalog and actual routes; no dead controls.
+- **Product card:** consistent 1:1 food images, 4:5 handloom images within separate grids; image link, English name, Telugu name if available, actual variant, actual price in INR, genuine rating only if backed by data, add-to-bag button. Keep price and CTA aligned. Render out-of-stock, pending and error states from real data. Use existing inventory and variant logic. Never create fake reviews, crossed-out prices, discounts or badges.
+- **Collection page:** breadcrumbs, title, product count, data-backed sorting and filters, responsive filter drawer, empty states. Food filters and textile filters differ according to real catalog fields.
+- **Product detail:** responsive media gallery, accessible variant selection, price, stock, quantity, add to bag, product details, ingredients/allergens/storage or fabric/weave/care only when verified. Existing shipping and return policy, relevant products. Mobile purchase bar must not cover content.
+- **Cart:** existing bag state and persistence, selected variants, quantity changes, remove, totals, supported checkout action. No invented shipping thresholds or payment integrations. Keep service enquiry separate from physical product checkout.
+- **Event cards:** meaningful photographs, service summary, enquiry CTA. Preserve current form fields, validation, consent, submission and privacy links; do not invent response guarantees.
+- **Footer:** forest green with warm off-white text, existing contact and policy links, navigation and family brands. Newsletter only if backed by real integration.
+
+## Photography and art direction
+
+Original Telangana imagery: spice textures, brass vessels, pindi vantalu, ikat textiles, kitchens, weaving and celebrations. Warm natural light, neutral linen, subdued earth tones. Use subtle original ikat-inspired motifs as dividers or editorial accents, never behind dense text. No generic stock clutter, excessive ornaments, gradients or glassmorphism. Existing illustrative imagery must not be represented as actual product photography; retain appropriate disclosure until replaced. Optimize responsive images and reserve dimensions to avoid layout shift.
+
+## Motion and accessibility
+
+Transitions 150–200ms, ease-out; respect prefers-reduced-motion. No auto-playing carousel by default. Visible keyboard focus, meaningful alt text, accessible dialogs with focus restoration, labeled forms, proper heading order, lang attributes, status announcements for bag changes. Never hide essential controls on mobile.
+
+## Do and don't
+
+- Do preserve actual products, variants, prices, routes, APIs, bag, checkout, event flows and bilingual content.
+- Do centralize tokens and reuse existing components.
+- Do use original assets and verified claims.
+- Don't copy reference branding or source code.
+- Don't copy the reference extraction's same-colour text/background buttons, 16px mobile H1, or 26px interactive controls.
+- Don't introduce dependencies, migrate frameworks or rewrite backend just for styling.
+- Don't use invented ratings, stock, offers or certifications.
+- Don't claim production readiness without testing.

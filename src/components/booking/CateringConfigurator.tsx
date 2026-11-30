@@ -133,7 +133,7 @@ export function CateringConfigurator() {
                 key={tab}
                 type="button"
                 onClick={() => setDietFilter(tab)}
-                className={`control-transition rounded px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                className={`control-transition rounded-[var(--radius-button)] min-h-11 px-3 py-1.5 text-sm font-medium cursor-pointer ${
                   dietFilter === tab
                     ? "bg-[var(--surface)] text-[var(--text-primary)] shadow-xs"
                     : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"

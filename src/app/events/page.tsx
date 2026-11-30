@@ -35,7 +35,7 @@ export default function EventsPage() {
             </p>
             <Link
               href="/book"
-              className="control-transition shrink-0 inline-flex h-10 items-center justify-center rounded-lg bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+              className="control-transition shrink-0 inline-flex h-11 items-center justify-center rounded-[var(--radius-button)] bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
             >
               Send an enquiry
             </Link>

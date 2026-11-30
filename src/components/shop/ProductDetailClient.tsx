@@ -1,19 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/data/catalog";
+import { SITE_CONFIG } from "@/data/config";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
-import {
-  MessageIcon,
-  MinusIcon,
-  PlusIcon,
-} from "@/components/brand/Icons";
+import { MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
 import { effectivePrice, isHidden, useStore } from "@/lib/store/store";
 import { formatDay } from "@/lib/store/dates";
 
+/* Purchase panel on the product page: price of the chosen size, size
+   choice (radio group), real stock, quantity (capped by stock and the
+   per-line limit), Add to bag and Buy now. On phones a slim purchase bar
+   sticks to the bottom once the main button scrolls away; the page keeps
+   space for it so it never covers content. */
 export function ProductDetailClient({ product }: { product: Product }) {
   const router = useRouter();
   const { addItem, openDrawer, dispatchWhatsApp, getVariantQty } = useCart();
@@ -21,19 +23,29 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
   const [selectedIdx, setSelectedIdx] = useState(0);
   const [qty, setQty] = useState(1);
-  const [addedFeedback, setAddedFeedback] = useState(false);
+  const [status, setStatus] = useState("");
 
   const variant = product.variants[selectedIdx] ?? product.variants[0];
-  const { price, soldOut, low, available, nextBatch } = useVariantStock(
-    variant.id,
-    variant.price,
-  );
+  const { price, soldOut, low, available, nextBatch } = useVariantStock(variant.id, variant.price);
   const hidden = isHidden(state, product.id);
+  const loading = available === null;
   const inBag = getVariantQty(variant.id);
+  const cap = SITE_CONFIG.maxQtyPerLine;
   // How many more of this size can go in the bag
-  const room = available === null ? 25 : Math.max(0, available - inBag);
-  const canBuy = !hidden && !soldOut && room > 0;
+  const room = loading ? 0 : Math.max(0, Math.min(available, cap) - inBag);
+  const unpriced = typeof price !== "number";
+  const canBuy = !hidden && !loading && !soldOut && !unpriced && room > 0;
   const qtyShown = Math.max(1, Math.min(qty, room || 1));
+
+  const buttonLabel = loading
+    ? "Checking stock…"
+    : soldOut
+      ? "Sold out"
+      : unpriced
+        ? "Price on WhatsApp"
+        : room === 0
+          ? "All available stock is in your bag"
+          : "Add to bag";
 
   const add = () =>
     addItem(
@@ -54,9 +66,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const handleAddToBag = () => {
     if (!canBuy) return;
     add();
+    setStatus(`Added ${qtyShown} × ${product.name}, ${variant.weightOrMeasure}, to your bag.`);
     setQty(1);
-    setAddedFeedback(true);
-    setTimeout(() => setAddedFeedback(false), 1800);
     openDrawer();
   };
 
@@ -66,115 +77,124 @@ export function ProductDetailClient({ product }: { product: Product }) {
     router.push("/checkout");
   };
 
-  const handleBulkEnquiry = () => {
+  const askOnWhatsApp = (bulk: boolean) =>
     dispatchWhatsApp(
-      `Namaste Telanganam. I would like a bulk or festival box quote for:\n- ${product.name} (${variant.label})\n\nPlease share bulk pricing and dispatch timeline.`,
+      bulk
+        ? `Namaste Telanganam. I would like a bulk or festival box quote for:\n- ${product.name} (${variant.label})\n\nPlease share bulk pricing and dispatch timeline.`
+        : `Namaste Telanganam. Please share the price of ${product.name} (${variant.label}).`,
     );
-  };
+
+  // Show the phone purchase bar only after the main button scrolls away
+  const mainButtonRef = useRef<HTMLButtonElement>(null);
+  const [showBar, setShowBar] = useState(false);
+  useEffect(() => {
+    const el = mainButtonRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
 
   if (hidden) {
     return (
-      <p className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-muted)]">
+      <p className="rounded-[var(--radius-card)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-muted)]">
         This product isn&apos;t available right now. Please check back soon.
       </p>
     );
   }
 
+  const sizeName = product.category === "handlooms" ? "Size or length" : product.category === "combos" ? "Box" : "Pack size";
+
   return (
     <div className="space-y-6">
-      <div className="flex items-baseline gap-3">
-        <span className="font-display text-3xl font-medium text-[var(--text-primary)] tabular-nums">
+      <p className="flex items-baseline gap-2">
+        <span aria-live="polite" className="text-3xl font-semibold text-[var(--text-primary)] tabular-nums">
           {formatPrice(price)}
         </span>
-        <span className="text-sm text-[var(--text-muted)]">
-          per {variant.unitLabel}
-        </span>
-      </div>
+        <span className="text-sm text-[var(--text-muted)]">for {variant.unitLabel}, incl. GST</span>
+      </p>
 
-      {/* Pack / Cut options */}
-      <div>
-        <p className="text-xs font-medium text-[var(--text-muted)] mb-2">
-          Pack or cut size
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          {product.variants.map((v, idx) => {
-            const active = idx === selectedIdx;
-            return (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => {
-                  setSelectedIdx(idx);
-                  setQty(1);
-                }}
-                className={`control-transition rounded-lg p-3 text-left border cursor-pointer ${
-                  active
-                    ? "bg-[var(--accent)] text-white border-[var(--accent)]"
-                    : "bg-[var(--surface)] text-[var(--text-primary)] border-[var(--border-strong)] hover:border-[var(--accent)]"
-                }`}
-              >
-                <span className="block text-sm font-medium">
-                  {v.weightOrMeasure}
-                </span>
-                <span
-                  className={`block text-xs mt-1 tabular-nums ${
-                    active ? "text-white/85" : "text-[var(--text-secondary)]"
+      {/* Size choice */}
+      {product.variants.length > 1 ? (
+        <fieldset>
+          <legend className="mb-2 text-sm font-semibold text-[var(--text-primary)]">
+            {sizeName}: <span className="font-normal text-[var(--text-muted)]">{variant.weightOrMeasure}</span>
+          </legend>
+          <div role="radiogroup" aria-label={sizeName} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            {product.variants.map((v, idx) => {
+              const active = idx === selectedIdx;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  onClick={() => {
+                    setSelectedIdx(idx);
+                    setQty(1);
+                    setStatus("");
+                  }}
+                  className={`min-h-12 rounded-[var(--radius-button)] border px-3 py-2 text-left cursor-pointer transition-colors duration-150 ${
+                    active
+                      ? "border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--accent-text)]"
+                      : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent)]"
                   }`}
                 >
-                  {formatPrice(effectivePrice(state, v.id, v.price))}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </div>
+                  <span className="block text-sm font-semibold">{v.weightOrMeasure}</span>
+                  <span className="block text-xs tabular-nums text-[var(--text-muted)]">
+                    {formatPrice(effectivePrice(state, v.id, v.price))}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      ) : (
+        <p className="text-sm text-[var(--text-muted)]">
+          {sizeName}: <span className="text-[var(--text-primary)]">{variant.weightOrMeasure}</span>
+        </p>
+      )}
 
-      {/* Stock and batch */}
+      {/* Stock and batch, from the store */}
       <div aria-live="polite" className="text-sm space-y-1">
-        {soldOut ? (
-          <p className="font-medium text-[var(--text-muted)]">
-            Sold out in this size. Try another size or check back soon.
-          </p>
+        {loading ? (
+          <p className="text-[var(--text-muted)]">Checking stock…</p>
+        ) : soldOut ? (
+          <p className="font-medium text-[var(--semantic-error)]">Sold out in this size. Try another size or check back soon.</p>
         ) : low ? (
-          <p className="font-medium text-[var(--accent-text)]">
-            Only {available} left in this size
-          </p>
-        ) : available !== null ? (
+          <p className="font-medium text-[var(--accent-text)]">Only {available} left in this size</p>
+        ) : (
           <p className="font-medium text-[var(--semantic-positive)]">In stock</p>
-        ) : null}
+        )}
         {nextBatch && !soldOut ? (
           <p className="text-xs text-[var(--text-muted)]">
-            Ships from batch {nextBatch.code}: made {formatDay(nextBatch.madeOn)},
-            best before {formatDay(nextBatch.bestBefore)}
+            Ships from batch {nextBatch.code}: made {formatDay(nextBatch.madeOn)}, best before{" "}
+            {formatDay(nextBatch.bestBefore)}
           </p>
         ) : null}
-        {inBag > 0 ? (
-          <p className="text-xs text-[var(--text-muted)]">
-            {inBag} already in your bag
-          </p>
-        ) : null}
+        {inBag > 0 ? <p className="text-xs text-[var(--text-muted)]">{inBag} already in your bag</p> : null}
       </div>
 
-      {/* Quantity & Primary CTAs */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="inline-flex items-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] h-12">
+      {/* Quantity and buttons */}
+      <div className="flex flex-wrap items-stretch gap-3">
+        <div className="inline-flex items-center h-12 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
           <button
             type="button"
             onClick={() => setQty(Math.max(1, qtyShown - 1))}
-            disabled={!canBuy}
-            className="control-transition w-11 h-full grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-l-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            disabled={!canBuy || qtyShown <= 1}
+            className="grid place-items-center w-11 h-full text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             aria-label="Decrease quantity"
           >
             <MinusIcon className="w-4 h-4" />
           </button>
-          <span className="w-10 text-center font-medium text-sm text-[var(--text-primary)] tabular-nums">
+          <span aria-live="polite" aria-label={`Quantity ${qtyShown}`} className="w-10 text-center text-sm font-semibold tabular-nums">
             {qtyShown}
           </span>
           <button
             type="button"
-            onClick={() => setQty(Math.min(25, room, qtyShown + 1))}
-            disabled={!canBuy || qtyShown >= Math.min(25, room)}
-            className="control-transition w-11 h-full grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-r-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            onClick={() => setQty(Math.min(room, qtyShown + 1))}
+            disabled={!canBuy || qtyShown >= room}
+            className="grid place-items-center w-11 h-full text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
             aria-label="Increase quantity"
           >
             <PlusIcon className="w-4 h-4" />
@@ -182,40 +202,76 @@ export function ProductDetailClient({ product }: { product: Product }) {
         </div>
 
         <button
+          ref={mainButtonRef}
           type="button"
           onClick={handleAddToBag}
           disabled={!canBuy}
-          className="control-transition flex-1 min-w-[170px] h-12 rounded-lg bg-[var(--accent)] px-6 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="flex-1 min-w-[180px] h-12 rounded-[var(--radius-button)] bg-[var(--accent)] px-6 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)] transition-colors duration-150"
         >
-          {soldOut
-            ? "Sold out"
-            : room === 0
-              ? "All available stock is in your bag"
-              : addedFeedback
-                ? "Added to bag"
-                : "Add to bag"}
+          {buttonLabel}
         </button>
 
         <button
           type="button"
           onClick={handleBuyNow}
           disabled={!canBuy}
-          className="control-transition h-12 rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-6 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full sm:w-auto h-12 rounded-[var(--radius-button)] border border-[var(--forest)] bg-[var(--surface)] px-6 text-sm font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-150"
         >
           Buy now
         </button>
       </div>
 
+      {status ? (
+        <p role="status" className="text-sm font-medium text-[var(--semantic-positive)]">
+          {status}
+        </p>
+      ) : null}
+
+      {unpriced ? (
+        <button
+          type="button"
+          onClick={() => askOnWhatsApp(false)}
+          className="inline-flex items-center gap-2 min-h-11 text-sm font-semibold text-[var(--forest)] hover:underline cursor-pointer"
+        >
+          <MessageIcon className="w-4 h-4" /> Ask the price on WhatsApp
+        </button>
+      ) : null}
       {product.bulkAvailable ? (
         <button
           type="button"
-          onClick={handleBulkEnquiry}
-          className="control-transition inline-flex items-center gap-2 text-sm font-medium text-[var(--semantic-positive)] hover:underline cursor-pointer"
+          onClick={() => askOnWhatsApp(true)}
+          className="inline-flex items-center gap-2 min-h-11 text-sm font-semibold text-[var(--forest)] hover:underline cursor-pointer"
         >
           <MessageIcon className="w-4 h-4" />
           <span>Ordering 10+ packs for an event? Request bulk pricing</span>
         </button>
       ) : null}
+
+      {/* Phone purchase bar; the page reserves its height below lg */}
+      <div
+        aria-hidden={!showBar}
+        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-200 ease-out motion-reduce:transition-none ${
+          showBar ? "translate-y-0" : "translate-y-full pointer-events-none"
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{product.name}</p>
+            <p className="text-xs text-[var(--text-muted)] tabular-nums">
+              {variant.weightOrMeasure} · {formatPrice(price)}
+            </p>
+          </div>
+          <button
+            type="button"
+            tabIndex={showBar ? 0 : -1}
+            onClick={handleAddToBag}
+            disabled={!canBuy}
+            className="h-12 shrink-0 rounded-[var(--radius-button)] bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)]"
+          >
+            {canBuy ? "Add to bag" : buttonLabel}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

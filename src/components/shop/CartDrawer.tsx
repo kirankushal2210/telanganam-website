@@ -84,7 +84,29 @@ export function CartDrawer() {
     document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus({ preventScroll: true });
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeDrawer();
+      if (e.key === "Escape") {
+        closeDrawer();
+        return;
+      }
+      // Keep Tab inside the bag while it is open
+      if (e.key === "Tab" && sheetRef.current) {
+        const list = Array.from(
+          sheetRef.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input, select"),
+        );
+        if (!list.length) return;
+        const first = list[0];
+        const last = list[list.length - 1];
+        if (!sheetRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        } else if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => {
@@ -196,7 +218,7 @@ export function CartDrawer() {
             exit={{ opacity: 0 }}
             transition={TRANSITION_SHEET}
             style={{ opacity: backdropOpacity }}
-            className="fixed inset-0 bg-[rgba(20,18,16,0.42)] cursor-pointer"
+            className="fixed inset-0 bg-[rgba(42,29,22,0.4)] cursor-pointer"
             aria-label="Close shopping bag"
           />
 
@@ -211,14 +233,14 @@ export function CartDrawer() {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
-            className="relative z-10 flex h-full w-full max-w-[420px] flex-col bg-[var(--bg)] text-[var(--text-primary)] border-l border-[var(--border)] shadow-[var(--shadow-sheet)] touch-pan-y select-none sm:select-auto"
+            className="relative z-10 flex h-full w-full max-w-[420px] flex-col bg-[var(--bg)] text-[var(--text-primary)] border-l border-[var(--border)] touch-pan-y select-none sm:select-auto"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)] bg-[var(--surface)]">
               <div className="flex items-center gap-2">
                 <BagIcon className="w-4 h-4 text-[var(--text-secondary)]" />
-                <h2 className="font-display text-lg font-medium text-[var(--text-primary)]">
-                  Shopping Bag
+                <h2 className="font-sans text-base font-semibold text-[var(--text-primary)]">
+                  Your bag
                 </h2>
                 <span className="tabular-nums text-xs text-[var(--text-muted)]">
                   ({totalCount})
@@ -228,7 +250,7 @@ export function CartDrawer() {
                 ref={closeButtonRef}
                 type="button"
                 onClick={dismiss}
-                className="control-transition w-8 h-8 rounded-lg grid place-items-center text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+                className="control-transition w-11 h-11 rounded-[var(--radius-button)] grid place-items-center text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
                 aria-label="Close bag"
               >
                 <CloseIcon className="w-4 h-4" />
@@ -242,17 +264,17 @@ export function CartDrawer() {
                   <div className="w-12 h-12 rounded-xl bg-[var(--surface-subtle)] grid place-items-center text-[var(--text-secondary)] mb-4">
                     <BagIcon className="w-4 h-4" />
                   </div>
-                  <h3 className="font-display text-xl font-medium text-[var(--text-primary)] mb-2">
+                  <h3 className="font-sans text-lg font-semibold text-[var(--text-primary)] mb-2">
                     Your bag is empty
                   </h3>
                   <p className="text-sm text-[var(--text-secondary)] max-w-xs mb-6">
-                    Select masalas, pindi vantalu, or Pochampally handlooms from
-                    the catalog.
+                    Add masalas, pindi vantalu or handlooms and they will
+                    appear here.
                   </p>
                   <Link
                     href="/shop"
                     onClick={closeDrawer}
-                    className="control-transition inline-flex items-center justify-center h-10 rounded-lg bg-[var(--accent)] px-6 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+                    className="control-transition inline-flex items-center justify-center h-11 rounded-[var(--radius-button)] bg-[var(--accent)] px-6 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
                   >
                     Browse shop
                   </Link>
@@ -262,12 +284,12 @@ export function CartDrawer() {
                   {items.map((item) => (
                     <li
                       key={item.variantId}
-                      className="flex gap-4 rounded-xl surface-card p-3"
+                      className="flex gap-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-3"
                     >
                       <Link
                         href={`/shop/${item.slug}`}
                         onClick={closeDrawer}
-                        className="relative w-20 h-20 rounded-lg overflow-hidden shrink-0 bg-[var(--surface-subtle)]"
+                        className="relative w-20 h-20 rounded-[var(--radius-button)] overflow-hidden shrink-0 bg-[var(--surface-subtle)]"
                       >
                         <Image
                           src={item.image}
@@ -282,14 +304,14 @@ export function CartDrawer() {
                           <Link
                             href={`/shop/${item.slug}`}
                             onClick={closeDrawer}
-                            className="font-display font-medium text-sm text-[var(--text-primary)] hover:text-[var(--accent-text)] truncate"
+                            className="font-semibold text-sm text-[var(--text-primary)] hover:underline underline-offset-2 truncate"
                           >
                             {item.name}
                           </Link>
                           <button
                             type="button"
                             onClick={() => removeItem(item.variantId)}
-                            className="control-transition text-xs text-[var(--text-muted)] hover:text-[var(--accent-text)] shrink-0 cursor-pointer"
+                            className="control-transition -my-3 min-h-11 px-1 text-xs text-[var(--text-muted)] underline underline-offset-2 hover:text-[var(--semantic-error)] shrink-0 cursor-pointer"
                             aria-label={`Remove ${item.name} (${item.variantLabel})`}
                           >
                             Remove
@@ -299,13 +321,13 @@ export function CartDrawer() {
                           {item.variantLabel}
                         </p>
                         <div className="mt-3 flex items-center justify-between gap-2">
-                          <div className="inline-flex items-center h-8 rounded-lg border border-[var(--border)] bg-[var(--bg)]">
+                          <div className="inline-flex items-center h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
                             <button
                               type="button"
                               onClick={() =>
                                 setQty(item.variantId, item.qty - 1)
                               }
-                              className="control-transition w-8 h-8 grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-l-lg cursor-pointer"
+                              className="control-transition w-11 h-full grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
                               aria-label={`Decrease quantity for ${item.name}`}
                             >
                               <MinusIcon className="w-4 h-4" />
@@ -319,7 +341,7 @@ export function CartDrawer() {
                                 setQty(item.variantId, item.qty + 1)
                               }
                               disabled={atMax(item)}
-                              className="control-transition w-8 h-8 grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] rounded-r-lg cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="control-transition w-11 h-full grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                               aria-label={`Increase quantity for ${item.name}`}
                             >
                               <PlusIcon className="w-4 h-4" />
@@ -347,25 +369,30 @@ export function CartDrawer() {
                   <span className="text-[var(--text-secondary)]">
                     Estimated subtotal
                   </span>
-                  <span className="tabular-nums font-display text-lg font-medium text-[var(--text-primary)]">
+                  <span className="tabular-nums text-lg font-semibold text-[var(--text-primary)]">
                     {!hasUnpricedItems
                       ? formatInr(subtotal)
                       : "Confirm on WhatsApp"}
                   </span>
                 </div>
 
+                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                  Delivery for your PIN code is added at checkout. There is no online
+                  payment yet: our team confirms your order and sends a UPI payment link.
+                </p>
+
                 <div className="grid grid-cols-2 gap-2">
                   <Link
                     href="/cart"
                     onClick={closeDrawer}
-                    className="control-transition h-10 inline-flex items-center justify-center rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+                    className="control-transition h-11 inline-flex items-center justify-center rounded-[var(--radius-button)] border border-[var(--border-strong)] px-4 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
                   >
                     View bag
                   </Link>
                   <Link
                     href="/checkout"
                     onClick={closeDrawer}
-                    className="control-transition h-10 inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+                    className="control-transition h-11 inline-flex items-center justify-center rounded-[var(--radius-button)] bg-[var(--accent)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
                   >
                     Checkout
                   </Link>
@@ -384,7 +411,7 @@ export function CartDrawer() {
                     );
                     dispatchWhatsApp(msg);
                   }}
-                  className="control-transition w-full h-10 inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--semantic-positive)] px-4 text-sm font-medium text-white hover:bg-[var(--semantic-positive-hover)] cursor-pointer"
+                  className="control-transition w-full h-11 inline-flex items-center justify-center gap-2 rounded-[var(--radius-button)] border border-[var(--forest)] px-4 text-sm font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] cursor-pointer"
                 >
                   <MessageIcon className="w-4 h-4" />
                   <span>Order on WhatsApp</span>
