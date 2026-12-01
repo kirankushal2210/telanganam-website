@@ -123,23 +123,25 @@ export default function HomePage() {
           The original taste, celebrations &amp; weaves of Telangana
         </h1>
         <div
-          className={`${CONTAINER} grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-x-3 sm:gap-x-5 lg:gap-x-8 gap-y-6 py-8 sm:py-12 lg:py-14`}
+          className={`${CONTAINER} grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-x-3 sm:gap-x-5 lg:gap-x-0 gap-y-6 py-8 sm:py-12 lg:py-14`}
         >
-          <div className="col-start-1 row-start-1 sm:self-end">
+          <div className="relative z-10 col-start-1 row-start-1 sm:self-end">
             <p lang="te" className="font-telugu text-sm sm:text-lg font-medium text-[var(--accent-text)]">
               తెలంగాణ రుచులు, వేడుకలు, వన్నెలు
             </p>
             <p className="mt-2 sm:mt-4 font-hero font-medium text-[1rem] min-[400px]:text-[1.1rem] sm:text-[1.4rem] lg:text-[1.85rem] xl:text-[2.15rem] leading-[1.3] tracking-[-0.022em] text-[var(--hero-text)]">
-              Telangana&apos;s <strong className="font-bold text-[var(--hero-highlight)]">events</strong>,{" "}
-              <strong className="font-bold text-[var(--hero-highlight)]">masalas</strong>,{" "}
-              <strong className="font-bold text-[var(--hero-highlight)]">pindi vantalu</strong>,{" "}
-              <strong className="font-bold text-[var(--hero-highlight)]">handloom sarees</strong> and{" "}
-              <strong className="font-bold text-[var(--hero-highlight)]">gifts</strong>, in one place, for your
+              {/* Each offering appears in turn with a turmeric underline
+                  drawing in (globals.css .hero-word), and opens its section */}
+              Telangana&apos;s <Link href="/events" className="hero-word font-bold text-[var(--hero-highlight)]" style={{ "--i": 0 } as React.CSSProperties}>events</Link>,{" "}
+              <Link href="/food?category=masalas" className="hero-word font-bold text-[var(--hero-highlight)]" style={{ "--i": 1 } as React.CSSProperties}>masalas</Link>,{" "}
+              <Link href="/food?category=pindi-vantalu" className="hero-word font-bold text-[var(--hero-highlight)]" style={{ "--i": 2 } as React.CSSProperties}>pindi vantalu</Link>,{" "}
+              <Link href="/handlooms" className="hero-word font-bold text-[var(--hero-highlight)]" style={{ "--i": 3 } as React.CSSProperties}>handloom sarees</Link> and{" "}
+              <Link href="/gifts" className="hero-word font-bold text-[var(--hero-highlight)]" style={{ "--i": 4 } as React.CSSProperties}>gifts</Link>, in one place, for your
               occasions and your home across India.
             </p>
           </div>
 
-          <div className="relative col-start-2 row-start-1 sm:row-span-2 aspect-[4/5] sm:aspect-[6/5] [mask-image:linear-gradient(180deg,transparent_0%,#000_7%)]">
+          <div className="hero-photo relative col-start-2 row-start-1 sm:row-span-2 aspect-[4/5] sm:aspect-[6/5] lg:-ml-12 [mask-image:linear-gradient(180deg,transparent_0%,#000_7%)] lg:[mask-image:linear-gradient(90deg,transparent_0%,#000_9%),linear-gradient(180deg,transparent_0%,#000_7%)] lg:[mask-composite:intersect]">
             <Image
               src="/images/hero-celebration-crop.webp"
               alt=""
