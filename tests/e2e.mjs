@@ -472,6 +472,8 @@ try {
     await sleep(500);
     if (await evaluate(`document.querySelector("#handlooms ul.snap-x")?.scrollLeft > 0`)) break;
   }
+  // The Previous arrow renders after the scroll settles; give slow connections time
+  for (let i = 0; i < 15 && !(await evaluate(`Boolean(document.querySelector('#handlooms button[aria-label^="Previous"]'))`)); i++) await sleep(200);
   const rowState = await evaluate(`(() => { const u = document.querySelector("#handlooms ul.snap-x"); return Math.round(u.scrollLeft) + ":" + Boolean(document.querySelector('#handlooms button[aria-label^="Previous"]')) + ":" + u.children.length + ":" + u.clientWidth + "/" + u.scrollWidth + ":" + innerWidth + ":" + location.pathname; })()`);
   check("Next arrow moves the handloom row and a Previous arrow appears", hadNext && Number(rowState.split(":")[0]) > 0 && rowState.split(":")[1] === "true", "next button " + hadNext + " | " + rowState);
   await send("Emulation.setEmulatedMedia", { features: [] });
