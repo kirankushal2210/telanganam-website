@@ -36,6 +36,7 @@ export function CartDrawer() {
     items,
     totalCount,
     subtotal,
+    hasExcludedLines,
     hasUnpricedItems,
     isDrawerOpen,
     closeDrawer,
@@ -375,6 +376,9 @@ export function CartDrawer() {
                       : "Confirm on WhatsApp"}
                   </span>
                 </div>
+                {hasExcludedLines ? (
+                  <p className="text-xs font-medium text-[var(--accent-text)]">Sold-out or no-longer-sold items, and any amount above what is in stock, are not in this total.</p>
+                ) : null}
 
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
                   Delivery for your PIN code is added at checkout. There is no online

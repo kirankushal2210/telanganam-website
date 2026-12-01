@@ -13,6 +13,8 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
+const STAFF_KEY = "test-staff-key-0123456789";
+const LOCAL_RUN = !process.env.BASE;
 
 const CANDIDATES = [
   process.env.BROWSER,
@@ -57,6 +59,8 @@ if (!BASE) {
   // Run Next directly with Node so the server stops cleanly afterwards
   server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(SITE_PORT)], {
     stdio: "ignore",
+    // Reviews kept in the test server's memory, with a test staff key
+    env: { ...process.env, REVIEWS_STORE: "memory", REVIEWS_ALLOW_MEMORY: "1", REVIEWS_ADMIN_KEY: STAFF_KEY },
   });
   for (let i = 0; i < 60; i++) {
     try { if ((await fetch(BASE)).ok) break; } catch {}
@@ -91,8 +95,21 @@ function send(method, params = {}) {
     pending.set(msgId, { resolve: (v) => { clearTimeout(timer); resolve(v); }, reject });
   });
 }
+let stalls = 0;
 async function evaluate(expression) {
-  const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  let r;
+  try {
+    r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  } catch (e) {
+    // A busy computer can stall the page once; reload and try again. A real
+    // freeze (an endless loop) stalls again and still fails the run.
+    if (!String(e.message).includes("did not answer") || stalls >= 3) throw e;
+    stalls++;
+    console.log(`(page stalled, reloading and retrying: ${stalls})`);
+    await send("Page.reload", {}).catch(() => {});
+    await sleep(4000);
+    r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
+  }
   if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
   return r.result.value;
 }
@@ -132,7 +149,8 @@ try {
     const msg = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id).resolve(msg.result ?? msg); pending.delete(msg.id); }
     if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description?.split("\n")[0]);
-    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text)) errors.push(msg.params.entry.text);
+    // The server turning away a changed tracking link (tested on purpose) is expected
+    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open")) errors.push(msg.params.entry.text);
     // Faked server answers (see fake() above), e.g. an India Post outage
     if (msg.method === "Fetch.requestPaused") {
       const hit = fakes.find((f) => msg.params.request.url.includes(f.match));
@@ -214,6 +232,8 @@ try {
   check("Order records GST as CGST + SGST for Telangana", t && t.kind === "intra" && t.igst === 0 && Math.abs(t.taxable + t.cgst + t.sgst - order.total) < 0.011, t ? `taxable ${t.taxable}, CGST ${t.cgst}, SGST ${t.sgst}` : "none");
   check("Bag cleared after ordering", (await evaluate(`localStorage.getItem("telanganam_cart_v1")`)) === "[]");
   check("Confirmation page shows the thank-you message", (await bodyText()).includes("your order is placed"));
+  const receipt = (await store()).orders.find((o) => o.number === orderNo)?.receipt ?? "";
+  check("Server sealed the order into a tracking link", /^[A-Za-z0-9_-]{60,}$/.test(receipt) && (await bodyText()).includes("Copy tracking link"), receipt ? receipt.length + " characters" : "no link");
 
   // 4. Tracking
   await go(`/track?no=${orderNo}`);
@@ -550,6 +570,90 @@ try {
   check("A changed server price blocks the order and says so", (await store()).orders.length === ordersBefore && blockedText.includes("Prices have changed"), blockedText.match(/Prices have changed[^.]*\./)?.[0] ?? "no message");
   await fake([]);
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
+
+  // 9i. Tracking link on another device, a changed link, staff adding the
+  // order from the link; bag total and wishlist count with stale data
+  const savedStore = await evaluate(`localStorage.getItem("telanganam_store_v1")`);
+  // "Another device": the same browser with no orders saved
+  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.orders = []; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); })()`);
+  await go(`/track?r=${receipt}`);
+  let linkText = "";
+  for (let i = 0; i < 30 && !linkText.includes("opened from your tracking link"); i++) { await sleep(250); linkText = await bodyText(); }
+  check("Tracking link opens the order on a device that never saw it", linkText.includes("opened from your tracking link") && linkText.includes(orderNo) && linkText.includes("Mutton Masala"), linkText.includes(orderNo) ? "found" : linkText.slice(0, 120));
+  const changedLink = receipt.slice(0, 30) + (receipt[30] === "A" ? "B" : "A") + receipt.slice(31);
+  await go(`/track?r=${changedLink}`);
+  let badText = "";
+  for (let i = 0; i < 30 && !badText.includes("not valid"); i++) { await sleep(250); badText = await bodyText(); }
+  check("A changed tracking link does not open", badText.includes("not valid") && !badText.includes(orderNo));
+  await go("/admin/orders");
+  await fill('input[placeholder^="https"]', BASE + "/track?r=" + receipt);
+  await clickText("Add order");
+  let imported;
+  for (let i = 0; i < 30 && !imported; i++) { await sleep(250); imported = (await store()).orders.find((o) => o.number === orderNo); }
+  check("Staff add a customer's order from the tracking link", Boolean(imported) && imported.history.some((h) => h.text.includes("tracking link")) && imported.priceCheck?.status === "verified", imported ? imported.priceCheck?.status : "not added");
+  // Reviews: written from the order's tracking link, approved by staff.
+  // Only on the local test server, so the live site gets no test reviews.
+  if (LOCAL_RUN) {
+    const post = (body) => fetch(BASE + "/api/reviews", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    await go(`/review?r=${receipt}&p=mutton-masala`);
+    let form = "";
+    for (let i = 0; i < 30 && !form.includes("Your review of"); i++) { await sleep(250); form = await bodyText(); }
+    check("Review page opens from the order's tracking link", form.includes("Your review of") && form.includes("Verified buyer"));
+    await clickText("Send review"); await sleep(300);
+    check("An empty review is stopped with notes", (await bodyText()).includes("Choose a star rating"));
+    await evaluate(`(() => { document.querySelector('input[name="rating"][value="5"]').click(); document.querySelector('input[name="aspect-taste"][value="5"]').click(); document.querySelectorAll('input[name="recommend"]')[0].click(); })()`);
+    await fill('input[name="title"]', "Tastes like home");
+    await fill('textarea[name="body"]', "Roasted and ground well. My mutton curry tasted like my mother's.");
+    await sleep(200);
+    await clickText("Send review");
+    let sent = "";
+    for (let i = 0; i < 30 && !sent.includes("Thank you for reviewing"); i++) { await sleep(250); sent = await bodyText(); }
+    check("Verified buyer's review is sent for approval", sent.includes("once our team has checked it"));
+    const again = await post({ token: receipt, productId: "mutton-masala", rating: 5, title: "Again", body: "Second review of the same thing from the same order.", recommend: true, name: "Asha" });
+    check("One review per product per order", again.status === 409, "status " + again.status);
+    const notBought = await post({ token: receipt, productId: "ikat-dupatta", rating: 5, title: "Lovely", body: "Never bought this but writing anyway to test it.", recommend: true, name: "Asha" });
+    const noLink = await post({ productId: "mutton-masala", rating: 5, title: "Fake", body: "A review without any order behind it at all.", recommend: true, name: "Fake" });
+    check("Reviews without a purchase are refused", notBought.status === 403 && noLink.status === 403, notBought.status + " / " + noLink.status);
+    const before = await (await fetch(BASE + "/api/reviews?product=mutton-masala")).json();
+    check("A review is not shown before staff approve it", before.ok && before.reviews.length === 0, before.reviews?.length + " shown");
+    const noKey = await fetch(BASE + "/api/reviews/admin");
+    check("Approving reviews needs the staff key", noKey.status === 401, "status " + noKey.status);
+    await go("/admin/reviews");
+    await fill('input[type="password"]', STAFF_KEY);
+    await clickText("Open reviews");
+    let adminText = "";
+    for (let i = 0; i < 30 && !adminText.includes("Tastes like home"); i++) { await sleep(250); adminText = await bodyText(); }
+    await fill("main textarea", "Thank you! Try it in our bagara annam too.");
+    await clickText("Approve and publish");
+    let after = { reviews: [] };
+    for (let i = 0; i < 30 && after.reviews.length === 0; i++) { await sleep(250); after = await (await fetch(BASE + "/api/reviews?product=mutton-masala")).json(); }
+    check("Staff approve it with a reply and it is published", after.reviews.length === 1 && after.reviews[0].reply?.text.startsWith("Thank you") && !JSON.stringify(after).includes(orderNo), JSON.stringify(after.reviews[0] ?? {}).slice(0, 100));
+    await go("/shop/mutton-masala");
+    let pdpReviews = "";
+    for (let i = 0; i < 30 && !pdpReviews.includes("Tastes like home"); i++) { await sleep(250); pdpReviews = await bodyText(); }
+    check("Product page shows the review summary and the review", pdpReviews.includes("5.0") && pdpReviews.includes("1 verified review") && pdpReviews.includes("Verified buyer") && pdpReviews.includes("Reply from Telanganam"));
+  }
+  await evaluate(`localStorage.setItem("telanganam_store_v1", ${JSON.stringify(savedStore)})`);
+  // Bag with a withdrawn item, a repeated line and broken entries
+  // A saree with stock set here, so earlier steps can't have sold it out
+  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.stock["ikat-silk-saree-std"] = 20; s.hiddenProducts = s.hiddenProducts.filter((p) => p !== "ikat-silk-saree"); localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); })()`);
+  const saree = (await store()).priceOverrides?.["ikat-silk-saree-std"] ?? 12500;
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([
+    { productId: "ikat-silk-saree", slug: "ikat-silk-saree", name: "Pochampally Ikat Silk Saree", te: "", image: "/images/ikat-silk-saree.jpg", variantId: "ikat-silk-saree-std", variantLabel: "6.2 m", unitLabel: "saree", price: 12500, qty: 2 },
+    { productId: "old", slug: "old", name: "Old Item", te: "", image: "/images/ikat-silk-saree.jpg", variantId: "old-item-1kg", variantLabel: "1 kg", unitLabel: "pack", price: 999, qty: 1 },
+    { variantId: "ikat-silk-saree-std", qty: 1, price: 12500 },
+    { variantId: "", qty: 5 }, null, "junk", { variantId: "x", qty: -2 }
+  ]))`);
+  await go("/cart");
+  const bagText = await bodyText();
+  const shown = Number((bagText.match(/Subtotal\s*₹([\d,]+)/) || [])[1]?.replace(/,/g, "") ?? NaN);
+  check("Bag total leaves out a withdrawn item and says so", shown === saree * 3 && bagText.includes("No longer available") && bagText.includes("are not in this total"), "subtotal " + shown + ", expected " + saree * 3);
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
+  await evaluate(`localStorage.setItem("telanganam_wishlist_v1", JSON.stringify(["no-such-product", "ikat-silk-saree"]))`);
+  await go("/");
+  const heart = await evaluate(`document.querySelector('header a[aria-label^="Wishlist"]')?.getAttribute("aria-label")`);
+  check("Wishlist count leaves out products no longer sold", heart === "Wishlist, 1 item", heart);
+  await evaluate(`localStorage.setItem("telanganam_wishlist_v1", "[]")`);
 
   // 9h. Shop policy pages and their footer links
   for (const [path, title] of [["/terms", "Terms and conditions"], ["/shipping-policy", "Shipping and delivery"], ["/refund-policy", "Refunds and cancellations"], ["/contact", "Contact us"]]) {

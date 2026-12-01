@@ -11,6 +11,7 @@ import {
   cancelOrder,
   decideReturn,
   findOrder,
+  importOrder,
   paymentDeadline,
   receiveReturn,
   returnStatus,
@@ -21,6 +22,7 @@ import {
   markShipped,
 } from "@/lib/store/orders";
 import type { Order, OrderStatus } from "@/lib/store/types";
+import { openReceipt, orderFromReceipt, tokenFromLink } from "@/lib/receipt";
 import { formatDateTime, formatDay } from "@/lib/store/dates";
 import { formatInr, formatInrPaise } from "@/lib/format";
 import {
@@ -255,6 +257,65 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
   );
 }
 
+/* A customer's order placed on their own phone reaches staff as a tracking
+   link (in the WhatsApp message). Pasting it here opens it on the server
+   and adds it to this device's orders. */
+function ImportFromLink({ onAdded }: { onAdded: (number: string) => void }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const token = tokenFromLink(text);
+    if (!token) {
+      setMessage("Paste the whole tracking link from the customer's message.");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    const res = await openReceipt(token);
+    setBusy(false);
+    if (!res.ok) {
+      setMessage(res.error);
+      return;
+    }
+    const order = orderFromReceipt(res.receipt, token);
+    const { added } = importOrder(order);
+    setText("");
+    setMessage(
+      added
+        ? `Added order ${order.number}. Stock counts were not changed: adjust them in Stock if needed.`
+        : `Order ${order.number} is already in the list.`,
+    );
+    onAdded(order.number);
+  };
+
+  return (
+    <form onSubmit={add} className="rounded-xl surface-card p-4 grid gap-2 sm:grid-cols-[1fr_auto] sm:items-end">
+      <label className="grid gap-1.5 text-sm font-medium text-[var(--text-primary)]">
+        Add an order from a customer&apos;s tracking link
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="https://…/track?r=…"
+          className="h-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-sm font-normal focus:outline-none focus:border-[var(--accent)]"
+        />
+      </label>
+      <button
+        type="submit"
+        disabled={busy}
+        className="control-transition h-10 rounded-lg bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-60"
+      >
+        {busy ? "Opening…" : "Add order"}
+      </button>
+      {message ? (
+        <p role="status" className="sm:col-span-2 text-sm text-[var(--text-secondary)]">{message}</p>
+      ) : null}
+    </form>
+  );
+}
+
 export function AdminOrders() {
   const state = useStore();
   const router = useRouter();
@@ -286,6 +347,8 @@ export function AdminOrders() {
   return (
     <div className="space-y-5">
       <PageTitle title="Orders" sub="Newest first. Open an order to pack, ship or cancel it." />
+
+      <ImportFromLink onAdded={(number) => setParam("no", number)} />
 
       {open ? (
         <OrderDetail key={open.number} order={open} onClose={() => setParam("no", null)} />

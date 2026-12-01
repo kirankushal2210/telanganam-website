@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store/store";
@@ -9,6 +9,7 @@ import { useCart } from "@/context/CartContext";
 import { formatInr } from "@/lib/format";
 import { OrderView } from "@/components/order/OrderView";
 import { MessageIcon } from "@/components/brand/Icons";
+import { trackingLink } from "@/lib/receipt";
 
 export function OrderConfirmedClient() {
   const params = useSearchParams();
@@ -17,6 +18,7 @@ export function OrderConfirmedClient() {
   const state = useStore();
   const { dispatchWhatsApp } = useCart();
   const order = state.ready ? findOrder(state, number) : undefined;
+  const [copied, setCopied] = useState("");
 
   if (!state.ready) {
     return (
@@ -48,9 +50,21 @@ export function OrderConfirmedClient() {
         `Namaste Telanganam. I placed order ${order.number} (${formatInr(order.total)}).`,
         ...order.items.map((i) => `• ${i.name} (${i.variantLabel}) × ${i.qty}`),
         `Name: ${order.customer.name}, ${order.customer.phone}`,
+        ...(order.receipt ? [`Track: ${trackingLink(order.receipt)}`] : []),
         "Please send the UPI payment link.",
       ].join("\n"),
     );
+
+  // A link that opens this order on any phone or computer
+  const link = order.receipt ? trackingLink(order.receipt) : "";
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied("Tracking link copied.");
+    } catch {
+      setCopied("Open Track this order and copy the link from the address bar.");
+    }
+  };
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-12 sm:py-16 space-y-8">
@@ -68,9 +82,14 @@ export function OrderConfirmedClient() {
           <button type="button" onClick={sendOnWhatsApp} className="control-transition inline-flex items-center gap-2 rounded-lg bg-[var(--semantic-positive)] px-5 py-3 text-sm font-medium text-white hover:bg-[var(--semantic-positive-hover)] cursor-pointer">
             <MessageIcon className="w-4 h-4" /> Send order on WhatsApp
           </button>
-          <Link href={`/track?no=${encodeURIComponent(order.number)}`} className="control-transition inline-flex rounded-lg border border-[var(--border-strong)] px-5 py-3 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]">
+          <Link href={order.receipt ? `/track?r=${order.receipt}` : `/track?no=${encodeURIComponent(order.number)}`} className="control-transition inline-flex rounded-lg border border-[var(--border-strong)] px-5 py-3 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]">
             Track this order
           </Link>
+          {link ? (
+            <button type="button" onClick={copyLink} className="control-transition inline-flex rounded-lg border border-[var(--border-strong)] px-5 py-3 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer">
+              Copy tracking link
+            </button>
+          ) : null}
           <button type="button" onClick={() => window.print()} className="control-transition inline-flex rounded-lg border border-[var(--border-strong)] px-5 py-3 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer">
             Print summary
           </button>
@@ -78,6 +97,16 @@ export function OrderConfirmedClient() {
             Continue shopping
           </Link>
         </div>
+        {copied ? (
+          <p role="status" className="mt-3 text-sm text-[var(--text-secondary)]">{copied}</p>
+        ) : null}
+        {isNew ? (
+          <p className="mt-3 max-w-[60ch] text-sm text-[var(--text-muted)]">
+            {link
+              ? "Your tracking link opens this order on any phone or computer. It is also in the WhatsApp message."
+              : "Track this order from this device with your order number and mobile number."}
+          </p>
+        ) : null}
       </header>
       <OrderView order={order} />
     </div>

@@ -1,6 +1,10 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { PRODUCTS } from "@/data/catalog";
+import { useHiddenProducts } from "@/lib/store/hooks";
+
+const KNOWN = new Set(PRODUCTS.map((p) => p.id));
 
 /* Wishlist: product ids saved in this browser (like the bag), so it needs
    no account. Every open tab and every heart button stays in step. */
@@ -54,5 +58,9 @@ export function toggleWishlist(productId: string) {
 
 export function useWishlist() {
   const ids = useSyncExternalStore(subscribe, read, () => EMPTY);
-  return { ids, count: ids.length, has: (productId: string) => ids.includes(productId), toggle: toggleWishlist };
+  const hidden = useHiddenProducts();
+  // The count matches the wishlist page: products no longer sold, or hidden
+  // by staff, stay saved but are not counted or shown
+  const count = ids.filter((id) => KNOWN.has(id) && !hidden(id)).length;
+  return { ids, count, has: (productId: string) => ids.includes(productId), toggle: toggleWishlist };
 }

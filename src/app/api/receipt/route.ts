@@ -1,0 +1,41 @@
+import type { NextRequest } from "next/server";
+import { checkReceiptRequest, receiptSecret, seal } from "@/lib/receipt-server";
+import { clientKey, rateLimiter } from "@/lib/rate-limit";
+
+/* Seals a just-placed order into a tracking link (see lib/receipt.ts). The
+   server checks the order, prices it again from the catalogue, records the
+   order in the server log, and returns the sealed token. */
+
+const MAX_BODY = 32_000;
+const tooMany = rateLimiter(20, 10 * 60 * 1000);
+const NO_STORE = { "Cache-Control": "no-store" };
+
+export async function POST(request: NextRequest) {
+  const secret = receiptSecret();
+  if (!secret) {
+    return Response.json({ ok: false, error: "Tracking links are not set up on the server yet." }, { status: 503, headers: NO_STORE });
+  }
+  const raw = await request.text();
+  if (raw.length > MAX_BODY) {
+    return Response.json({ ok: false, error: "The order is too large." }, { status: 413, headers: NO_STORE });
+  }
+  if (tooMany(clientKey(request))) {
+    return Response.json({ ok: false, error: "Too many orders from this connection. Please wait a few minutes." }, { status: 429, headers: { ...NO_STORE, "Retry-After": "600" } });
+  }
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return Response.json({ ok: false, error: "Not valid JSON." }, { status: 400, headers: NO_STORE });
+  }
+  const checked = checkReceiptRequest(body);
+  if (!checked.ok) {
+    return Response.json({ ok: false, error: checked.error }, { status: 422, headers: NO_STORE });
+  }
+  const p = checked.payload;
+  console.info(
+    "[order]",
+    JSON.stringify({ number: p.number, createdAt: p.createdAt, total: p.total, check: p.check, serverTotal: p.serverTotal, customer: p.customer, items: p.items, couponCode: p.couponCode }),
+  );
+  return Response.json({ ok: true, token: seal(p, secret), check: p.check }, { headers: NO_STORE });
+}

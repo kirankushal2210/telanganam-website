@@ -102,6 +102,8 @@ export interface Order {
   // order (double tap, refresh, back button)
   checkoutKey?: string;
   priceCheck?: PriceCheck;
+  // Sealed tracking link from the server (lib/receipt.ts), when it answered
+  receipt?: string;
   returnRequest: ReturnRequest | null;
   staffNotes: { at: string; text: string }[];
   history: OrderEvent[];

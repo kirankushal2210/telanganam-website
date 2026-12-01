@@ -16,7 +16,7 @@ import { BagIcon, MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Ic
 const noop = () => () => {};
 
 export default function CartPage() {
-  const { items, totalCount, subtotal, hasUnpricedItems, setQty, removeItem, clearCart, dispatchWhatsApp } =
+  const { items, totalCount, subtotal, hasUnpricedItems, hasExcludedLines, setQty, removeItem, clearCart, dispatchWhatsApp } =
     useCart();
   const hidden = useHiddenProducts();
   // The bag lives in this browser, so the server can't render it: show a
@@ -194,6 +194,9 @@ export default function CartPage() {
               </span>
             </div>
 
+            {hasExcludedLines ? (
+              <p className="text-xs font-medium text-[var(--accent-text)]">Sold-out or no-longer-sold items, and any amount above what is in stock, are not in this total.</p>
+            ) : null}
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
               Prices include GST. There is no online payment yet: after you place the order, our team
               confirms it and sends a UPI payment link.

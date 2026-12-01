@@ -20,6 +20,7 @@ import {
   useStore,
 } from "@/lib/store/store";
 import { expireUnpaidOrders } from "@/lib/store/orders";
+import { cleanBag, orderableQty } from "@/lib/cart-clean";
 
 export interface CartItem {
   productId: string;
@@ -48,6 +49,8 @@ interface CartContextValue {
   items: BagLine[];
   totalCount: number;
   subtotal: number;
+  // Some lines are sold out or no longer sold, so they are left out of the total
+  hasExcludedLines: boolean;
   hasUnpricedItems: boolean;
   isDrawerOpen: boolean;
   openDrawer: () => void;
@@ -81,7 +84,7 @@ function readCartSnapshot(): CartItem[] {
       return cachedParsed;
     }
     const parsed = JSON.parse(raw);
-    cachedParsed = Array.isArray(parsed) ? (parsed as CartItem[]) : EMPTY_CART;
+    cachedParsed = cleanBag(parsed, SITE_CONFIG.maxQtyPerLine);
     return cachedParsed;
   } catch {
     return EMPTY_CART;
@@ -154,6 +157,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
                   : null;
         return {
           ...item,
+          // Name, photo and size label from today's catalogue, so a renamed
+          // photo never shows broken in the bag
+          ...(ref
+            ? {
+                name: ref.product.name,
+                te: ref.product.te,
+                image: ref.product.image,
+                slug: ref.product.slug,
+                variantLabel: ref.variant.label,
+              }
+            : {}),
           price,
           addedPrice:
             typeof item.price === "number" && typeof price === "number" && item.price !== price
@@ -245,19 +259,24 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setWhatsappPreviewMessage(null);
   }, []);
 
-  const { totalCount, subtotal, hasUnpricedItems } = useMemo(() => {
+  // The total counts only what can be ordered now: sold-out and withdrawn
+  // lines stay in the bag (with a note) but not in the total
+  const { totalCount, subtotal, hasUnpricedItems, hasExcludedLines } = useMemo(() => {
     let count = 0;
     let sum = 0;
+    let excluded = false;
     let unpriced = !SITE_CONFIG.showStarterPrices;
     for (const item of items) {
       count += item.qty;
+      const qty = orderableQty(item);
+      if (qty < item.qty) excluded = true;
       if (typeof item.price === "number" && SITE_CONFIG.showStarterPrices) {
-        sum += item.price * item.qty;
+        sum += item.price * qty;
       } else {
         unpriced = true;
       }
     }
-    return { totalCount: count, subtotal: sum, hasUnpricedItems: unpriced };
+    return { totalCount: count, subtotal: sum, hasUnpricedItems: unpriced, hasExcludedLines: excluded };
   }, [items]);
 
   const value = useMemo<CartContextValue>(
@@ -265,6 +284,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       items,
       totalCount,
       subtotal,
+      hasExcludedLines,
       hasUnpricedItems,
       isDrawerOpen,
       openDrawer,
@@ -283,6 +303,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       items,
       totalCount,
       subtotal,
+      hasExcludedLines,
       hasUnpricedItems,
       isDrawerOpen,
       openDrawer,

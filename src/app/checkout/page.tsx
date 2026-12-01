@@ -13,7 +13,9 @@ import {
   deliveryFee,
   placeOrder,
   priceBag,
+  setOrderReceipt,
 } from "@/lib/store/orders";
+import { requestReceipt } from "@/lib/receipt";
 import type { DeliveryZone } from "@/lib/store/types";
 import { findVariant } from "@/data/skus";
 
@@ -235,6 +237,12 @@ export default function CheckoutPage() {
       submitting.current = false;
       setSubmitError(result.error);
       return;
+    }
+    // The server seals the order into a tracking link that opens on any
+    // device; the order is placed either way
+    if (!result.order.receipt) {
+      const token = await requestReceipt(result.order);
+      if (token) setOrderReceipt(result.order.number, token);
     }
     try {
       window.sessionStorage.removeItem(CHECKOUT_KEY);

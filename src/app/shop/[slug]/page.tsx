@@ -12,6 +12,7 @@ import {
 import { SITE_CONFIG } from "@/data/config";
 import { sectionForCategory } from "@/data/sections";
 import { absoluteUrl, jsonLd } from "@/lib/site";
+import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductGrid } from "@/components/shop/ProductRail";
 import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
 
@@ -267,6 +268,8 @@ export default async function ProductDetailPage({
           </section>
         </div>
       </div>
+
+      <ProductReviews productId={product.id} productName={product.name} category={product.category} />
 
       {related.length > 0 ? (
         <section aria-labelledby="related-heading" className="mt-16 lg:mt-[72px]">

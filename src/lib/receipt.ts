@@ -1,0 +1,171 @@
+import { findVariant } from "@/data/skus";
+import { SITE_URL } from "@/lib/site";
+import { computeTax } from "@/lib/store/tax";
+import type { DeliveryZone, Order, OrderItem } from "@/lib/store/types";
+
+/* Order tracking links. When an order is placed, the server seals a copy of
+   it (POST /api/receipt): the copy is encrypted with a key only the server
+   holds, so the link can't be read or changed by anyone else. Opening the
+   link (POST /api/receipt/open) shows the order on any phone or computer,
+   and lets staff add a customer's order to Admin > Orders. It is the order
+   as placed: later status changes need the shared database. */
+
+export interface ReceiptPayload {
+  v: 1;
+  number: string;
+  createdAt: string;
+  issuedAt: string;
+  customer: {
+    name: string;
+    phone: string;
+    email: string;
+    address: string;
+    city: string;
+    state: string;
+    pincode: string;
+    zone: DeliveryZone;
+  };
+  giftNote: string;
+  items: { variantId: string; qty: number; unitPrice: number }[];
+  couponCode: string | null;
+  discount: number;
+  shipping: number;
+  total: number;
+  // verified: the server re-priced it from the catalogue and it matched;
+  // not-checked: staff prices or an Admin-made coupon, which the server
+  // can't see until the database is connected
+  check: "verified" | "not-checked";
+  serverTotal: number | null;
+}
+
+// What the browser sends to have an order sealed
+export type ReceiptRequest = Omit<ReceiptPayload, "v" | "issuedAt" | "check" | "serverTotal">;
+
+export function receiptRequestFor(order: Order): ReceiptRequest {
+  return {
+    number: order.number,
+    createdAt: order.createdAt,
+    customer: {
+      name: order.customer.name,
+      phone: order.customer.phone,
+      email: order.customer.email,
+      address: order.customer.address,
+      city: order.customer.city,
+      state: order.customer.state ?? "",
+      pincode: order.customer.pincode,
+      zone: order.customer.zone,
+    },
+    giftNote: order.giftNote,
+    items: order.items.map((i) => ({ variantId: i.variantId, qty: i.qty, unitPrice: i.unitPrice })),
+    couponCode: order.couponCode,
+    discount: order.discount,
+    shipping: order.shipping,
+    total: order.total,
+  };
+}
+
+// The order as the tracking page and Admin > Orders show it
+export function orderFromReceipt(r: ReceiptPayload, token: string): Order {
+  const items: OrderItem[] = r.items.map((line) => {
+    const ref = findVariant(line.variantId);
+    return {
+      productId: ref?.product.id ?? line.variantId,
+      slug: ref?.product.slug ?? "",
+      variantId: line.variantId,
+      name: ref?.product.name ?? line.variantId,
+      te: ref?.product.te ?? "",
+      image: ref?.product.image ?? "",
+      variantLabel: ref?.variant.label ?? "",
+      sku: ref?.meta.sku ?? "",
+      hsn: ref?.meta.hsn ?? "",
+      gstRate: ref?.meta.gstRate ?? 0,
+      qty: line.qty,
+      unitPrice: line.unitPrice,
+      batches: [],
+    };
+  });
+  const tax = computeTax(
+    items.map((i) => ({ amount: i.unitPrice * i.qty, gstRate: i.gstRate })),
+    r.discount,
+    r.shipping,
+    r.customer.state || undefined,
+  );
+  items.forEach((item, i) => {
+    item.tax = tax.lines[i];
+  });
+  return {
+    number: r.number,
+    createdAt: r.createdAt,
+    customer: { ...r.customer, state: r.customer.state || undefined },
+    giftNote: r.giftNote,
+    items,
+    subtotal: items.reduce((s, i) => s + i.unitPrice * i.qty, 0),
+    couponCode: r.couponCode,
+    discount: r.discount,
+    shipping: r.shipping,
+    total: r.total,
+    status: "placed",
+    payment: "pending",
+    courier: "",
+    awb: "",
+    tax: tax.order,
+    priceCheck:
+      r.check === "verified"
+        ? { status: "verified", serverTotal: r.serverTotal ?? r.total }
+        : { status: "staff-prices", ...(r.serverTotal !== null ? { serverTotal: r.serverTotal } : {}) },
+    receipt: token,
+    returnRequest: null,
+    staffNotes: [],
+    history: [{ at: r.createdAt, text: "Order placed, awaiting payment", by: "customer" }],
+  };
+}
+
+export function trackingLink(token: string, base: string = SITE_URL): string {
+  return `${base}/track?r=${token}`;
+}
+
+// Pulls the sealed part out of a pasted tracking link (or the bare token)
+export function tokenFromLink(text: string): string {
+  const t = text.trim();
+  const m = t.match(/[?&]r=([A-Za-z0-9_-]+)/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{40,}$/.test(t) ? t : "";
+}
+
+async function postJson(url: string, body: unknown, timeoutMs: number): Promise<{ status: number; data: unknown } | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctrl.signal,
+    });
+    return { status: res.status, data: await res.json().catch(() => null) };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// Asks the server to seal an order; null if the server can't be reached
+// or tracking links are not set up there
+export async function requestReceipt(order: Order): Promise<string | null> {
+  const res = await postJson("/api/receipt", receiptRequestFor(order), 6000);
+  const data = res?.data as { ok?: boolean; token?: string } | null;
+  return data?.ok && typeof data.token === "string" ? data.token : null;
+}
+
+export type OpenedReceipt =
+  | { ok: true; receipt: ReceiptPayload }
+  | { ok: false; error: string };
+
+export async function openReceipt(token: string): Promise<OpenedReceipt> {
+  const res = await postJson("/api/receipt/open", { token }, 8000);
+  if (!res) return { ok: false, error: "Our server could not be reached. Please try again in a moment." };
+  const data = res.data as { ok?: boolean; receipt?: ReceiptPayload; error?: string } | null;
+  if (data?.ok && data.receipt) return { ok: true, receipt: data.receipt };
+  return { ok: false, error: data?.error ?? "This tracking link could not be opened." };
+}

@@ -250,6 +250,34 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
   return { ok: true, order };
 }
 
+// Keeps the server's sealed tracking link with the order
+export function setOrderReceipt(number: string, token: string) {
+  updateStore((s) => ({
+    ...s,
+    orders: s.orders.map((o) => (o.number === number ? { ...o, receipt: token } : o)),
+  }));
+}
+
+// Adds a customer's order from their tracking link to this device (staff).
+// Stock is not changed here: the items left the customer's own browser's
+// stock count, which staff don't share until the database is connected.
+export function importOrder(order: Order): { ok: true; added: boolean } {
+  const state = readStore();
+  if (state.orders.some((o) => o.number === order.number)) return { ok: true, added: false };
+  const now = new Date().toISOString();
+  updateStore((s) => ({
+    ...s,
+    orders: [
+      {
+        ...order,
+        history: [...order.history, { at: now, text: "Added to Admin from the customer's tracking link", by: "staff" }],
+      },
+      ...s.orders,
+    ],
+  }));
+  return { ok: true, added: true };
+}
+
 /* ---------- Finding and changing orders ---------- */
 
 export function findOrder(state: StoreState, number: string): Order | undefined {

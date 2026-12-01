@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { checkEnquiry, enquiryRef } from "@/lib/enquiry-rules";
+import { clientKey, rateLimiter } from "@/lib/rate-limit";
 
 /* Booking enquiries (POST /api/enquiry). The server checks every field with
    the same rules as the form, gives the enquiry its reference number and
@@ -10,26 +11,8 @@ import { checkEnquiry, enquiryRef } from "@/lib/enquiry-rules";
    device the form was sent from, and in the server log. */
 
 const MAX_BODY = 8_000;
-// At most this many enquiries per connection in the window below
-const LIMIT = 8;
-const WINDOW_MS = 10 * 60 * 1000;
-const recent = new Map<string, number[]>();
-
-function tooMany(key: string, now: number): boolean {
-  const hits = (recent.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (hits.length >= LIMIT) {
-    recent.set(key, hits);
-    return true;
-  }
-  hits.push(now);
-  recent.set(key, hits);
-  // Keep the map small on a long-running server
-  if (recent.size > 5000) {
-    for (const [k, v] of recent) if (v.every((t) => now - t >= WINDOW_MS)) recent.delete(k);
-  }
-  return false;
-}
-
+// At most 8 enquiries per connection in 10 minutes
+const tooMany = rateLimiter(8, 10 * 60 * 1000);
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(request: NextRequest) {
@@ -50,8 +33,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: true, ref: enquiryRef() }, { headers: NO_STORE });
   }
 
-  const ip = (request.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-  if (tooMany(ip, Date.now())) {
+  if (tooMany(clientKey(request))) {
     return Response.json(
       { ok: false, errors: {}, error: "Too many enquiries from this connection. Please wait a few minutes and try again." },
       { status: 429, headers: { ...NO_STORE, "Retry-After": "600" } },

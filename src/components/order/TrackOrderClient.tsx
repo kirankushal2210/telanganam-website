@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store/store";
 import {
@@ -13,6 +13,15 @@ import {
 import { OrderView } from "@/components/order/OrderView";
 import { normalisePhone } from "@/lib/validate";
 import { SITE_CONFIG } from "@/data/config";
+import { openReceipt, orderFromReceipt } from "@/lib/receipt";
+import { formatDateTime } from "@/lib/store/dates";
+import type { Order } from "@/lib/store/types";
+
+type LinkState =
+  | { status: "none" }
+  | { status: "loading" }
+  | { status: "ok"; order: Order; issuedAt: string }
+  | { status: "error"; error: string };
 
 const INPUT =
   "h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-base text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]";
@@ -28,10 +37,34 @@ export function TrackOrderClient() {
   const [returnReason, setReturnReason] = useState("");
   const [showReturn, setShowReturn] = useState(false);
 
+  // A tracking link (?r=…) opens the order on any device: the server unseals
+  // it and the page shows the order as it was placed
+  const token = params.get("r") ?? "";
+  const [linked, setLinked] = useState<LinkState>(() => (token ? { status: "loading" } : { status: "none" }));
+  useEffect(() => {
+    if (!token) return;
+    let live = true;
+    openReceipt(token).then((res) => {
+      if (!live) return;
+      setLinked(
+        res.ok
+          ? { status: "ok", order: orderFromReceipt(res.receipt, token), issuedAt: res.receipt.issuedAt }
+          : { status: "error", error: res.error },
+      );
+    });
+    return () => {
+      live = false;
+    };
+  }, [token]);
+  // The same order on this device has the latest status, so it wins
+  const linkedLocal =
+    linked.status === "ok" ? state.orders.find((o) => o.number === linked.order.number) : undefined;
+
   // Re-read on every change so staff updates show straight away
   const order = looked
     ? findOrderForCustomer(state, looked.number, looked.phone)
-    : undefined;
+    : linkedLocal;
+  const linkedOnly = !order && linked.status === "ok" ? linked.order : undefined;
 
   const handleTrack = (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,7 +76,7 @@ export function TrackOrderClient() {
     if (!findOrderForCustomer(state, number, p)) {
       setLooked(null);
       setError(
-        "No order matches that number and mobile. Check both, or message us on WhatsApp.",
+        "No order with that number and mobile on this device. Orders open here on the phone or computer they were placed from; on any other device, open the tracking link from your confirmation page or WhatsApp message, or message us on WhatsApp.",
       );
       return;
     }
@@ -81,9 +114,28 @@ export function TrackOrderClient() {
         ) : null}
       </form>
 
+      {linked.status === "loading" && !order ? (
+        <p role="status" className="text-sm text-[var(--text-muted)]">Opening your order…</p>
+      ) : null}
+      {linked.status === "error" && !order ? (
+        <p role="alert" className="max-w-[860px] text-sm font-medium text-[var(--accent-text)]">{linked.error}</p>
+      ) : null}
+      {linkedOnly ? (
+        <div className="space-y-6">
+          <p role="status" className="max-w-[860px] rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-secondary)]">
+            This is your order as it was placed on {formatDateTime(linkedOnly.createdAt)}, opened from your tracking
+            link. For the latest status, or to cancel or change it, message us on WhatsApp with order number{" "}
+            <span className="font-mono">{linkedOnly.number}</span>.
+          </p>
+          <OrderView order={linkedOnly} />
+          <ReviewLinks order={linkedOnly} token={token} />
+        </div>
+      ) : null}
+
       {order ? (
         <div className="space-y-6">
           <OrderView order={order} />
+          {order.receipt ? <ReviewLinks order={order} token={order.receipt} /> : null}
 
           {canCancel(order) ? (
             <div className="rounded-xl surface-card p-6 max-w-[860px]">
@@ -130,6 +182,35 @@ export function TrackOrderClient() {
           ) : null}
         </div>
       ) : null}
+    </div>
+  );
+}
+
+// One "Write a review" button per product in the order; the order's sealed
+// link travels with it so the server knows the reviewer bought it
+function ReviewLinks({ order, token }: { order: Order; token: string }) {
+  if (order.status === "cancelled") return null;
+  const seen = new Set<string>();
+  const products = order.items.filter((i) => (seen.has(i.productId) ? false : (seen.add(i.productId), true)));
+  return (
+    <div className="rounded-xl surface-card p-6 max-w-[860px]">
+      <h2 className="font-medium text-[var(--text-primary)]">Review what you bought</h2>
+      <p className="mt-1 text-sm text-[var(--text-muted)]">
+        Your review helps other families choose. It appears on the product page, marked Verified buyer, once our team
+        has checked it.
+      </p>
+      <ul className="mt-4 flex flex-wrap gap-2">
+        {products.map((i) => (
+          <li key={i.productId}>
+            <a
+              href={`/review?r=${token}&p=${encodeURIComponent(i.productId)}`}
+              className="control-transition inline-flex min-h-11 items-center rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+            >
+              Write a review: {i.name}
+            </a>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
