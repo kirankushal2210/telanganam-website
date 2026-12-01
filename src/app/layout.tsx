@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cinzel, Cormorant_Garamond, DM_Sans, Noto_Serif_Telugu } from "next/font/google";
+import { Cinzel, Cormorant_Garamond, DM_Sans, Inter, Noto_Serif_Telugu } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -19,6 +19,15 @@ const cinzel = Cinzel({
   variable: "--font-cinzel",
   subsets: ["latin"],
   weight: ["600", "700"],
+  display: "swap",
+});
+
+// Inter: stand-in for Apple's SF Pro (not licensed for web embedding) on
+// the home hero About line. Apple devices show the real SF Pro; Android
+// and Windows show Inter, which is drawn to match it closely.
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
   display: "swap",
 });
 
@@ -82,7 +91,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cinzel.variable} ${cormorant.variable} ${dmSans.variable} ${notoSerifTelugu.variable} h-full`}
+      className={`${cinzel.variable} ${cormorant.variable} ${inter.variable} ${dmSans.variable} ${notoSerifTelugu.variable} h-full`}
       // The before-paint script sets data-site-theme, which the server
       // HTML doesn't have
       suppressHydrationWarning

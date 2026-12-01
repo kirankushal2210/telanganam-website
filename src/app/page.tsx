@@ -114,66 +114,56 @@ export default function HomePage() {
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ORGANIZATION) }} />
 
-      {/* Brand hero: the Telangana celebration photograph (Bathukamma, folk
-          drummers, masalas and snacks, handloom sarees, gift hampers) on its
-          own warm cream ground (#FDF6EC, sampled from the photo). The photo's
-          empty cream left side carries the text, so no dark overlay is needed.
-            desktop: the photo fills the right of the section behind the text
-            phones: the text sits on cream, the scene shows below it */}
-      <section
-        aria-labelledby="hero-heading"
-        className="relative isolate overflow-hidden bg-[#fdf6ec] lg:min-h-[min(82vh,760px)] lg:flex lg:items-center"
-      >
-        <div className={`${CONTAINER} w-full pt-8 sm:pt-12 lg:py-20`}>
-          <div className="max-w-[40rem] lg:max-w-[44vw] xl:max-w-[min(44vw,40rem)]">
-            <p lang="te" className="font-telugu text-base sm:text-lg font-medium text-[var(--accent-text)]">
+      {/* Brand hero: a short About line beside the Telangana celebration
+          photograph (Bathukamma, folk drummers, masalas, sarees, gift box),
+          on the photo's own cream ground (#FDF6EC). Text and photo sit side
+          by side at every size; on phones the buttons run full width below. */}
+      <section aria-labelledby="hero-heading" className="relative overflow-hidden bg-[#fdf6ec]">
+        <h1 id="hero-heading" className="sr-only">
+          The original taste, celebrations &amp; weaves of Telangana
+        </h1>
+        <div
+          className={`${CONTAINER} grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-x-3 sm:gap-x-5 lg:gap-x-8 gap-y-6 py-8 sm:py-12 lg:py-14`}
+        >
+          <div className="col-start-1 row-start-1 sm:self-end">
+            <p lang="te" className="font-telugu text-sm sm:text-lg font-medium text-[var(--accent-text)]">
               తెలంగాణ రుచులు, వేడుకలు, వన్నెలు
             </p>
-            <h1 id="hero-heading" className="sr-only">
-              The original taste, celebrations &amp; weaves of Telangana
-            </h1>
-            <p className="mt-3 sm:mt-4 font-display font-medium text-[clamp(1.85rem,1.2rem+1.9vw,2.85rem)] lg:text-[2.05rem] xl:text-[clamp(1.85rem,1.2rem+1.9vw,2.85rem)] leading-[1.18] tracking-[-0.01em] text-[var(--hero-text)]">
-              Telanganam brings together Telangana&apos;s{" "}
-              <strong className="font-bold italic text-[var(--hero-highlight)]">event experiences</strong>, authentic{" "}
-              <strong className="font-bold italic text-[var(--hero-highlight)]">regional food</strong>,{" "}
-              <strong className="font-bold italic text-[var(--hero-highlight)]">masalas</strong>,{" "}
-              <strong className="font-bold italic text-[var(--hero-highlight)]">pindi vantalu</strong>,{" "}
-              <strong className="font-bold italic text-[var(--hero-highlight)]">handloom sarees</strong>, traditional
-              textiles and <strong className="font-bold italic text-[var(--hero-highlight)]">curated gifts</strong>, making
-              the best of Telangana available for your occasions, your home and your loved ones across India.
+            <p className="mt-2 sm:mt-4 font-hero font-medium text-[1rem] min-[400px]:text-[1.1rem] sm:text-[1.4rem] lg:text-[1.85rem] xl:text-[2.15rem] leading-[1.3] tracking-[-0.022em] text-[var(--hero-text)]">
+              Telangana&apos;s <strong className="font-bold text-[var(--hero-highlight)]">events</strong>,{" "}
+              <strong className="font-bold text-[var(--hero-highlight)]">masalas</strong>,{" "}
+              <strong className="font-bold text-[var(--hero-highlight)]">pindi vantalu</strong>,{" "}
+              <strong className="font-bold text-[var(--hero-highlight)]">handloom sarees</strong> and{" "}
+              <strong className="font-bold text-[var(--hero-highlight)]">gifts</strong>, in one place, for your
+              occasions and your home across India.
             </p>
-            <div className="mt-7 flex flex-col min-[420px]:flex-row min-[420px]:flex-wrap gap-3">
-              <Link
-                href={EVENTS_SECTION.href}
-                className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] bg-[var(--accent)] px-7 text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150"
-              >
-                Plan an Event
-              </Link>
-              <Link
-                href={kitchen.href}
-                className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] border border-[var(--forest)] bg-[rgba(253,246,236,0.7)] px-7 text-base font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] transition-colors duration-150"
-              >
-                Shop {kitchen.label}
-              </Link>
-            </div>
           </div>
-        </div>
-        {/* One image: in the flow under the text on phones; behind the text,
-            filling the right side, on desktop */}
-        <div className="relative mt-6 aspect-[5/4] sm:aspect-[16/9] lg:mt-0 lg:absolute lg:inset-y-0 lg:right-0 lg:w-[50%] xl:w-[64%] lg:aspect-auto lg:-z-10">
-          <Image
-            src="/images/hero-celebration-3.webp"
-            alt=""
-            fill
-            priority
-            sizes="(max-width: 1023px) 100vw, (max-width: 1279px) 50vw, 64vw"
-            className="object-cover object-[86%_center] lg:object-[88%_center]"
-          />
-          {/* Soft cream fade where the photo meets the text */}
-          <div
-            aria-hidden="true"
-            className="absolute inset-0 bg-[linear-gradient(180deg,#fdf6ec_0%,rgba(253,246,236,0)_22%)] lg:bg-[linear-gradient(90deg,#fdf6ec_0%,rgba(253,246,236,0)_18%)]"
-          />
+
+          <div className="relative col-start-2 row-start-1 sm:row-span-2 aspect-[4/5] sm:aspect-[6/5] [mask-image:linear-gradient(180deg,transparent_0%,#000_7%)]">
+            <Image
+              src="/images/hero-celebration-crop.webp"
+              alt=""
+              fill
+              priority
+              sizes="(max-width: 1023px) 50vw, 54vw"
+              className="object-cover object-[22%_center] sm:object-left"
+            />
+          </div>
+
+          <div className="col-span-2 sm:col-span-1 sm:col-start-1 sm:row-start-2 sm:self-start flex flex-col min-[420px]:flex-row min-[420px]:flex-wrap gap-3">
+            <Link
+              href={EVENTS_SECTION.href}
+              className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] bg-[var(--accent)] px-7 text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150"
+            >
+              Plan an Event
+            </Link>
+            <Link
+              href={kitchen.href}
+              className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] border border-[var(--forest)] bg-[rgba(253,246,236,0.7)] px-7 text-base font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] transition-colors duration-150"
+            >
+              Shop {kitchen.label}
+            </Link>
+          </div>
         </div>
       </section>
 
