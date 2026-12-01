@@ -38,16 +38,17 @@ export default function BookPage() {
             <ol className="space-y-4 text-sm text-[var(--text-secondary)] border-t border-[var(--border)] pt-4 tabular-nums">
               <li>
                 <strong className="font-medium text-[var(--text-primary)] block">
-                  1. Instant WhatsApp brief
+                  1. Send your enquiry
                 </strong>
-                Your event summary opens pre-filled for our team. No advance
-                payment is needed to enquire.
+                You get a reference number straight away, and can send the
+                summary to us on WhatsApp in one tap. No advance payment is
+                needed to enquire.
               </li>
               <li>
                 <strong className="font-medium text-[var(--text-primary)] block">
                   2. Menu &amp; artist plan
                 </strong>
-                We call you the same day to confirm veg/non-veg counts,
+                We call you to confirm veg/non-veg counts,
                 istharaku or buffet service, folk artists, or live stations.
               </li>
               <li>

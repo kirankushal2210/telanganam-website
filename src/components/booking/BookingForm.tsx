@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { BOOKING_SERVICES, CATERING_DISHES } from "@/data/services";
 import { buildBookingWhatsAppMessage } from "@/lib/whatsapp";
 import { MessageIcon } from "@/components/brand/Icons";
 import { saveEnquiry } from "@/lib/store/enquiries";
+import { istDate } from "@/lib/store/dates";
+import { checkEnquiry, sendEnquiry, type EnquiryDraft, type EnquiryField } from "@/lib/enquiry-rules";
 
 interface BookingFormProps {
   defaultService?: string;
@@ -52,12 +54,15 @@ export function BookingForm({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState(defaultNotes);
-  const [touched, setTouched] = useState<{
-    service?: boolean;
-    name?: boolean;
-    phone?: boolean;
-  }>({});
+  // Field errors from the shared rules (lib/enquiry-rules), shown under each
+  // field; the server sends the same messages if it finds a problem
+  const [errors, setErrors] = useState<Partial<Record<EnquiryField, string>>>({});
+  const [formError, setFormError] = useState("");
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
   const [submittedRef, setSubmittedRef] = useState("");
+  const [savedOnDeviceOnly, setSavedOnDeviceOnly] = useState(false);
+  const [whatsAppMessage, setWhatsAppMessage] = useState("");
   // Hidden field only bots fill in; such submissions are dropped quietly
   const [website, setWebsite] = useState("");
   // Marketing is opt-in only: unticked until the visitor ticks it
@@ -83,51 +88,90 @@ export function BookingForm({
       );
     });
 
-  const serviceInvalid = Boolean(touched.service && !service.trim());
-  const nameInvalid = Boolean(touched.name && !name.trim());
-  const phoneInvalid = Boolean(
-    touched.phone && phone.replace(/\D/g, "").length < 7,
-  );
+  const serviceInvalid = Boolean(errors.service);
+  const nameInvalid = Boolean(errors.name);
+  const phoneInvalid = Boolean(errors.phone);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const draft = (): EnquiryDraft => ({
+    service,
+    date,
+    guests,
+    area,
+    servingStyle: servingStyle || "",
+    dishes: selectedDishes,
+    name,
+    phone,
+    notes,
+    marketingOptIn: offers,
+  });
+
+  // Re-check one field when the visitor leaves it
+  const recheck = (field: EnquiryField) => {
+    const r = checkEnquiry(draft());
+    setErrors((e) => ({ ...e, [field]: r.ok ? undefined : r.errors[field] }));
+  };
+  const clearError = (field: EnquiryField) =>
+    setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setTouched({ service: true, name: true, phone: true });
-    if (
-      !service.trim() ||
-      !name.trim() ||
-      phone.replace(/\D/g, "").length < 7
-    ) {
+    if (sendingRef.current) return;
+    setFormError("");
+    const local = checkEnquiry(draft());
+    if (!local.ok) {
+      setErrors(local.errors);
       return;
     }
-
-    const message = buildBookingWhatsAppMessage({
-      service,
-      date,
-      guests,
-      area,
-      servingStyle: servingStyle || undefined,
-      selectedDishes,
-      name: name.trim(),
-      phone: phone.trim(),
-      notes,
-    });
     if (website) return;
-    // Saved for the staff admin first, then sent on WhatsApp with its reference
-    const enquiry = saveEnquiry({
-      service,
-      date,
-      guests,
-      area,
-      servingStyle: servingStyle || "",
-      dishes: selectedDishes,
-      name: name.trim(),
-      phone: phone.trim(),
-      notes,
-      marketingOptIn: offers,
-    });
-    setSubmittedRef(enquiry.ref);
-    dispatchWhatsApp(`${message}
-Reference: ${enquiry.ref}`);
+    sendingRef.current = true;
+    setSending(true);
+    try {
+      // The server checks it again, gives the reference and records it
+      const res = await sendEnquiry({ ...local.value, website });
+      if (res && !res.ok) {
+        setErrors(res.errors);
+        setFormError(res.error ?? "Please check the highlighted fields.");
+        return;
+      }
+      const v = local.value;
+      // Saved for Admin > Enquiries on this device as well
+      const enquiry = saveEnquiry(
+        {
+          service: v.service,
+          date: v.date,
+          guests: v.guests,
+          area: v.area,
+          servingStyle: v.servingStyle,
+          dishes: v.dishes,
+          name: v.name,
+          phone: v.phone,
+          notes: v.notes,
+          marketingOptIn: v.marketingOptIn,
+          recordedOnServer: Boolean(res),
+        },
+        res?.ok ? res.ref : undefined,
+      );
+      setErrors({});
+      setSavedOnDeviceOnly(!res);
+      setSubmittedRef(enquiry.ref);
+      setWhatsAppMessage(
+        `${buildBookingWhatsAppMessage({
+          service: v.service,
+          date: v.date,
+          guests: v.guests,
+          area: v.area,
+          servingStyle: v.servingStyle || undefined,
+          selectedDishes: v.dishes,
+          name: v.name,
+          phone: v.phone,
+          notes: v.notes,
+        })}
+Reference: ${enquiry.ref}`,
+      );
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
   };
 
   return (
@@ -143,9 +187,8 @@ Reference: ${enquiry.ref}`);
           value={service}
           onChange={(e) => {
             setService(e.target.value);
-            setTouched((t) => ({ ...t, service: true }));
+            clearError("service");
           }}
-          onBlur={() => setTouched((t) => ({ ...t, service: true }))}
           aria-invalid={serviceInvalid}
           className={`h-11 rounded-lg border bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] ${
             serviceInvalid
@@ -162,7 +205,7 @@ Reference: ${enquiry.ref}`);
         </select>
         {serviceInvalid ? (
           <span className="text-xs font-medium text-[var(--accent-text)]">
-            Please select a service.
+            {errors.service}
           </span>
         ) : null}
       </label>
@@ -174,9 +217,22 @@ Reference: ${enquiry.ref}`);
             type="date"
             name="date"
             value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className="h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+            // Earliest date is today, set when the field is opened (not while
+            // the page is built, which has no "today")
+            onFocus={(e) => {
+              e.currentTarget.min = istDate();
+            }}
+            onChange={(e) => {
+              setDate(e.target.value);
+              clearError("date");
+            }}
+            onBlur={() => recheck("date")}
+            aria-invalid={Boolean(errors.date)}
+            className={`h-11 rounded-lg border ${errors.date ? "border-[var(--accent)]" : "border-[var(--border-strong)]"} bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]`}
           />
+          {errors.date ? (
+            <span className="text-xs font-medium text-[var(--accent-text)]">{errors.date}</span>
+          ) : null}
         </label>
         <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
           Estimated guests
@@ -187,9 +243,18 @@ Reference: ${enquiry.ref}`);
             inputMode="numeric"
             placeholder="e.g. 150"
             value={guests}
-            onChange={(e) => setGuests(e.target.value)}
-            className="h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] tabular-nums focus:outline-none focus:border-[var(--accent)]"
+            max={5000}
+            onChange={(e) => {
+              setGuests(e.target.value);
+              clearError("guests");
+            }}
+            onBlur={() => recheck("guests")}
+            aria-invalid={Boolean(errors.guests)}
+            className={`h-11 rounded-lg border ${errors.guests ? "border-[var(--accent)]" : "border-[var(--border-strong)]"} bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] tabular-nums focus:outline-none focus:border-[var(--accent)]`}
           />
+          {errors.guests ? (
+            <span className="text-xs font-medium text-[var(--accent-text)]">{errors.guests}</span>
+          ) : null}
         </label>
       </div>
 
@@ -266,8 +331,11 @@ Reference: ${enquiry.ref}`);
             required
             placeholder="Full name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
-            onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+            onChange={(e) => {
+              setName(e.target.value);
+              clearError("name");
+            }}
+            onBlur={() => recheck("name")}
             aria-invalid={nameInvalid}
             className={`h-11 rounded-lg border bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] ${
               nameInvalid
@@ -277,7 +345,7 @@ Reference: ${enquiry.ref}`);
           />
           {nameInvalid ? (
             <span className="text-xs font-medium text-[var(--accent-text)]">
-              Enter your name.
+              {errors.name}
             </span>
           ) : null}
         </label>
@@ -289,10 +357,13 @@ Reference: ${enquiry.ref}`);
             autoComplete="tel"
             inputMode="tel"
             required
-            placeholder="+91 98..."
+            placeholder="10-digit mobile"
             value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
+            onChange={(e) => {
+              setPhone(e.target.value);
+              clearError("phone");
+            }}
+            onBlur={() => recheck("phone")}
             aria-invalid={phoneInvalid}
             className={`h-11 rounded-lg border bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] ${
               phoneInvalid
@@ -302,7 +373,7 @@ Reference: ${enquiry.ref}`);
           />
           {phoneInvalid ? (
             <span className="text-xs font-medium text-[var(--accent-text)]">
-              Enter a valid phone number.
+              {errors.phone}
             </span>
           ) : null}
         </label>
@@ -315,10 +386,22 @@ Reference: ${enquiry.ref}`);
           rows={3}
           placeholder="Veg / non-veg preferences, dappu or Neera station add-ons…"
           value={notes}
-          onChange={(e) => setNotes(e.target.value)}
+          maxLength={1000}
+          onChange={(e) => {
+            setNotes(e.target.value);
+            clearError("notes");
+          }}
           className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 py-3 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
         />
+        {errors.notes ? (
+          <span className="text-xs font-medium text-[var(--accent-text)]">{errors.notes}</span>
+        ) : null}
       </label>
+      {errors.dishes || errors.area || errors.servingStyle ? (
+        <p className="text-xs font-medium text-[var(--accent-text)]">
+          {errors.dishes ?? errors.area ?? errors.servingStyle}
+        </p>
+      ) : null}
 
       <label className="flex items-start gap-3 text-sm font-normal text-[var(--text-primary)] cursor-pointer">
         <input type="checkbox" name="offers" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
@@ -340,18 +423,43 @@ Reference: ${enquiry.ref}`);
         className="absolute -left-[9999px] h-0 w-0 opacity-0"
       />
 
-      {submittedRef ? (
-        <p role="status" className="text-sm font-medium text-[var(--semantic-positive)] bg-[var(--semantic-positive-tint)] rounded-lg px-3.5 py-2.5">
-          Enquiry received. Your reference is <span className="font-mono">{submittedRef}</span>. We call back the same day.
+      {formError ? (
+        <p role="alert" className="text-sm font-medium text-[var(--accent-text)]">
+          {formError}
         </p>
+      ) : null}
+
+      {submittedRef ? (
+        <div role="status" className="grid gap-3 text-sm text-[var(--semantic-positive)] bg-[var(--semantic-positive-tint)] rounded-lg px-3.5 py-3">
+          <p className="font-medium">
+            Enquiry received. Your reference is <span className="font-mono whitespace-nowrap">{submittedRef}</span>. Our team will call
+            you on the number you gave to plan the details.
+          </p>
+          {savedOnDeviceOnly ? (
+            <p className="text-[var(--text-secondary)]">
+              Our server could not be reached, so this enquiry is saved on this device only. Please also send it on
+              WhatsApp below so it reaches us.
+            </p>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => dispatchWhatsApp(whatsAppMessage)}
+            className="control-transition inline-flex items-center justify-center gap-2 justify-self-start min-h-11 rounded-lg border border-[var(--semantic-positive)] px-4 text-sm font-medium text-[var(--semantic-positive)] hover:bg-[var(--semantic-positive)] hover:text-white cursor-pointer"
+          >
+            <MessageIcon className="w-4 h-4" />
+            <span>Also send it on WhatsApp</span>
+          </button>
+        </div>
       ) : null}
 
       <button
         type="submit"
-        className="control-transition inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--semantic-positive)] px-6 py-3.5 text-base font-medium text-white hover:bg-[var(--semantic-positive-hover)] cursor-pointer"
+        disabled={sending}
+        aria-busy={sending}
+        className="control-transition inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--semantic-positive)] px-6 py-3.5 text-base font-medium text-white hover:bg-[var(--semantic-positive-hover)] cursor-pointer disabled:opacity-70 disabled:cursor-wait"
       >
         <MessageIcon className="w-4 h-4" />
-        <span>Send enquiry on WhatsApp</span>
+        <span>{sending ? "Sending your enquiry…" : submittedRef ? "Send another enquiry" : "Send enquiry"}</span>
       </button>
     </form>
   );

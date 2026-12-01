@@ -138,6 +138,9 @@ export interface Enquiry {
   notes: string;
   // Ticked "send me offers" on the booking form
   marketingOptIn?: boolean;
+  // true: the server checked it and gave the reference (POST /api/enquiry);
+  // false: the server could not be reached, so it is on this device only
+  recordedOnServer?: boolean;
   status: EnquiryStatus;
   quote: number | null;
   staffNotes: { at: string; text: string }[];

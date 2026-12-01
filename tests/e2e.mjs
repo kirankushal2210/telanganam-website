@@ -366,8 +366,13 @@ try {
   await go("/catering");
   check("Old /catering address opens the new catering page", (await evaluate("location.pathname")) === "/events/catering");
   await go("/events/artists");
-  await clickText("Book Dappu ensemble", "a"); await sleep(1500);
-  const artistNotes = await evaluate(`document.querySelector('textarea[name="notes"]')?.value ?? ""`);
+  await clickText("Book Dappu ensemble", "a");
+  // The booking page fills the artist in after it loads; wait for it on slow connections
+  let artistNotes = "";
+  for (let i = 0; i < 40 && artistNotes !== "Artist: Dappu ensemble"; i++) {
+    await sleep(250);
+    artistNotes = await evaluate(`document.querySelector('textarea[name="notes"]')?.value ?? ""`);
+  }
   check("Book an artist opens the form with the artist filled in", artistNotes === "Artist: Dappu ensemble", artistNotes);
 
   // 6b2. Privacy policy page and the opt-in box (never ticked for the customer)
@@ -401,9 +406,26 @@ try {
   await fill('input[name="phone"]', "9876500000");
   await sleep(200);
   await evaluate(`document.querySelector('main form button[type="submit"]').click()`);
-  await sleep(600);
-  const enq = (await store()).enquiries;
+  // The form waits for the server (POST /api/enquiry) before saving
+  let enq = [];
+  for (let i = 0; i < 30 && enq.length === 0; i++) { await sleep(250); enq = (await store()).enquiries; }
   check("Booking enquiry saved with a reference", enq.length === 1 && /^ENQ-/.test(enq[0].ref), enq[0]?.ref ?? "none");
+  check("Server checked the enquiry and gave its reference", enq[0]?.recordedOnServer === true && /^ENQ-\d{6}-[A-Z0-9]{4}$/.test(enq[0]?.ref ?? ""), JSON.stringify({ ref: enq[0]?.ref, server: enq[0]?.recordedOnServer }));
+  const badEnq = await fetch(BASE + "/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ service: "Telangana catering", name: "Bad Phone", phone: "12345", date: "2001-01-01" }) });
+  const badEnqBody = await badEnq.json();
+  check("Server refuses an enquiry with a bad phone and a past date", badEnq.status === 422 && Boolean(badEnqBody.errors?.phone) && Boolean(badEnqBody.errors?.date), badEnq.status + " " + JSON.stringify(badEnqBody.errors));
+  // Server unreachable: the enquiry is still kept on this device, and the form says so
+  await go("/book");
+  await fake([{ match: "/api/enquiry", status: 503, body: { ok: false } }]);
+  await evaluate(`(() => { const s = document.querySelector('select[name="service"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(s, s.options[1].value); s.dispatchEvent(new Event("change",{bubbles:true})); })()`);
+  await fill('input[name="name"]', "Offline Tester");
+  await fill('input[name="phone"]', "9876511111");
+  await sleep(200);
+  await evaluate(`document.querySelector('main form button[type="submit"]').click()`);
+  let offline = [];
+  for (let i = 0; i < 30 && offline.length < 2; i++) { await sleep(250); offline = (await store()).enquiries; }
+  check("Server down: enquiry kept on this device and the form says so", offline.length === 2 && offline[0].recordedOnServer === false && (await bodyText()).includes("could not be reached"), JSON.stringify({ n: offline.length, server: offline[0]?.recordedOnServer }));
+  await fake([]);
   await go("/admin/enquiries");
   check("Enquiry shows in staff admin", (await bodyText()).includes("Enquiry Tester"));
 

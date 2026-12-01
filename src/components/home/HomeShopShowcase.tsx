@@ -116,8 +116,17 @@ export function HomeProducts({
     .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)))
     .slice(0, limit);
   if (products.length === 0) return null;
+  // Three cards: a sideways row on phones (a 2-column grid would leave the
+  // third card alone), three across from tablet width up
   return columns === 3 ? (
-    <ProductGrid products={products} columns={3} />
+    <>
+      <div className="md:hidden">
+        <ProductRow products={products} label="products" />
+      </div>
+      <div className="hidden md:block">
+        <ProductGrid products={products} columns={3} />
+      </div>
+    </>
   ) : (
     <ProductRow products={products} label="products" />
   );

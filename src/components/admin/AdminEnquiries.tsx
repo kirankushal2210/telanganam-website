@@ -50,6 +50,16 @@ function EnquiryCard({ enquiry }: { enquiry: Enquiry }) {
         <div><dt className="text-xs text-[var(--text-muted)]">Customer</dt><dd>{enquiry.name}</dd></div>
         <div><dt className="text-xs text-[var(--text-muted)]">Offers</dt><dd>{enquiry.marketingOptIn ? "Agreed to offers" : "Not agreed: no marketing messages"}</dd></div>
         <div>
+          <dt className="text-xs text-[var(--text-muted)]">Server check</dt>
+          <dd>
+            {enquiry.recordedOnServer === true
+              ? "Checked and recorded on the server"
+              : enquiry.recordedOnServer === false
+                ? "Server not reached: on this device only"
+                : "Sent before server checks"}
+          </dd>
+        </div>
+        <div>
           <dt className="text-xs text-[var(--text-muted)]">Phone</dt>
           <dd>
             <a href={`tel:${enquiry.phone}`} className="underline underline-offset-2">{enquiry.phone}</a>
