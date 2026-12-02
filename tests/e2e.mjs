@@ -150,7 +150,7 @@ try {
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id).resolve(msg.result ?? msg); pending.delete(msg.id); }
     if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description?.split("\n")[0]);
     // The server turning away a changed tracking link (tested on purpose) is expected
-    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open")) errors.push(msg.params.entry.text);
+    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open")) errors.push(msg.params.entry.text + (msg.params.entry.url ? " [" + msg.params.entry.url.replace(BASE, "").slice(0, 80) + "]" : ""));
     // Faked server answers (see fake() above), e.g. an India Post outage
     if (msg.method === "Fetch.requestPaused") {
       const hit = fakes.find((f) => msg.params.request.url.includes(f.match));
