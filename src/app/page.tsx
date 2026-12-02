@@ -161,20 +161,21 @@ export default function HomePage() {
           The original taste, celebrations &amp; weaves of Telangana
         </h1>
         <HeroBanners banners={HOME_BANNERS} />
-        <div className={`${CONTAINER} flex flex-col items-center gap-3 pb-8 sm:pb-10 text-center`}>
+        <div className={`${CONTAINER} flex flex-col items-center gap-3 pt-4 sm:pt-6 pb-8 sm:pb-10 text-center`}>
           <p lang="te" className="font-telugu text-sm sm:text-base font-medium text-[var(--accent-text)]">
             తెలంగాణ రుచులు, వేడుకలు, వన్నెలు
           </p>
-          <div className="flex flex-col min-[420px]:flex-row min-[420px]:flex-wrap justify-center gap-3 w-full min-[420px]:w-auto">
+          {/* Compact and side by side on phones; full size from the sm breakpoint */}
+          <div className="flex flex-row flex-wrap justify-center gap-2 sm:gap-3">
             <Link
               href={EVENTS_SECTION.href}
-              className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] bg-[var(--accent)] px-7 text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150"
+              className="inline-flex items-center justify-center h-10 sm:h-[52px] rounded-[var(--radius-button)] bg-[var(--accent)] px-3 min-[400px]:px-4 sm:px-7 text-sm sm:text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150"
             >
               Plan an Event
             </Link>
             <Link
               href={kitchen.href}
-              className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] border border-[var(--forest)] bg-[var(--surface)] px-7 text-base font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] transition-colors duration-150"
+              className="inline-flex items-center justify-center h-10 sm:h-[52px] rounded-[var(--radius-button)] border border-[var(--forest)] bg-[var(--surface)] px-3 min-[400px]:px-4 sm:px-7 text-sm sm:text-base font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] transition-colors duration-150"
             >
               Shop {kitchen.label}
             </Link>

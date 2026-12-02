@@ -194,6 +194,12 @@ body {
     animation-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  /* The banner pictures still cross-fade: a change of opacity with nothing
+     moving, so it is gentler than a sudden jump. Phones with "remove
+     animations" turned on would otherwise flick from one to the next. */
+  [data-hero-banners] .banner-fade {
+    transition-duration: 1000ms !important;
+  }
 }
 
 h3,
