@@ -6,6 +6,7 @@ import type { Product } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
+import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
 import { effectivePrice, isHidden, useStore } from "@/lib/store/store";
@@ -112,7 +113,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
         <span aria-live="polite" className="text-3xl font-semibold text-[var(--text-primary)] tabular-nums">
           {formatPrice(price)}
         </span>
-        <span className="text-sm text-[var(--text-muted)]">for {variant.unitLabel}, incl. GST</span>
+        <ApproxPrice amount={typeof price === "number" ? price : null} className="text-sm text-[var(--text-muted)] tabular-nums" />
+        <span className="text-sm text-[var(--text-muted)]">for {variant.unitLabel} · MRP, inclusive of all taxes</span>
       </p>
 
       {/* Size choice */}

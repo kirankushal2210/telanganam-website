@@ -26,6 +26,7 @@ export async function POST(request: NextRequest) {
       : [],
     pincode: String(b.pincode ?? ""),
     state: typeof b.state === "string" ? b.state.slice(0, 60) : undefined,
+    country: typeof b.country === "string" ? b.country.slice(0, 2) : undefined,
     couponCode: typeof b.couponCode === "string" ? b.couponCode.slice(0, 30) : undefined,
   };
   const result = quoteOrder(input);

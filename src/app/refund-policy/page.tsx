@@ -2,6 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/data/config";
+import { internationalEnabled } from "@/lib/international";
 import { Fill, H2, LINK, P, PolicyPage, UL } from "@/components/legal/PolicyPage";
 
 export const metadata: Metadata = {
@@ -51,6 +52,13 @@ export default function RefundPolicyPage() {
           Damaged or wrong items: see{" "}
           <Link href="/shipping-policy" className={LINK}>shipping and delivery</Link> for how to report them.
         </li>
+        {internationalEnabled() ? (
+          <li>
+            <strong className="text-[var(--text-primary)]">Orders outside India:</strong> a handloom can be returned within
+            the same window, but the customer arranges and pays for the return shipping to Hyderabad; delivery charges,
+            import duties and customs fees are not refunded. Food can&apos;t be returned.
+          </li>
+        ) : null}
       </ul>
 
       <h2 className={H2}>Refunds</h2>

@@ -6,6 +6,9 @@ import Link from "next/link";
 import type { Order, OrderStatus } from "@/lib/store/types";
 import { RETURN_LABEL, STATUS_LABEL, paymentDeadline, returnStatus } from "@/lib/store/orders";
 import { formatInr, formatInrPaise } from "@/lib/format";
+import { countryName } from "@/lib/international";
+import { shippingToBeConfirmed } from "@/lib/pricing";
+import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { SITE_CONFIG } from "@/data/config";
 import { formatDateTime, formatDay } from "@/lib/store/dates";
 import { CheckIcon } from "@/components/brand/Icons";
@@ -122,9 +125,11 @@ export function OrderView({ order }: { order: Order }) {
           {order.discount > 0 ? (
             <div className="flex justify-between"><dt className="text-[var(--text-muted)]">Coupon {order.couponCode}</dt><dd className="tabular-nums text-[var(--semantic-positive)]">−{formatInr(order.discount)}</dd></div>
           ) : null}
-          <div className="flex justify-between"><dt className="text-[var(--text-muted)]">Delivery</dt><dd className="tabular-nums">{order.shipping === 0 ? "Free" : formatInr(order.shipping)}</dd></div>
-          <div className="flex justify-between items-baseline pt-2 border-t border-[var(--border)]"><dt className="font-medium">Total</dt><dd className="font-display text-xl font-medium tabular-nums">{formatInr(order.total)}</dd></div>
-          {order.tax ? (
+          <div className="flex justify-between"><dt className="text-[var(--text-muted)]">Delivery</dt><dd className="tabular-nums">{shippingToBeConfirmed(order.customer.zone) && order.shipping === 0 ? "Confirmed on WhatsApp" : order.shipping === 0 ? "Free" : formatInr(order.shipping)}</dd></div>
+          <div className="flex justify-between items-baseline pt-2 border-t border-[var(--border)]"><dt className="font-medium">Total</dt><dd className="font-display text-xl font-medium tabular-nums">{formatInr(order.total)} <ApproxPrice amount={order.total} /></dd></div>
+          {order.tax?.kind === "export" ? (
+            <p className="text-xs text-[var(--text-muted)]">No GST: export of goods (zero-rated). Import duties or taxes in {countryName(order.customer.country)}, if any, are paid by the receiver.</p>
+          ) : order.tax ? (
             <div className="flex justify-between text-xs text-[var(--text-muted)]">
               <dt>
                 Includes GST{" "}
@@ -144,6 +149,16 @@ export function OrderView({ order }: { order: Order }) {
         <div>
           <h2 className="font-medium text-[var(--text-primary)]">Payment</h2>
           <p className="mt-1 text-[var(--text-muted)]">{PAYMENT_LABEL[order.payment]}</p>
+          {order.status !== "cancelled" ? (
+            <p className="mt-2">
+              <Link
+                href={order.receipt ? `/invoice?r=${order.receipt}` : `/invoice?no=${encodeURIComponent(order.number)}`}
+                className="font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+              >
+                {order.payment === "pending" ? "Proforma invoice (PDF)" : "Download GST invoice (PDF)"}
+              </Link>
+            </p>
+          ) : null}
         </div>
         <div>
           <h2 className="font-medium text-[var(--text-primary)]">Delivering to</h2>
@@ -153,6 +168,12 @@ export function OrderView({ order }: { order: Order }) {
             {order.customer.address}
             <br />
             {order.customer.city}{order.customer.state ? `, ${order.customer.state}` : ""} {order.customer.pincode}
+            {order.customer.zone === "international" ? (
+              <>
+                <br />
+                {countryName(order.customer.country)}
+              </>
+            ) : null}
             <br />
             {order.customer.phone}
           </p>

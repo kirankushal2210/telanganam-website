@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, m } from "motion/react";
 import { useCart } from "@/context/CartContext";
 import { TRANSITION_MODAL } from "@/lib/motion";
 import { CloseIcon, MessageIcon } from "@/components/brand/Icons";
@@ -54,7 +54,7 @@ export function WhatsAppPreviewModal() {
           aria-modal="true"
           aria-label="WhatsApp message preview"
         >
-          <motion.button
+          <m.button
             type="button"
             onClick={closeWhatsAppPreview}
             initial={{ opacity: 0 }}
@@ -64,7 +64,7 @@ export function WhatsAppPreviewModal() {
             className="fixed inset-0 bg-[rgba(20,18,16,0.45)] cursor-pointer"
             aria-label="Close WhatsApp preview"
           />
-          <motion.div
+          <m.div
             initial={{ opacity: 0, scale: 0.98, y: 6 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: 6 }}
@@ -132,7 +132,7 @@ export function WhatsAppPreviewModal() {
                 Done
               </button>
             </div>
-          </motion.div>
+          </m.div>
         </div>
       ) : null}
     </AnimatePresence>

@@ -2,7 +2,9 @@
 // tables planned for the database, so moving to Supabase changes where the
 // data lives, not what it looks like.
 
-export type DeliveryZone = "hyderabad" | "india";
+// "international": outside India; the delivery charge is confirmed on
+// WhatsApp unless a rate is set in config, and GST is zero-rated (export)
+export type DeliveryZone = "hyderabad" | "india" | "international";
 
 export type OrderStatus =
   | "placed" // waiting for the team to confirm and collect payment
@@ -43,8 +45,9 @@ export interface LineTax {
 }
 
 export interface OrderTax {
-  // CGST + SGST when delivered in the seller's state, IGST otherwise
-  kind: "intra" | "inter";
+  // CGST + SGST when delivered in the seller's state, IGST elsewhere in
+  // India, nothing on an export (zero-rated supply)
+  kind: "intra" | "inter" | "export";
   taxable: number;
   cgst: number;
   sgst: number;
@@ -81,8 +84,11 @@ export interface Order {
     city: string;
     // Missing on orders placed before checkout asked for it
     state?: string;
+    // PIN code in India; postcode or ZIP elsewhere
     pincode: string;
     zone: DeliveryZone;
+    // ISO country code for orders outside India; missing = India
+    country?: string;
     // Ticked "send me offers" at checkout; order updates are sent either way
     marketingOptIn?: boolean;
   };

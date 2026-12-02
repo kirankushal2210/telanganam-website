@@ -3,23 +3,30 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/data/config";
 import { formatInr } from "@/lib/format";
+import { COUNTRIES, internationalEnabled } from "@/lib/international";
 import { Fill, H2, LINK, P, PolicyPage, UL } from "@/components/legal/PolicyPage";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/shipping-policy" },
   title: "Shipping and delivery policy",
   description:
-    "Where Telanganam delivers, delivery charges for Hyderabad and the rest of India, dispatch, tracking and what to do if a parcel arrives damaged.",
+    "Where Telanganam delivers, delivery charges for Hyderabad, the rest of India and selected countries, dispatch, tracking and what to do if a parcel arrives damaged.",
 };
 
 export default function ShippingPolicyPage() {
   const c = SITE_CONFIG;
   const { policies } = c;
+  const intl = c.international;
   return (
     <PolicyPage
       title="Shipping and delivery"
       lastUpdated={policies.lastUpdated}
-      intro={<p>We deliver masalas, pindi vantalu, handlooms and gift boxes across India from Hyderabad.</p>}
+      intro={
+        <p>
+          We deliver masalas, pindi vantalu, handlooms and gift boxes across India from Hyderabad
+          {internationalEnabled() ? ", and masalas, savoury pindi vantalu and handlooms to selected countries" : ""}.
+        </p>
+      }
     >
       <h2 className={H2}>Delivery charges</h2>
       <div className="overflow-x-auto">
@@ -49,6 +56,40 @@ export default function ShippingPolicyPage() {
         The order value for free delivery is counted after any coupon. Checkout shows the exact charge for your PIN code
         before you order.
       </p>
+
+      {internationalEnabled() ? (
+        <>
+          <h2 className={H2}>Outside India</h2>
+          <ul className={UL}>
+            <li>
+              We currently take orders from {COUNTRIES.map((x) => x.name).join(", ")}. Choose your country at checkout. For
+              another country, message us on WhatsApp first.
+            </li>
+            <li>
+              Delivery charge:{" "}
+              {intl.shipping === null
+                ? "it depends on the parcel's weight and destination, so our team confirms it with you on WhatsApp before dispatch. It is not part of the checkout total, and nothing is dispatched until you agree to it."
+                : `${formatInr(intl.shipping)} per order, shown at checkout.`}
+            </li>
+            <li>
+              Masalas, savoury pindi vantalu (sakinalu, chekkalu, murukulu) and handlooms travel well and can be sent abroad.
+              Fresh sweets, and gift boxes that hold them, are delivered within India only.
+            </li>
+            <li>
+              Prices are in Indian rupees and are charged in rupees; the amounts shown in other currencies are a guide
+              only, and your bank sets the rate. Exports carry no GST.
+            </li>
+            <li>
+              Import duties, customs charges or taxes in the destination country, if any, are paid by the receiver. The
+              parcel carries a customs declaration of its contents and value.
+            </li>
+            <li>
+              Please check that food items may be imported into your country; some countries restrict spices or
+              home-made foods, and a parcel held or returned by customs is not refunded for its delivery charge.
+            </li>
+          </ul>
+        </>
+      ) : null}
 
       <h2 className={H2}>Dispatch</h2>
       <ul className={UL}>

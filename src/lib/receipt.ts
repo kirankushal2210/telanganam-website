@@ -24,6 +24,8 @@ export interface ReceiptPayload {
     state: string;
     pincode: string;
     zone: DeliveryZone;
+    // ISO country code on orders outside India
+    country?: string;
   };
   giftNote: string;
   items: { variantId: string; qty: number; unitPrice: number }[];
@@ -54,6 +56,7 @@ export function receiptRequestFor(order: Order): ReceiptRequest {
       state: order.customer.state ?? "",
       pincode: order.customer.pincode,
       zone: order.customer.zone,
+      ...(order.customer.country ? { country: order.customer.country } : {}),
     },
     giftNote: order.giftNote,
     items: order.items.map((i) => ({ variantId: i.variantId, qty: i.qty, unitPrice: i.unitPrice })),
@@ -89,6 +92,7 @@ export function orderFromReceipt(r: ReceiptPayload, token: string): Order {
     r.discount,
     r.shipping,
     r.customer.state || undefined,
+    r.customer.zone === "international",
   );
   items.forEach((item, i) => {
     item.tax = tax.lines[i];
@@ -96,7 +100,7 @@ export function orderFromReceipt(r: ReceiptPayload, token: string): Order {
   return {
     number: r.number,
     createdAt: r.createdAt,
-    customer: { ...r.customer, state: r.customer.state || undefined },
+    customer: { ...r.customer, state: r.customer.state || undefined, country: r.customer.country || undefined },
     giftNote: r.giftNote,
     items,
     subtotal: items.reduce((s, i) => s + i.unitPrice * i.qty, 0),

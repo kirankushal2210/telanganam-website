@@ -12,13 +12,16 @@ import { useHiddenProducts } from "@/lib/store/hooks";
    - HomeProducts: a plain grid of a few products from some categories. */
 
 export interface ProductTab {
-  id: ProductCategory;
+  id: ProductCategory | "all";
   label: string;
   href: string;
+  // For the "all" tab: every category it covers
+  categories?: ProductCategory[];
 }
 
-function productsIn(category: ProductCategory, hidden: (id: string) => boolean, limit: number): Product[] {
-  return PRODUCTS.filter((p) => p.category === category && !hidden(p.id))
+function productsIn(tab: ProductTab, hidden: (id: string) => boolean, limit: number): Product[] {
+  const cats = tab.id === "all" ? (tab.categories ?? []) : [tab.id];
+  return PRODUCTS.filter((p) => cats.includes(p.category) && !hidden(p.id))
     .sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)))
     .slice(0, limit);
 }
@@ -26,14 +29,21 @@ function productsIn(category: ProductCategory, hidden: (id: string) => boolean, 
 export function CategoryTabs({
   tabs: allTabs,
   labelledBy,
-  limit = 10,
+  all,
+  limit = 12,
 }: {
   tabs: ProductTab[];
   labelledBy: string;
+  // Adds an "All" tab first, with the products of every tab in one row
+  all?: { label: string; href: string };
   limit?: number;
 }) {
   const hidden = useHiddenProducts();
-  const tabs = allTabs.filter((t) => productsIn(t.id, hidden, 1).length > 0);
+  const given = allTabs.filter((t) => productsIn(t, hidden, 1).length > 0);
+  const tabs: ProductTab[] =
+    all && given.length > 1
+      ? [{ id: "all", label: all.label, href: all.href, categories: given.map((t) => t.id as ProductCategory) }, ...given]
+      : given;
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   if (tabs.length === 0) return null;
@@ -86,7 +96,7 @@ export function CategoryTabs({
           href={current.href}
           className="inline-flex items-center min-h-11 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
         >
-          View all {current.label.toLowerCase()}
+          View all{current.id === "all" ? "" : ` ${current.label.toLowerCase()}`}
         </Link>
       </div>
       <div
@@ -96,7 +106,7 @@ export function CategoryTabs({
         tabIndex={0}
         className="mt-6 focus-visible:outline-offset-4"
       >
-        <ProductRow products={productsIn(current.id, hidden, limit)} label={`${current.label} products`} />
+        <ProductRow products={productsIn(current, hidden, limit)} label={`${current.label} products`} />
       </div>
     </div>
   );

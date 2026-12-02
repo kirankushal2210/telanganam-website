@@ -54,6 +54,14 @@ function filterGroupsFor(section: ShopSection | undefined): FilterGroup[] {
         options: section.categories.map((c) => ({ value: c, label: SHORT_CATEGORY[c] ?? c })),
       },
       {
+        key: "diet",
+        label: "Veg / non-veg",
+        options: [
+          { value: "veg", label: "Veg" },
+          { value: "non-veg", label: "Non-veg" },
+        ],
+      },
+      {
         key: "taste",
         label: "Pindi vantalu",
         options: [
@@ -93,6 +101,8 @@ function applies(p: Product, key: string, value: string) {
       return p.subType === value;
     case "size":
       return p.variants.some((v) => v.weightOrMeasure === value);
+    case "diet":
+      return p.veg === value;
     case "section":
       return SHOP_SECTIONS.find((s) => s.id === value)?.categories.includes(p.category) ?? true;
     default:
@@ -363,10 +373,21 @@ export function CatalogView({
         <div className="mt-6">
           {results.length === 0 ? (
             <div className="py-16 text-center">
-              <p className="font-medium text-[var(--text-primary)]">
-                No products match {query ? <>&ldquo;{query}&rdquo;</> : "these filters"}.
-              </p>
-              <p className="mt-1 text-sm text-[var(--text-muted)]">Try fewer filters or another word.</p>
+              {active.diet === "non-veg" && !query ? (
+                <>
+                  <p className="font-medium text-[var(--text-primary)]">Everything in our kitchen is vegetarian.</p>
+                  <p className="mx-auto mt-1 max-w-[52ch] text-sm text-[var(--text-muted)]">
+                    Mutton, Chicken, Boti and Talakaya masalas are spice blends for cooking those dishes; they contain no meat.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="font-medium text-[var(--text-primary)]">
+                    No products match {query ? <>&ldquo;{query}&rdquo;</> : "these filters"}.
+                  </p>
+                  <p className="mt-1 text-sm text-[var(--text-muted)]">Try fewer filters or another word.</p>
+                </>
+              )}
               <button
                 type="button"
                 onClick={clearAll}

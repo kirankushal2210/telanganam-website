@@ -7,17 +7,20 @@ import { useCart } from "@/context/CartContext";
 import { SITE_CONFIG } from "@/data/config";
 import { PRODUCTS } from "@/data/catalog";
 import { formatInr, formatPrice } from "@/lib/format";
+import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { buildCartWhatsAppMessage } from "@/lib/whatsapp";
 import { ProductGrid } from "@/components/shop/ProductRail";
 import { BagLineNotice, atMax } from "@/components/shop/BagLineNotice";
 import { useHiddenProducts } from "@/lib/store/hooks";
 import { BagIcon, MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
+import { useOnlinePayment } from "@/lib/payments/client";
 
 const noop = () => () => {};
 
 export default function CartPage() {
   const { items, totalCount, subtotal, hasUnpricedItems, hasExcludedLines, setQty, removeItem, clearCart, dispatchWhatsApp } =
     useCart();
+  const online = useOnlinePayment();
   const hidden = useHiddenProducts();
   // The bag lives in this browser, so the server can't render it: show a
   // loading line until the page is running in the browser
@@ -101,21 +104,32 @@ export default function CartPage() {
                 key={item.variantId}
                 className="flex gap-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4"
               >
-                <Link
-                  href={`/shop/${item.slug}`}
-                  className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-[var(--radius-button)] overflow-hidden bg-[var(--surface-subtle)] shrink-0"
-                >
-                  <Image src={item.image} alt={item.name} fill sizes="112px" className="object-cover" />
-                </Link>
+                {/* A withdrawn item has no product page any more, so no link */}
+                {item.problem === "unavailable" ? (
+                  <div className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-[var(--radius-button)] overflow-hidden bg-[var(--surface-subtle)] shrink-0 opacity-70">
+                    <Image src={item.image} alt={item.name} fill sizes="112px" className="object-cover" />
+                  </div>
+                ) : (
+                  <Link
+                    href={`/shop/${item.slug}`}
+                    className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-[var(--radius-button)] overflow-hidden bg-[var(--surface-subtle)] shrink-0"
+                  >
+                    <Image src={item.image} alt={item.name} fill sizes="112px" className="object-cover" />
+                  </Link>
+                )}
                 <div className="flex-1 min-w-0 flex flex-col justify-between">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <Link
-                        href={`/shop/${item.slug}`}
-                        className="block text-base font-semibold text-[var(--text-primary)] hover:underline underline-offset-2"
-                      >
-                        {item.name}
-                      </Link>
+                      {item.problem === "unavailable" ? (
+                        <p className="block text-base font-semibold text-[var(--text-primary)]">{item.name}</p>
+                      ) : (
+                        <Link
+                          href={`/shop/${item.slug}`}
+                          className="block text-base font-semibold text-[var(--text-primary)] hover:underline underline-offset-2"
+                        >
+                          {item.name}
+                        </Link>
+                      )}
                       <p lang="te" className="font-telugu text-sm text-[var(--text-muted)]">
                         {item.te}
                       </p>
@@ -183,7 +197,7 @@ export default function CartPage() {
               </div>
               <div className="flex justify-between text-[var(--text-muted)]">
                 <dt>Delivery</dt>
-                <dd>Shown at checkout for your PIN code</dd>
+                <dd>Shown at checkout for your PIN code or country</dd>
               </div>
             </dl>
 
@@ -193,13 +207,15 @@ export default function CartPage() {
                 {!hasUnpricedItems ? formatInr(subtotal) : "On WhatsApp"}
               </span>
             </div>
+            {!hasUnpricedItems ? <ApproxPrice amount={subtotal} className="block text-right text-sm text-[var(--text-muted)] tabular-nums -mt-2" /> : null}
 
             {hasExcludedLines ? (
               <p className="text-xs font-medium text-[var(--accent-text)]">Sold-out or no-longer-sold items, and any amount above what is in stock, are not in this total.</p>
             ) : null}
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Prices include GST. There is no online payment yet: after you place the order, our team
-              confirms it and sends a UPI payment link.
+              {online?.enabled
+                ? "Prices include GST. Pay by UPI, card or net banking at checkout."
+                : "Prices include GST. There is no online payment yet: after you place the order, our team confirms it and sends a UPI payment link."}
             </p>
 
             <Link

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store/store";
+import { countryName } from "@/lib/international";
 import {
   STATUS_LABEL,
   addOrderNote,
@@ -92,7 +93,11 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
             <br />
             {order.customer.marketingOptIn ? "Agreed to offers" : "Not agreed to offers: order updates only"}
             <br />
-            {order.customer.zone === "hyderabad" ? "Hyderabad delivery" : "Rest of India"}
+            {order.customer.zone === "hyderabad"
+              ? "Hyderabad delivery"
+              : order.customer.zone === "international"
+                ? `Outside India: ${countryName(order.customer.country)}${order.shipping === 0 ? " (delivery charge to be confirmed on WhatsApp)" : ""}`
+                : "Rest of India"}
           </p>
           <a
             href={`https://wa.me/91${order.customer.phone}?text=${waText}`}

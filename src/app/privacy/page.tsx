@@ -79,7 +79,7 @@ export default function PrivacyPage() {
         </p>
         <ul className={`${UL} mt-3`}>
           <li><b>India Post&apos;s PIN code directory:</b> only the 6-digit PIN you type, to fill in your city and state.</li>
-          <li><b>Couriers and delivery partners:</b> name, phone and address, to deliver your order.</li>
+          <li><b>Couriers and delivery partners:</b> name, phone and address, to deliver your order. For an order outside India, the international courier and the customs authorities of both countries also receive the parcel&apos;s declared contents and value.</li>
           <li><b>Payment provider:</b> what is needed to take a payment or send a refund, once online payment starts.</li>
           <li><b>Website hosting and database:</b> the services that run this site and store orders and enquiries.</li>
           <li><b>Email service:</b> your email address, to send order and enquiry emails, once these start.</li>
@@ -102,7 +102,10 @@ export default function PrivacyPage() {
         <h2 className={H2}>Cookies and your browser</h2>
         <p className={P}>
           We save your bag in your browser&apos;s local storage so it is not lost. We do not use advertising cookies or
-          trackers. When Google Analytics is switched on, it uses cookies to count visits; we will show a notice when it does.
+          trackers. When Google Analytics is switched on, we ask first: a notice offers Accept or Decline, nothing from Google loads
+          until you accept, and you can change your choice any time from &ldquo;Cookie settings&rdquo; in the footer. When
+          accepted, Google Analytics sets cookies and sends anonymised usage data (pages visited, device type, rough
+          location) to Google.
         </p>
 
         <h2 className={H2}>Your rights</h2>

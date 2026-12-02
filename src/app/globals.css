@@ -5,13 +5,14 @@
 :root,
 [data-page-theme="light"] {
   color-scheme: light;
-  /* Telanganam design system (DESIGN.md): warm off-white canvas, white
-     cards, earth-brown text, terracotta for commerce actions, forest green
-     for secondary actions and the footer, turmeric as a small highlight. */
-  --bg: #fcfaf8;
+  /* Telanganam design system (DESIGN.md): white canvas, light grey for
+     bands and boxes that need highlighting (as on vellankifoods.com),
+     earth-brown text, terracotta for commerce actions, forest green for
+     secondary actions and the footer, turmeric as a small highlight. */
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-subtle: #f5efe8;
-  --surface-cream: #f5edd9;
+  --surface-subtle: #f4f4f4;
+  --surface-cream: #f4f4f4;
   --surface-deep: #2a1d16;
   --border: rgba(56, 37, 28, 0.12);
   --border-strong: rgba(56, 37, 28, 0.26);
@@ -35,7 +36,7 @@
   --on-forest: #fcfaf8;
   --on-forest-muted: #d9e2da;
   --turmeric: #e4b65c; /* highlight only, with brown text */
-  --turmeric-tint: #fbf1dc;
+  --turmeric-tint: #f4f4f4;
   /* Hero text on the light celebration photo (cream ground): earth-brown
      serif paragraph, offerings in bold terracotta for contrast */
   --hero-text: #38251c;
@@ -106,8 +107,8 @@ html[data-site-theme="brown"] {
   display: block;
   aspect-ratio: 788 / 297;
   background-color: var(--logo);
-  -webkit-mask: url("/images/telanganam-logo.png") center / contain no-repeat;
-  mask: url("/images/telanganam-logo.png") center / contain no-repeat;
+  -webkit-mask: url("/images/telanganam-logo.webp") center / contain no-repeat;
+  mask: url("/images/telanganam-logo.webp") center / contain no-repeat;
   forced-color-adjust: none;
 }
 
@@ -118,7 +119,8 @@ html[data-site-theme="brown"] {
   --color-leaf: var(--semantic-positive);
   /* One type family for the whole page; Telugu script needs its own face,
      mono is used only for spec labels. */
-  --font-display: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  /* Headings use the same sans as the header menu (DM Sans) */
+  --font-display: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-telugu: var(--font-noto-serif-telugu), "Noto Sans Telugu", serif;
@@ -145,8 +147,8 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Cormorant Garamond only for editorial headings (h1, h2, .font-display);
-   smaller headings are functional UI and use DM Sans */
+/* Every heading (h1, h2, .font-display and smaller) is DM Sans, the font of
+   the header menu; headings are semibold with slightly tighter letters */
 /* In the base layer, so a font class on a heading (font-sans, font-bold,
    tracking-*) wins over these defaults */
 @layer base {
@@ -163,13 +165,13 @@ body {
   }
 
   h1 {
-    line-height: 1.02;
-    letter-spacing: -0.03em;
+    line-height: 1.08;
+    letter-spacing: -0.02em;
   }
 
   h2 {
-    line-height: 1.08;
-    letter-spacing: -0.02em;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
   }
 
   .font-display {
@@ -295,48 +297,25 @@ h4 {
   background-position: center;
 }
 
-/* Home hero: the five offerings appear one after another, each with a
-   turmeric underline drawing in; the photo settles in with a soft zoom.
-   Everything shows at once for people who turn animations off. */
-.hero-word {
-  display: inline;
-  background-image: linear-gradient(var(--turmeric), var(--turmeric));
-  background-repeat: no-repeat;
-  background-position: 0 92%;
-  background-size: 100% 0.12em;
-  text-decoration: none;
-  border-radius: 2px;
-  transition: background-size 200ms ease, color 150ms ease;
-}
-.hero-word:hover,
-.hero-word:focus-visible {
-  background-size: 100% 0.32em;
-}
-.hero-photo img {
-  transform-origin: 60% 50%;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-word {
-    animation:
-      hero-word-in 520ms cubic-bezier(0.2, 0.7, 0.2, 1) both,
-      hero-underline-in 480ms cubic-bezier(0.4, 0, 0.2, 1) both;
-    animation-delay:
-      calc(250ms + var(--i, 0) * 260ms),
-      calc(520ms + var(--i, 0) * 260ms);
+/* Invoice page: when printing (or saving as PDF) only the invoice sheet
+   shows, in black on white whatever the site theme */
+@media print {
+  html[data-print="invoice"] header:not(.invoice-sheet *),
+  html[data-print="invoice"] footer:not(.invoice-sheet *),
+  html[data-print="invoice"] .no-print {
+    display: none !important;
   }
-  .hero-photo img {
-    animation: hero-photo-in 1400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  html[data-print="invoice"] body,
+  html[data-print="invoice"] main {
+    background: #fff !important;
+    color: #171717 !important;
   }
-}
-@keyframes hero-word-in {
-  from { opacity: 0; filter: blur(4px); }
-  to { opacity: 1; filter: blur(0); }
-}
-@keyframes hero-underline-in {
-  from { background-size: 0% 0.12em; }
-  to { background-size: 100% 0.12em; }
-}
-@keyframes hero-photo-in {
-  from { opacity: 0; transform: scale(1.05); }
-  to { opacity: 1; transform: scale(1); }
+  html[data-print="invoice"] .invoice-sheet {
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+  }
+  @page {
+    margin: 14mm;
+  }
 }

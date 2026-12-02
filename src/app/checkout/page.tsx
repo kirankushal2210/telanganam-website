@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -18,11 +18,39 @@ import {
 import { requestReceipt } from "@/lib/receipt";
 import type { DeliveryZone } from "@/lib/store/types";
 import { findVariant } from "@/data/skus";
+import { isExportable } from "@/data/catalog";
 
-const findVariantRate = (variantId: string) => findVariant(variantId)?.meta.gstRate ?? 0;
-import { isEmail, isHyderabadPin, isPin, normalisePhone } from "@/lib/validate";
-import { INDIAN_STATES, lookupPincode, stateFromPin, type PincodeResult } from "@/lib/pincode";
-import { fetchServerQuote, isServerCoupon } from "@/lib/pricing";
+const findVariantRate = (variantId: string) =>
+  findVariant(variantId)?.meta.gstRate ?? 0;
+import {
+  isEmail,
+  isHyderabadPin,
+  isPin,
+  isPostcode,
+  normaliseIntlPhone,
+  normalisePhone,
+} from "@/lib/validate";
+import {
+  INDIAN_STATES,
+  lookupPincode,
+  stateFromPin,
+  type PincodeResult,
+} from "@/lib/pincode";
+import {
+  fetchServerQuote,
+  isServerCoupon,
+  shippingToBeConfirmed,
+} from "@/lib/pricing";
+import {
+  COUNTRIES,
+  INDIA,
+  countryByCode,
+  countryName,
+  internationalEnabled,
+} from "@/lib/international";
+import { setCurrency } from "@/lib/currency";
+import { ApproxPrice, CurrencyPicker } from "@/components/shop/ApproxPrice";
+import { useOnlinePayment } from "@/lib/payments/client";
 import type { PriceCheck } from "@/lib/store/types";
 import { computeTax } from "@/lib/store/tax";
 
@@ -47,7 +75,6 @@ type Lookup = { pin: string; result: PincodeResult | "loading" } | null;
 const INPUT =
   "h-11 rounded-lg border bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]";
 
-
 export default function CheckoutPage() {
   const router = useRouter();
   const { items, totalCount, clearCart } = useCart();
@@ -61,6 +88,8 @@ export default function CheckoutPage() {
   const [city, setCity] = useState("");
   const [region, setRegion] = useState("");
   const [pincode, setPincode] = useState("");
+  // ISO country code; India unless the customer picks another served country
+  const [country, setCountry] = useState(INDIA);
   const [lookup, setLookup] = useState<Lookup>(null);
   const lookupAbort = useRef<AbortController | null>(null);
   const [giftNote, setGiftNote] = useState("");
@@ -72,20 +101,83 @@ export default function CheckoutPage() {
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [submitError, setSubmitError] = useState("");
   const [placing, setPlacing] = useState(false);
+  const online = useOnlinePayment();
+  // Signed-in customers get their email filled in, so the order shows in
+  // their account
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch("/api/me", { signal: ctrl.signal, cache: "no-store" })
+      .then((r) => r.json())
+      .then((d: { email?: string | null }) => {
+        if (d?.email) setEmail((e) => e || d.email!);
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, []);
 
   // Prices come from the catalogue and staff price list, not from the bag
   const bag = useMemo(
-    () => priceBag(state, items.map((i) => ({ variantId: i.variantId, qty: i.qty }))),
+    () =>
+      priceBag(
+        state,
+        items.map((i) => ({ variantId: i.variantId, qty: i.qty })),
+      ),
     [state, items],
   );
-  // Delivery zone follows the PIN code: no need to ask
-  const zone: DeliveryZone = isHyderabadPin(pincode) ? "hyderabad" : "india";
-  const found = lookup?.pin === pincode && lookup.result !== "loading" ? lookup.result : null;
+  // Outside India: postcode instead of PIN, phone with country code, no
+  // state list, delivery charge confirmed on WhatsApp, GST zero-rated
+  const abroad =
+    internationalEnabled() &&
+    country !== INDIA &&
+    countryByCode(country) !== null;
+  // Delivery zone follows the country and PIN code: no need to ask
+  const zone: DeliveryZone = abroad
+    ? "international"
+    : isHyderabadPin(pincode)
+      ? "hyderabad"
+      : "india";
+  const found =
+    !abroad && lookup?.pin === pincode && lookup.result !== "loading"
+      ? lookup.result
+      : null;
   const pinKnown = found?.status === "found" ? found : null;
+  const phoneOk = abroad ? normaliseIntlPhone(phone) : normalisePhone(phone);
+  // Items that stay in India when the order goes abroad
+  const staysInIndia = abroad
+    ? items.filter((i) => {
+        const ref = findVariant(i.variantId);
+        return ref ? !isExportable(ref.product) : false;
+      })
+    : [];
+
+  const changeCountry = (code: string) => {
+    setCountry(code);
+    lookupAbort.current?.abort();
+    setLookup(null);
+    setPincode("");
+    setCity("");
+    setRegion("");
+    setArea("");
+    setTouched((t) => ({
+      ...t,
+      phone: false,
+      pincode: false,
+      city: false,
+      region: false,
+    }));
+    // The "≈" amounts follow the delivery country
+    setCurrency(
+      code === INDIA ? "INR" : (countryByCode(code)?.currency ?? "INR"),
+    );
+  };
 
   // Look the PIN up as soon as it has 6 digits, like most Indian checkouts:
   // city and state fill in, and the area list offers the localities
   const changePincode = (raw: string) => {
+    if (abroad) {
+      setPincode(raw.slice(0, 10));
+      return;
+    }
     const pin = raw.replace(/\D/g, "").slice(0, 6);
     setPincode(pin);
     lookupAbort.current?.abort();
@@ -102,7 +194,13 @@ export default function CheckoutPage() {
         if (result.status === "found") {
           setCity(result.city);
           setRegion(result.state);
-          setArea((a) => (a && result.areas.includes(a) ? a : result.areas.length === 1 ? result.areas[0] : ""));
+          setArea((a) =>
+            a && result.areas.includes(a)
+              ? a
+              : result.areas.length === 1
+                ? result.areas[0]
+                : "",
+          );
         } else if (result.status === "unavailable") {
           // India Post didn't answer: fill what the PIN itself tells us
           const guess = stateFromPin(pin);
@@ -118,12 +216,14 @@ export default function CheckoutPage() {
       : INDIAN_STATES;
 
   const coupon = appliedCoupon
-    ? checkCoupon(state, appliedCoupon, bag.subtotal, normalisePhone(phone))
+    ? checkCoupon(state, appliedCoupon, bag.subtotal, phoneOk)
     : null;
   const discount = coupon && coupon.ok ? coupon.discount : 0;
   const shipping = deliveryFee(bag.subtotal - discount, zone);
+  const shippingLater = shippingToBeConfirmed(zone);
   const total = bag.subtotal - discount + shipping;
-  // GST already inside the total, split by where it is delivered
+  // GST already inside the total, split by where it is delivered (none on
+  // an export)
   const gst = useMemo(() => {
     const t = computeTax(
       bag.lines.map((l) => ({
@@ -132,10 +232,14 @@ export default function CheckoutPage() {
       })),
       discount,
       shipping,
-      region || undefined,
+      abroad ? undefined : region || undefined,
+      abroad,
     ).order;
-    return { total: Math.round((t.cgst + t.sgst + t.igst) * 100) / 100, kind: t.kind };
-  }, [bag.lines, discount, shipping, region]);
+    return {
+      total: Math.round((t.cgst + t.sgst + t.igst) * 100) / 100,
+      kind: t.kind,
+    };
+  }, [bag.lines, discount, shipping, region, abroad]);
   const freeAt =
     zone === "hyderabad"
       ? SITE_CONFIG.freeDeliveryThresholdHyderabad
@@ -143,16 +247,27 @@ export default function CheckoutPage() {
 
   const errors = {
     name: !name.trim() ? "Enter your name." : "",
-    phone: !normalisePhone(phone) ? "Enter a 10-digit mobile number." : "",
+    phone: phoneOk
+      ? ""
+      : abroad
+        ? "Enter your number with the country code, e.g. +971 50 123 4567."
+        : "Enter a 10-digit mobile number.",
     email: email.trim() && !isEmail(email) ? "Check the email address." : "",
-    address: address.trim().length < 5 ? "Enter your house or flat number and street." : "",
-    city: !city.trim() ? "Enter your city or town." : "",
-    region: !region ? "Choose your state." : "",
-    pincode: !isPin(pincode)
-      ? "Enter a 6-digit PIN code."
-      : found?.status === "not-found"
-        ? "We couldn't find this PIN code. Please check it."
+    address:
+      address.trim().length < 5
+        ? "Enter your house or flat number and street."
         : "",
+    city: !city.trim() ? "Enter your city or town." : "",
+    region: !abroad && !region ? "Choose your state." : "",
+    pincode: abroad
+      ? !isPostcode(pincode)
+        ? "Enter your postcode or ZIP code."
+        : ""
+      : !isPin(pincode)
+        ? "Enter a 6-digit PIN code."
+        : found?.status === "not-found"
+          ? "We couldn't find this PIN code. Please check it."
+          : "",
   };
   const show = (k: keyof typeof errors) => (touched[k] ? errors[k] : "");
   const touch = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
@@ -160,10 +275,12 @@ export default function CheckoutPage() {
   const applyCoupon = () => {
     const code = couponInput.trim();
     if (!code) return;
-    const check = checkCoupon(state, code, bag.subtotal, normalisePhone(phone));
+    const check = checkCoupon(state, code, bag.subtotal, phoneOk);
     if (check.ok) {
       setAppliedCoupon(check.coupon.code);
-      setCouponMessage(`${check.coupon.code} applied: you save ${formatInr(check.discount)}.`);
+      setCouponMessage(
+        `${check.coupon.code} applied: you save ${formatInr(check.discount)}.`,
+      );
     } else {
       setAppliedCoupon("");
       setCouponMessage(check.reason);
@@ -177,10 +294,26 @@ export default function CheckoutPage() {
     e.preventDefault();
     if (submitting.current) return;
     setSubmitError("");
-    setTouched({ name: true, phone: true, email: true, address: true, city: true, region: true, pincode: true });
+    setTouched({
+      name: true,
+      phone: true,
+      email: true,
+      address: true,
+      city: true,
+      region: true,
+      pincode: true,
+    });
     if (Object.values(errors).some(Boolean)) return;
     if (bag.hasProblems) {
-      setSubmitError("Some items in your bag need changing first (see the notes beside them).");
+      setSubmitError(
+        "Some items in your bag need changing first (see the notes beside them).",
+      );
+      return;
+    }
+    if (staysInIndia.length > 0) {
+      setSubmitError(
+        `${staysInIndia.map((i) => i.name).join(", ")} can't be sent to ${countryName(country)}: fresh sweets are delivered within India only. Please remove ${staysInIndia.length === 1 ? "it" : "them"} from your bag or choose India.`,
+      );
       return;
     }
     setPlacing(true);
@@ -195,12 +328,21 @@ export default function CheckoutPage() {
     const usesStaffPrices =
       lines.some((l) => state.priceOverrides[l.variantId] !== undefined) ||
       (usedCoupon !== "" && !isServerCoupon(usedCoupon));
-    const server = await fetchServerQuote({ lines, pincode: pincode.trim(), state: region, couponCode: usedCoupon });
+    const server = await fetchServerQuote({
+      lines,
+      pincode: pincode.trim(),
+      state: region,
+      country: abroad ? country : undefined,
+      couponCode: usedCoupon,
+    });
     let priceCheck: PriceCheck;
     if (!server) {
       priceCheck = { status: "offline" };
     } else if (usesStaffPrices) {
-      priceCheck = { status: "staff-prices", ...(server.ok ? { serverTotal: server.total } : {}) };
+      priceCheck = {
+        status: "staff-prices",
+        ...(server.ok ? { serverTotal: server.total } : {}),
+      };
     } else if (!server.ok || Math.abs(server.total - total) >= 0.01) {
       setPlacing(false);
       submitting.current = false;
@@ -218,13 +360,14 @@ export default function CheckoutPage() {
       lines,
       customer: {
         name: name.trim(),
-        phone: normalisePhone(phone)!,
+        phone: phoneOk!,
         email: email.trim(),
         address: [address.trim(), area.trim()].filter(Boolean).join(", "),
         city: city.trim(),
-        state: region,
+        state: region.trim(),
         pincode: pincode.trim(),
         zone,
+        ...(abroad ? { country } : {}),
         marketingOptIn: offers,
       },
       giftNote,
@@ -248,7 +391,10 @@ export default function CheckoutPage() {
       window.sessionStorage.removeItem(CHECKOUT_KEY);
     } catch {}
     clearCart();
-    router.push(`/order?no=${encodeURIComponent(result.order.number)}&new=1`);
+    // With online payment on, the order page opens the payment window
+    router.push(
+      `/order?no=${encodeURIComponent(result.order.number)}&new=1${online?.enabled ? "&pay=1" : ""}`,
+    );
   };
 
   if (items.length === 0 && !placing) {
@@ -274,7 +420,9 @@ export default function CheckoutPage() {
     `${INPUT} ${show(k) ? "border-[var(--accent)]" : "border-[var(--border-strong)]"}`;
   const errorText = (k: keyof typeof errors) =>
     show(k) ? (
-      <span className="text-xs font-medium text-[var(--accent-text)]">{show(k)}</span>
+      <span className="text-xs font-medium text-[var(--accent-text)]">
+        {show(k)}
+      </span>
     ) : null;
 
   return (
@@ -300,81 +448,243 @@ export default function CheckoutPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
               Full name *
-              <input type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} onBlur={touch("name")} className={field("name")} />
+              <input
+                type="text"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onBlur={touch("name")}
+                className={field("name")}
+              />
               {errorText("name")}
             </label>
             <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
-              Mobile (WhatsApp) *
-              <input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={touch("phone")} placeholder="98xxxxxxxx" className={field("phone")} />
+              {abroad
+                ? "Mobile with country code (WhatsApp) *"
+                : "Mobile (WhatsApp) *"}
+              <input
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                onBlur={touch("phone")}
+                placeholder={abroad ? "+971 50 123 4567" : "98xxxxxxxx"}
+                className={field("phone")}
+              />
               {errorText("phone")}
             </label>
           </div>
 
+          {internationalEnabled() ? (
+            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+              Country *
+              <select
+                autoComplete="country"
+                value={country}
+                onChange={(e) => changeCountry(e.target.value)}
+                className={`${INPUT} border-[var(--border-strong)] cursor-pointer`}
+              >
+                <option value={INDIA}>India</option>
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
+
           <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
             Email (optional, for the order receipt)
-            <input type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} onBlur={touch("email")} className={field("email")} />
+            <input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              onBlur={touch("email")}
+              className={field("email")}
+            />
             {errorText("email")}
           </label>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
-              PIN code *
-              <input type="text" inputMode="numeric" autoComplete="postal-code" maxLength={6} value={pincode} onChange={(e) => changePincode(e.target.value)} onBlur={touch("pincode")} placeholder="6-digit PIN" className={`${field("pincode")} tabular-nums`} />
-              {found?.status === "not-found" ? (
-                <span className="text-xs font-medium text-[var(--accent-text)]">{errors.pincode}</span>
-              ) : (
-                errorText("pincode")
-              )}
-              <span aria-live="polite" className="text-xs font-normal text-[var(--text-muted)]">
-                {lookup?.pin === pincode && lookup.result === "loading"
-                  ? "Finding your area…"
-                  : found?.status === "unavailable"
-                    ? stateFromPin(pincode)
-                      ? "We couldn't reach India Post, so we filled in the state from your PIN. Please check your city."
-                      : "We couldn't check this PIN right now. Type your city and choose your state."
-                    : ""}
-              </span>
-            </label>
-            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
-              City or town *
-              <input type="text" autoComplete="address-level2" list="city-options" value={city} onChange={(e) => setCity(e.target.value)} onBlur={touch("city")} placeholder="Fills in from your PIN" className={field("city")} />
-              <datalist id="city-options">
-                {(pinKnown?.cities ?? []).map((c) => <option key={c} value={c} />)}
-              </datalist>
-              {errorText("city")}
-            </label>
-          </div>
-
-          {isPin(pincode) && found?.status !== "not-found" ? (
-            <p className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)] tabular-nums">
-              {shipping === 0
-                ? "Delivery to this PIN code: free."
-                : `Delivery to this PIN code: ${formatInr(shipping)}, free over ${formatInr(freeAt)}.`}
-            </p>
+          {abroad ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                  Postcode or ZIP *
+                  <input
+                    type="text"
+                    autoComplete="postal-code"
+                    maxLength={10}
+                    value={pincode}
+                    onChange={(e) => changePincode(e.target.value)}
+                    onBlur={touch("pincode")}
+                    placeholder="e.g. 00000 or SW1A 1AA"
+                    className={field("pincode")}
+                  />
+                  {errorText("pincode")}
+                </label>
+                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                  City or town *
+                  <input
+                    type="text"
+                    autoComplete="address-level2"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    onBlur={touch("city")}
+                    className={field("city")}
+                  />
+                  {errorText("city")}
+                </label>
+              </div>
+              <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+                State, province or emirate (optional)
+                <input
+                  type="text"
+                  autoComplete="address-level1"
+                  value={region}
+                  onChange={(e) => setRegion(e.target.value)}
+                  className={`${INPUT} border-[var(--border-strong)]`}
+                />
+              </label>
+              <p
+                className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)] leading-relaxed"
+                data-international-note
+              >
+                Delivery to {countryName(country)}:{" "}
+                {shippingLater
+                  ? "the charge depends on the parcel's weight, so our team confirms it with you on WhatsApp before dispatch. It is not in the total below."
+                  : `${formatInr(shipping)}, included in the total below.`}{" "}
+                Import duties or taxes in {countryName(country)}, if any, are
+                paid by the receiver. Prices are in Indian rupees; your bank
+                converts them.
+              </p>
+            </>
           ) : null}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
-              State *
-              <select autoComplete="address-level1" value={region} onChange={(e) => setRegion(e.target.value)} onBlur={touch("region")} className={`${field("region")} cursor-pointer`}>
-                <option value="">Choose state</option>
-                {stateOptions.map((s) => <option key={s} value={s}>{s}</option>)}
-              </select>
-              {errorText("region")}
-            </label>
-            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
-              Area or locality
-              <input type="text" autoComplete="address-level3" list="area-options" value={area} onChange={(e) => setArea(e.target.value)} placeholder={pinKnown?.areas.length ? "Pick from the list or type" : "e.g. SR Nagar"} className={`${INPUT} border-[var(--border-strong)]`} />
-              <datalist id="area-options">
-                {(pinKnown?.areas ?? []).map((a) => <option key={a} value={a} />)}
-              </datalist>
-            </label>
-          </div>
+          {!abroad ? (
+            <>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                  PIN code *
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    autoComplete="postal-code"
+                    maxLength={6}
+                    value={pincode}
+                    onChange={(e) => changePincode(e.target.value)}
+                    onBlur={touch("pincode")}
+                    placeholder="6-digit PIN"
+                    className={`${field("pincode")} tabular-nums`}
+                  />
+                  {found?.status === "not-found" ? (
+                    <span className="text-xs font-medium text-[var(--accent-text)]">
+                      {errors.pincode}
+                    </span>
+                  ) : (
+                    errorText("pincode")
+                  )}
+                  <span
+                    aria-live="polite"
+                    className="text-xs font-normal text-[var(--text-muted)]"
+                  >
+                    {lookup?.pin === pincode && lookup.result === "loading"
+                      ? "Finding your area…"
+                      : found?.status === "unavailable"
+                        ? stateFromPin(pincode)
+                          ? "We couldn't reach India Post, so we filled in the state from your PIN. Please check your city."
+                          : "We couldn't check this PIN right now. Type your city and choose your state."
+                        : ""}
+                  </span>
+                </label>
+                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                  City or town *
+                  <input
+                    type="text"
+                    autoComplete="address-level2"
+                    list="city-options"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                    onBlur={touch("city")}
+                    placeholder="Fills in from your PIN"
+                    className={field("city")}
+                  />
+                  <datalist id="city-options">
+                    {(pinKnown?.cities ?? []).map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
+                  {errorText("city")}
+                </label>
+              </div>
 
-          {pinKnown && pinKnown.areas.length > 1 ? (
-            <div className="flex flex-wrap gap-2" aria-label="Areas for this PIN code">
+              {!abroad && isPin(pincode) && found?.status !== "not-found" ? (
+                <p className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)] tabular-nums">
+                  {shipping === 0
+                    ? "Delivery to this PIN code: free."
+                    : `Delivery to this PIN code: ${formatInr(shipping)}, free over ${formatInr(freeAt)}.`}
+                </p>
+              ) : null}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                  State *
+                  <select
+                    autoComplete="address-level1"
+                    value={region}
+                    onChange={(e) => setRegion(e.target.value)}
+                    onBlur={touch("region")}
+                    className={`${field("region")} cursor-pointer`}
+                  >
+                    <option value="">Choose state</option>
+                    {stateOptions.map((s) => (
+                      <option key={s} value={s}>
+                        {s}
+                      </option>
+                    ))}
+                  </select>
+                  {errorText("region")}
+                </label>
+                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                  Area or locality
+                  <input
+                    type="text"
+                    autoComplete="address-level3"
+                    list="area-options"
+                    value={area}
+                    onChange={(e) => setArea(e.target.value)}
+                    placeholder={
+                      pinKnown?.areas.length
+                        ? "Pick from the list or type"
+                        : "e.g. SR Nagar"
+                    }
+                    className={`${INPUT} border-[var(--border-strong)]`}
+                  />
+                  <datalist id="area-options">
+                    {(pinKnown?.areas ?? []).map((a) => (
+                      <option key={a} value={a} />
+                    ))}
+                  </datalist>
+                </label>
+              </div>
+            </>
+          ) : null}
+
+          {!abroad && pinKnown && pinKnown.areas.length > 1 ? (
+            <div
+              className="flex flex-wrap gap-2"
+              aria-label="Areas for this PIN code"
+            >
               {pinKnown.areas.slice(0, 6).map((a) => (
-                <button key={a} type="button" aria-pressed={area === a} onClick={() => setArea(a)} className={`control-transition rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer ${area === a ? "border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--text-primary)]" : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)]"}`}>
+                <button
+                  key={a}
+                  type="button"
+                  aria-pressed={area === a}
+                  onClick={() => setArea(a)}
+                  className={`control-transition rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer ${area === a ? "border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--text-primary)]" : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)]"}`}
+                >
                   {a}
                 </button>
               ))}
@@ -383,35 +693,71 @@ export default function CheckoutPage() {
 
           <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
             House or flat number, building, street, landmark *
-            <textarea rows={2} autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} onBlur={touch("address")} className={`${field("address")} h-auto py-3`} />
+            <textarea
+              rows={2}
+              autoComplete="street-address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              onBlur={touch("address")}
+              className={`${field("address")} h-auto py-3`}
+            />
             {errorText("address")}
           </label>
 
           <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
             Gift or packing note (optional)
-            <input type="text" value={giftNote} onChange={(e) => setGiftNote(e.target.value)} placeholder="Greeting card note or spice preference" className={`${INPUT} border-[var(--border-strong)]`} />
+            <input
+              type="text"
+              value={giftNote}
+              onChange={(e) => setGiftNote(e.target.value)}
+              placeholder="Greeting card note or spice preference"
+              className={`${INPUT} border-[var(--border-strong)]`}
+            />
           </label>
 
           <label className="flex items-start gap-3 text-sm text-[var(--text-primary)] cursor-pointer">
-            <input type="checkbox" name="offers" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
-            <span>Send me offers and new products on WhatsApp or email. You can stop any time.</span>
+            <input
+              type="checkbox"
+              name="offers"
+              checked={offers}
+              onChange={(e) => setOffers(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+            />
+            <span>
+              Send me offers and new products on WhatsApp or email. You can stop
+              any time.
+            </span>
           </label>
           <p className="-mt-2 text-xs text-[var(--text-muted)]">
-            We use your details to deliver this order and keep in touch about it. See our{" "}
-            <Link href="/privacy" className="underline underline-offset-2 hover:text-[var(--accent-text)]">privacy policy</Link>.
+            We use your details to deliver this order and keep in touch about
+            it. See our{" "}
+            <Link
+              href="/privacy"
+              className="underline underline-offset-2 hover:text-[var(--accent-text)]"
+            >
+              privacy policy
+            </Link>
+            .
           </p>
 
           <div className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)]">
             <p className="font-medium">Payment</p>
             <p className="mt-1 text-[var(--text-muted)] leading-relaxed">
-              Nothing is charged now. After you place the order, our team
-              confirms it on WhatsApp or a call and sends a UPI payment link.
-              Online payment by UPI and card is coming soon.
+              {abroad
+                ? online?.enabled
+                  ? "Pay on the next step by international card in a secure Razorpay window, in Indian rupees. Nothing is charged until then."
+                  : "Nothing is charged now. After you place the order, our team confirms it and the delivery charge on WhatsApp and sends a payment link."
+                : online?.enabled
+                  ? "Pay on the next step by UPI, card or net banking, in a secure Razorpay window. Nothing is charged until then."
+                  : "Nothing is charged now. After you place the order, our team confirms it on WhatsApp or a call and sends a UPI payment link."}
             </p>
           </div>
 
           {submitError ? (
-            <p role="alert" className="text-sm font-medium text-[var(--accent-text)] bg-[var(--accent-tint)] rounded-lg px-4 py-3">
+            <p
+              role="alert"
+              className="text-sm font-medium text-[var(--accent-text)] bg-[var(--accent-tint)] rounded-lg px-4 py-3"
+            >
               {submitError}
             </p>
           ) : null}
@@ -421,7 +767,9 @@ export default function CheckoutPage() {
             disabled={placing}
             className="control-transition w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-6 py-4 text-base font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-60"
           >
-            {placing ? "Placing order…" : `Place order · ${formatInr(total)}`}
+            {placing
+              ? "Placing order…"
+              : `${online?.enabled ? "Place order & pay" : "Place order"} · ${formatInr(total)}`}
           </button>
         </form>
 
@@ -430,26 +778,50 @@ export default function CheckoutPage() {
             <h2 className="font-display text-xl font-medium text-[var(--text-primary)] tabular-nums">
               Items ({totalCount})
             </h2>
-            <Link href="/cart" className="control-transition text-xs font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]">
+            <Link
+              href="/cart"
+              className="control-transition text-xs font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+            >
               Edit bag
             </Link>
           </div>
 
           <ul className="divide-y divide-[var(--border)] max-h-80 overflow-y-auto pr-1">
             {items.map((item) => {
-              const line = bag.lines.find((l) => l.variantId === item.variantId);
+              const line = bag.lines.find(
+                (l) => l.variantId === item.variantId,
+              );
               return (
-                <li key={item.variantId} className="py-3 flex gap-3 items-center">
+                <li
+                  key={item.variantId}
+                  className="py-3 flex gap-3 items-center"
+                >
                   <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-[var(--surface-subtle)] shrink-0">
-                    <Image src={item.image} alt={item.name} fill sizes="56px" className="object-cover" />
+                    <Image
+                      src={item.image}
+                      alt={item.name}
+                      fill
+                      sizes="56px"
+                      className="object-cover"
+                    />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[var(--text-primary)] truncate">{item.name}</p>
+                    <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                      {item.name}
+                    </p>
                     <p className="text-xs text-[var(--text-secondary)] tabular-nums">
                       {item.variantLabel} × {item.qty}
                     </p>
                     {line?.problem ? (
-                      <p className="text-xs font-medium text-[var(--accent-text)]">{line.problem}</p>
+                      <p className="text-xs font-medium text-[var(--accent-text)]">
+                        {line.problem}
+                      </p>
+                    ) : staysInIndia.some(
+                        (s) => s.variantId === item.variantId,
+                      ) ? (
+                      <p className="text-xs font-medium text-[var(--accent-text)]">
+                        Delivered within India only
+                      </p>
                     ) : null}
                   </div>
                   <span className="text-sm font-medium text-[var(--text-primary)] tabular-nums">
@@ -461,7 +833,10 @@ export default function CheckoutPage() {
           </ul>
 
           <div className="border-t border-[var(--border)] pt-4">
-            <label className="text-sm font-medium text-[var(--text-primary)]" htmlFor="coupon">
+            <label
+              className="text-sm font-medium text-[var(--text-primary)]"
+              htmlFor="coupon"
+            >
               Coupon code
             </label>
             <div className="mt-2 flex gap-2">
@@ -479,12 +854,18 @@ export default function CheckoutPage() {
                 placeholder="e.g. WELCOME10"
                 className={`${INPUT} border-[var(--border-strong)] flex-1 min-w-0 uppercase`}
               />
-              <button type="button" onClick={applyCoupon} className="control-transition h-11 rounded-lg border border-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-tint)] cursor-pointer">
+              <button
+                type="button"
+                onClick={applyCoupon}
+                className="control-transition h-11 rounded-lg border border-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-tint)] cursor-pointer"
+              >
                 Apply
               </button>
             </div>
             {couponMessage ? (
-              <p className={`mt-2 text-xs font-medium ${coupon && coupon.ok ? "text-[var(--semantic-positive)]" : "text-[var(--accent-text)]"}`}>
+              <p
+                className={`mt-2 text-xs font-medium ${coupon && coupon.ok ? "text-[var(--semantic-positive)]" : "text-[var(--accent-text)]"}`}
+              >
                 {coupon && !coupon.ok ? coupon.reason : couponMessage}
               </p>
             ) : null}
@@ -493,33 +874,64 @@ export default function CheckoutPage() {
           <div className="space-y-2 border-t border-[var(--border)] pt-4 text-sm">
             <div className="flex justify-between text-[var(--text-secondary)]">
               <span>Subtotal</span>
-              <span className="font-medium text-[var(--text-primary)] tabular-nums">{formatInr(bag.subtotal)}</span>
+              <span className="font-medium text-[var(--text-primary)] tabular-nums">
+                {formatInr(bag.subtotal)}
+              </span>
             </div>
             {discount > 0 ? (
               <div className="flex justify-between text-[var(--text-secondary)]">
                 <span>Coupon {appliedCoupon}</span>
-                <span className="font-medium text-[var(--semantic-positive)] tabular-nums">−{formatInr(discount)}</span>
+                <span className="font-medium text-[var(--semantic-positive)] tabular-nums">
+                  −{formatInr(discount)}
+                </span>
               </div>
             ) : null}
             <div className="flex justify-between text-[var(--text-secondary)]">
               <span>Delivery</span>
               <span className="font-medium text-[var(--text-primary)] tabular-nums">
-                {shipping === 0 ? "Free" : formatInr(shipping)}
+                {shippingLater
+                  ? "Confirmed on WhatsApp"
+                  : shipping === 0
+                    ? "Free"
+                    : formatInr(shipping)}
               </span>
             </div>
-            {shipping > 0 ? (
+            {!abroad && shipping > 0 ? (
               <p className="text-xs text-[var(--text-muted)]">
-                Add {formatInr(freeAt - (bag.subtotal - discount))} more for free delivery.
+                Add {formatInr(freeAt - (bag.subtotal - discount))} more for
+                free delivery.
               </p>
             ) : null}
             <div className="flex justify-between items-baseline pt-2 border-t border-[var(--border)]">
-              <span className="font-medium text-[var(--text-primary)]">Total</span>
-              <span className="font-display text-2xl font-medium text-[var(--text-primary)] tabular-nums">{formatInr(total)}</span>
+              <span className="font-medium text-[var(--text-primary)]">
+                Total
+              </span>
+              <span className="font-display text-2xl font-medium text-[var(--text-primary)] tabular-nums">
+                {formatInr(total)}{" "}
+                <ApproxPrice
+                  amount={total}
+                  className="font-sans text-sm font-normal text-[var(--text-muted)]"
+                />
+              </span>
             </div>
-            <p className="text-xs text-[var(--text-muted)] tabular-nums">
-              Includes GST of {formatInrPaise(gst.total)}
-              {region ? (gst.kind === "intra" ? " (CGST + SGST)" : " (IGST)") : ""}.
-            </p>          </div>
+            {abroad ? (
+              <p className="text-xs text-[var(--text-muted)]">
+                No GST: export of goods (zero-rated).
+                {shippingLater ? " Delivery charge not included." : ""}
+              </p>
+            ) : (
+              <p className="text-xs text-[var(--text-muted)] tabular-nums">
+                Includes GST of {formatInrPaise(gst.total)}
+                {region
+                  ? gst.kind === "intra"
+                    ? " (CGST + SGST)"
+                    : " (IGST)"
+                  : ""}
+                .
+              </p>
+            )}
+            <CurrencyPicker className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs text-[var(--text-muted)]" />
+          </div>
         </aside>
       </div>
     </div>

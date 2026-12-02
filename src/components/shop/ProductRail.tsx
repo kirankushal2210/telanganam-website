@@ -7,9 +7,11 @@ import type { Product } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
 import { useCart } from "@/context/CartContext";
 import { formatPrice } from "@/lib/format";
+import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
 import { WishlistButton } from "@/components/shop/WishlistButton";
+import { VegMark } from "@/components/shop/VegMark";
 
 /* The product card used everywhere (DESIGN.md): white card on the warm
    canvas, 8px corners, 1:1 photo for food and gifts, 4:5 for handlooms;
@@ -77,7 +79,7 @@ export function ProductTile({
           src={product.image}
           alt=""
           fill
-          priority={priority}
+          preload={priority}
           sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 340px"
           className="object-cover"
         />
@@ -89,7 +91,8 @@ export function ProductTile({
       </Link>
 
       <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <h3 className="text-[15px] sm:text-base font-semibold leading-snug text-[var(--text-primary)]">
+        <h3 className="flex items-start gap-1.5 text-[15px] sm:text-base font-semibold leading-snug text-[var(--text-primary)]">
+          {product.veg ? <VegMark kind={product.veg} compact size={14} className="mt-[3px] shrink-0" /> : null}
           <Link href={href} className="hover:underline underline-offset-2">
             {product.name}
           </Link>
@@ -145,7 +148,7 @@ export function ProductTile({
 
         <div className="mt-auto pt-3">
           <p aria-live="polite" className="text-base font-semibold tabular-nums text-[var(--text-primary)]">
-            {formatPrice(price)}
+            {formatPrice(price)} <ApproxPrice amount={typeof price === "number" ? price : null} />
           </p>
 
           <div className="mt-3">
@@ -180,7 +183,9 @@ export function ProductTile({
                 type="button"
                 onClick={add}
                 disabled={loading || soldOut || unpriced}
-                aria-label={`Add ${product.name}, ${variant.weightOrMeasure}, to bag`}
+                // The accessible name starts with the visible text (WCAG 2.5.3); a
+                // disabled button keeps just its visible text
+                aria-label={loading || soldOut || unpriced ? undefined : `Add to bag: ${product.name}, ${variant.weightOrMeasure}`}
                 className="w-full h-11 rounded-[var(--radius-button)] bg-[var(--accent)] text-sm font-semibold text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)] transition-colors duration-150"
               >
                 {loading ? "Checking stock…" : soldOut ? "Sold out" : unpriced ? "Price on WhatsApp" : "Add to bag"}

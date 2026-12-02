@@ -31,10 +31,20 @@ export interface Product {
   shortDesc: string;
   story: string;
   image: string;
+  // More photos shown after the main one on the product page, e.g.
+  // ["/images/mutton-masala-2.jpg", "/images/mutton-masala-back.jpg"]
+  gallery?: string[];
   // Required credit for openly licensed photos
   imageCredit?: { text: string; href: string };
   featured?: boolean;
   variants: ProductVariant[];
+  // Food only: the FSSAI veg / non-veg mark, and the common allergens among
+  // the ingredients ([] = none of the listed ingredients is one)
+  veg?: "veg" | "non-veg";
+  allergens?: string[];
+  // Can be sent outside India. Leave unset to follow the rule in
+  // isExportable(): fresh sweets and boxes that hold them stay in India.
+  exportable?: boolean;
   ingredientsOrMaterial: string[];
   preparationOrCare: string;
   shelfLifeOrOrigin: string;
@@ -98,6 +108,8 @@ export const PRODUCTS: Product[] = [
     te: "మటన్ మసాలా",
     category: "masalas",
     subType: "spice-blend",
+    veg: "veg",
+    allergens: [],
     shortDesc: "Home-style mutton curry masala stone-ground with whole aromatics",
     story:
       "Ground in small batches for Sunday curries and family dawaths. Whole green cardamom, cloves, cinnamon, star anise, red chillies, and fennel are slowly roasted before milling.",
@@ -145,6 +157,8 @@ export const PRODUCTS: Product[] = [
     te: "చికెన్ మసాలా",
     category: "masalas",
     subType: "spice-blend",
+    veg: "veg",
+    allergens: [],
     shortDesc: "Roasted red chilli, coriander, and curry leaf blend for curry and fry",
     story:
       "Formulated for natukodi pulusu and crisp kodi vepudu. Sun-dried red chillies, coriander seeds, cumin, and fresh curry leaves are milled for steady Telangana heat.",
@@ -192,6 +206,8 @@ export const PRODUCTS: Product[] = [
     te: "బోటీ మసాలా",
     category: "masalas",
     subType: "spice-blend",
+    veg: "veg",
+    allergens: [],
     shortDesc: "Coarse roasted spice and dry coconut blend for boti curry",
     story:
       "Boti curry is a staple of a Telangana dawath. Dark-roasted black pepper and cloves meet toasted kopra so the gravy thickens with smoky depth.",
@@ -239,6 +255,8 @@ export const PRODUCTS: Product[] = [
     te: "తలకాయ మసాలా",
     category: "masalas",
     subType: "spice-blend",
+    veg: "veg",
+    allergens: [],
     shortDesc: "Mortar-ground fenugreek, garlic, and spice blend for talakaya kura",
     story:
       "Slow-cooked talakaya kura asks for toasted fenugreek, coriander, cumin, and whole black pepper pounded in small batches so the broth balances rich marrow.",
@@ -286,6 +304,8 @@ export const PRODUCTS: Product[] = [
     te: "సకినాలు",
     category: "pindi-vantalu",
     subType: "savoury",
+    veg: "veg",
+    allergens: ["Sesame", "Peanut (groundnut oil)"],
     shortDesc: "Hand-piped rice flour, sesame, and ajwain spirals",
     story:
       "Local raw rice is soaked overnight, hand-piped into concentric rings onto cotton cloth, and fried golden in fresh groundnut oil with sesame seeds and ajwain.",
@@ -332,6 +352,8 @@ export const PRODUCTS: Product[] = [
     te: "చెక్కలు",
     category: "pindi-vantalu",
     subType: "savoury",
+    veg: "veg",
+    allergens: ["Milk (butter)"],
     shortDesc: "Crisp rice-flour crackers with chana dal, chilli, and curry leaves",
     story:
       "Thin pressed rice-flour discs dotted with soaked split Bengal gram, crushed red chillies, cumin, and fresh curry leaves.",
@@ -378,6 +400,8 @@ export const PRODUCTS: Product[] = [
     te: "మురుకులు",
     category: "pindi-vantalu",
     subType: "savoury",
+    veg: "veg",
+    allergens: ["Sesame", "Milk (butter)", "Peanut (groundnut oil)"],
     shortDesc: "Crisp star-pressed rice and urad flour spirals fried fresh",
     story:
       "Rice flour blended with roasted urad dal flour and cumin is pressed through brass moulds into light golden coils.",
@@ -423,6 +447,8 @@ export const PRODUCTS: Product[] = [
     te: "అరిసెలు",
     category: "pindi-vantalu",
     subType: "sweet",
+    veg: "veg",
+    allergens: ["Sesame", "Milk (ghee)"],
     shortDesc: "Soft-crisp rice flour and jaggery discs topped with white sesame",
     story:
       "Wet-milled rice flour folded into warm Telangana bellam syrup, pressed golden in ghee and groundnut oil, and finished with toasted sesame.",
@@ -469,6 +495,8 @@ export const PRODUCTS: Product[] = [
     te: "గరిజెలు",
     category: "pindi-vantalu",
     subType: "sweet",
+    veg: "veg",
+    allergens: ["Wheat (gluten)", "Milk (ghee)"],
     shortDesc: "Flaky half-moon pastries filled with coconut, jaggery, and cardamom",
     story:
       "Crisp crescent pastry pockets stuffed with dry coconut, roasted chana dal, and fragrant cardamom, then braided along the edge by hand.",
@@ -513,6 +541,8 @@ export const PRODUCTS: Product[] = [
     te: "బెల్లం గవ్వలు",
     category: "pindi-vantalu",
     subType: "sweet",
+    veg: "veg",
+    allergens: ["Wheat (gluten)", "Milk (ghee)"],
     shortDesc: "Ridged shell-shaped wheat bites coated in dark palm jaggery",
     story:
       "Rolled piece by piece across a ridged wooden board into cowrie shells, fried crisp, and glazed in warm cardamom-scented bellam syrup.",
@@ -557,6 +587,8 @@ export const PRODUCTS: Product[] = [
     te: "నువ్వుల ఉండలు",
     category: "pindi-vantalu",
     subType: "sweet",
+    veg: "veg",
+    allergens: ["Sesame"],
     shortDesc: "Roasted sesame and unrefined jaggery laddus rolled by hand",
     story:
       "Dry-roasted white and black sesame seeds bound while warm in slow-simmered jaggery syrup with zero refined sugar.",
@@ -601,6 +633,8 @@ export const PRODUCTS: Product[] = [
     te: "సున్నుండలు",
     category: "pindi-vantalu",
     subType: "sweet",
+    veg: "veg",
+    allergens: ["Milk (ghee)"],
     shortDesc: "Slow-roasted urad dal laddus blended with jaggery and desi ghee",
     story:
       "Whole black-gram is roasted until nutty, coarse-milled, and hand-shaped with powdered jaggery and warm cow ghee.",
@@ -851,6 +885,8 @@ export const PRODUCTS: Product[] = [
     te: "తెలంగాణ మసాలా కాంబో బాక్స్",
     category: "combos",
     subType: "gift-box",
+    veg: "veg",
+    allergens: [],
     shortDesc: "Mutton, Chicken, Boti, and Talakaya masalas packed together",
     story:
       "All four stone-ground non-veg masala blends from the Pakka Telangana kitchen packed in one box with preparation notes.",
@@ -889,6 +925,8 @@ export const PRODUCTS: Product[] = [
     te: "పండుగ పిండి వంటల బాక్స్",
     category: "combos",
     subType: "gift-box",
+    veg: "veg",
+    allergens: ["Sesame", "Peanut (groundnut oil)", "Milk (butter, ghee)", "Wheat (gluten)"],
     shortDesc: "Sakinalu, Chekkalu, Ariselu, Bellam Gavvalu, and Sunnundalu assortment",
     story:
       "Five Telangana snacks and jaggery sweets packed together in food-grade festival boxes for family visits and wedding return gifts.",
@@ -926,6 +964,8 @@ export const PRODUCTS: Product[] = [
     te: "తెలంగాణం ఉత్సవ ట్రంక్",
     category: "combos",
     subType: "gift-box",
+    veg: "veg",
+    allergens: ["Sesame", "Peanut (groundnut oil)", "Milk (ghee)"],
     shortDesc: "Pochampally Ikat Dupatta with the 4-Masala Box and Pindi Vantalu",
     story:
       "Brings together a Pochampally double-ikat cotton dupatta, four stone-ground masalas, and fresh Sakinalu and Ariselu for gifting.",
@@ -954,6 +994,22 @@ export const PRODUCTS: Product[] = [
 
 export function getProductBySlug(slug: string): Product | undefined {
   return PRODUCTS.find((p) => p.slug === slug);
+}
+
+// Every photo of a product, main photo first, without repeats
+// Whether a product can be sent outside India. Fresh sweets (and the gift
+// boxes that hold them) don't keep well enough for international transit;
+// masalas, savoury pindi vantalu and handlooms travel fine.
+const SWEET_BOXES = new Set(["panduga-pindi-box", "telanganam-utsav-hamper"]);
+export function isExportable(product: Product): boolean {
+  if (typeof product.exportable === "boolean") return product.exportable;
+  if (product.subType === "sweet") return false;
+  if (product.subType === "gift-box") return !SWEET_BOXES.has(product.id);
+  return true;
+}
+
+export function productPhotos(product: Product): string[] {
+  return [...new Set([product.image, ...(product.gallery ?? [])])];
 }
 
 export function getCategoryMeta(id: ProductCategory): CategoryMeta {

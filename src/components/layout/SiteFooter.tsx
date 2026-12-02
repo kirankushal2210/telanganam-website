@@ -4,6 +4,9 @@ import React from "react";
 import Link from "next/link";
 import { useCart } from "@/context/CartContext";
 import { SITE_CONFIG } from "@/data/config";
+import { NewsletterForm } from "@/components/layout/NewsletterForm";
+import { CookieSettingsLink } from "@/components/layout/ConsentBanner";
+import { CurrencyPicker } from "@/components/shop/ApproxPrice";
 import { FAMILY_BRANDS } from "@/data/services";
 import { CATEGORY_GROUPS } from "@/data/sections";
 
@@ -102,8 +105,17 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-[rgba(252,250,248,0.16)]">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 py-5 flex flex-col sm:flex-row sm:justify-between gap-1 text-xs text-[var(--on-forest-muted)]">
-          <p>© 2026 {SITE_CONFIG.brandName}, a Pakka Telangana family company</p>
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 py-8">
+          <NewsletterForm />
+        </div>
+      </div>
+
+      <div className="border-t border-[rgba(252,250,248,0.16)]">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 py-5 flex flex-col sm:flex-row sm:flex-wrap sm:justify-between gap-1 text-xs text-[var(--on-forest-muted)]">
+          <p>
+            © 2026 {SITE_CONFIG.brandName}, a Pakka Telangana family company
+            {SITE_CONFIG.fssai ? ` · FSSAI Lic. No. ${SITE_CONFIG.fssai}` : null}
+          </p>
           <nav aria-label="Policies" className="flex flex-wrap gap-x-4 gap-y-1">
             {[
               ["/terms", "Terms"],
@@ -115,7 +127,9 @@ export function SiteFooter() {
                 {label}
               </Link>
             ))}
+            <CookieSettingsLink className="inline-flex items-center min-h-11 sm:min-h-0 hover:text-[var(--on-forest)] underline-offset-4 hover:underline" />
           </nav>
+          <CurrencyPicker className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:basis-full sm:order-last" />
           {SITE_CONFIG.illustrativePhotos ? (
             <p>Product and event photographs are illustrative until studio photography is ready</p>
           ) : null}

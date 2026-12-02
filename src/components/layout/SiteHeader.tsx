@@ -9,7 +9,7 @@ import { SITE_CONFIG } from "@/data/config";
 import { PRODUCTS } from "@/data/catalog";
 import { formatInr } from "@/lib/format";
 import { searchCatalog } from "@/lib/search";
-import { BagIcon, CloseIcon, MenuIcon, SearchIcon } from "@/components/brand/Icons";
+import { BagIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/brand/Icons";
 import { NavIcon, type NavIconName } from "@/components/brand/NavIcons";
 import { SubIcon } from "@/components/brand/SubIcons";
 import { HeartIcon } from "@/components/shop/WishlistButton";
@@ -488,6 +488,9 @@ function MobileDrawer({ onClose, pathname }: { onClose: () => void; pathname: st
             <Link href="/track" onClick={onClose} className="flex items-center justify-center h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] text-sm font-medium text-[var(--text-primary)]">
               Track your order
             </Link>
+            <Link href="/account" onClick={onClose} className="flex items-center justify-center h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] text-sm font-medium text-[var(--text-primary)]">
+              Your account
+            </Link>
           </div>
         </nav>
       </div>
@@ -523,7 +526,9 @@ export function SiteHeader() {
       {/* Desktop: row 1 (76px) and the brand line (32px) scroll away together
           (sticky at -108px) while the category row stays pinned */}
       <header className="sticky top-0 lg:-top-[108px] z-40 bg-[var(--surface)] border-b border-[var(--border)]">
-        <div className={`${CONTAINER} h-16 lg:h-[76px] grid grid-cols-[1fr_auto_1fr] items-center gap-3`}>
+        {/* Phones: menu, logo in the middle, icons. Desktop: logo on the left,
+            then search, Track order and the icons on the right. */}
+        <div className={`${CONTAINER} h-16 lg:h-[76px] grid grid-cols-[1fr_auto_1fr] lg:grid-cols-[auto_1fr_auto] items-center gap-3`}>
           <div className="flex items-center">
             <button
               ref={menuButtonRef}
@@ -536,16 +541,19 @@ export function SiteHeader() {
             >
               <MenuIcon className="w-5 h-5" />
             </button>
-            <div className="hidden lg:block w-full">
-              <HeaderSearch />
-            </div>
+            <Link href="/" className="hidden lg:flex items-center min-h-11 rounded-[var(--radius-button)]" aria-label={`${SITE_CONFIG.brandName} home`}>
+              <span aria-hidden="true" className="logo-mark h-14" />
+            </Link>
           </div>
 
-          <Link href="/" className="flex items-center min-h-11 rounded-[var(--radius-button)]" aria-label={`${SITE_CONFIG.brandName} home`}>
-            <span aria-hidden="true" className="logo-mark h-10 lg:h-14" />
+          <Link href="/" className="flex lg:hidden items-center min-h-11 rounded-[var(--radius-button)]" aria-label={`${SITE_CONFIG.brandName} home`}>
+            <span aria-hidden="true" className="logo-mark h-10" />
           </Link>
 
           <div className="flex items-center justify-end gap-1 sm:gap-2">
+            <div className="hidden lg:block w-[280px] xl:w-[340px] mr-2">
+              <HeaderSearch />
+            </div>
             <button
               ref={searchButtonRef}
               type="button"
@@ -561,6 +569,13 @@ export function SiteHeader() {
             >
               <TrackIcon className="w-[22px] h-[22px]" />
               Track order
+            </Link>
+            <Link
+              href="/account"
+              aria-label="Your account"
+              className="hidden sm:grid place-items-center w-11 h-11 rounded-[var(--radius-button)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+            >
+              <UserIcon className="w-[22px] h-[22px]" />
             </Link>
             <Link
               href="/wishlist"

@@ -6,7 +6,7 @@ import Image from "next/image";
 import {
   AnimatePresence,
   animate,
-  motion,
+  m,
   useMotionValue,
   useTransform,
 } from "motion/react";
@@ -14,7 +14,9 @@ import { useCart } from "@/context/CartContext";
 import { BagLineNotice, atMax } from "@/components/shop/BagLineNotice";
 import { SITE_CONFIG } from "@/data/config";
 import { formatInr, formatPrice } from "@/lib/format";
+import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { buildCartWhatsAppMessage } from "@/lib/whatsapp";
+import { useOnlinePayment } from "@/lib/payments/client";
 import {
   PointerVelocityTracker,
   TRANSITION_SHEET,
@@ -44,6 +46,7 @@ export function CartDrawer() {
     removeItem,
     dispatchWhatsApp,
   } = useCart();
+  const online = useOnlinePayment();
 
   const sheetRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -211,7 +214,7 @@ export function CartDrawer() {
           aria-modal="true"
           aria-label="Your Telanganam shopping bag"
         >
-          <motion.button
+          <m.button
             type="button"
             onClick={dismiss}
             initial={{ opacity: 0 }}
@@ -223,7 +226,7 @@ export function CartDrawer() {
             aria-label="Close shopping bag"
           />
 
-          <motion.aside
+          <m.aside
             ref={sheetRef}
             // The bag is always white, even over the dark brown home page
             data-page-theme="light"
@@ -374,6 +377,7 @@ export function CartDrawer() {
                     {!hasUnpricedItems
                       ? formatInr(subtotal)
                       : "Confirm on WhatsApp"}
+                    {!hasUnpricedItems ? <> <ApproxPrice amount={subtotal} /></> : null}
                   </span>
                 </div>
                 {hasExcludedLines ? (
@@ -381,8 +385,9 @@ export function CartDrawer() {
                 ) : null}
 
                 <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                  Delivery for your PIN code is added at checkout. There is no online
-                  payment yet: our team confirms your order and sends a UPI payment link.
+                  {online?.enabled
+                    ? "Delivery for your PIN code or country is added at checkout, where you pay by UPI, card or net banking."
+                    : "Delivery for your PIN code or country is added at checkout. There is no online payment yet: our team confirms your order and sends a UPI payment link."}
                 </p>
 
                 <div className="grid grid-cols-2 gap-2">
@@ -422,7 +427,7 @@ export function CartDrawer() {
                 </button>
               </div>
             ) : null}
-          </motion.aside>
+          </m.aside>
         </div>
       ) : null}
     </AnimatePresence>

@@ -59,6 +59,35 @@ test("quote: outside Telangana is all IGST", () => {
   assert.equal(q.zone, "india");
 });
 
+test("quote: outside India needs a postcode, has no GST, and the delivery charge is confirmed later", () => {
+  const q = quoteOrder({ lines: [{ variantId: "sakinalu-500g", qty: 2 }, { variantId: "mutton-masala-100g", qty: 1 }], pincode: "00000", country: "AE" });
+  assert.ok(q.ok);
+  assert.equal(q.zone, "international");
+  assert.equal(q.shipping, 0);
+  assert.equal(q.shippingToBeConfirmed, true);
+  assert.equal(q.tax.kind, "export");
+  assert.equal(q.tax.cgst + q.tax.sgst + q.tax.igst, 0);
+  // Zero-rated: the whole price is the taxable value
+  assert.equal(q.tax.taxable, q.total);
+  assert.equal(q.total, q.subtotal);
+  // India stays the default when no country is sent
+  const home = quoteOrder({ lines: [{ variantId: "sakinalu-500g", qty: 2 }], pincode: "500038" });
+  assert.ok(home.ok);
+  assert.equal(home.zone, "hyderabad");
+  assert.equal(home.shippingToBeConfirmed, false);
+});
+
+test("quote: outside India refuses fresh sweets, unknown countries and missing postcodes", () => {
+  const sweet = quoteOrder({ lines: [{ variantId: "ariselu-500g", qty: 1 }], pincode: "00000", country: "AE" });
+  assert.equal(sweet.ok, false);
+  if (!sweet.ok) assert.match(sweet.error, /within India only/);
+  const where = quoteOrder({ lines: [{ variantId: "sakinalu-500g", qty: 1 }], pincode: "00000", country: "ZZ" });
+  assert.equal(where.ok, false);
+  const noPost = quoteOrder({ lines: [{ variantId: "sakinalu-500g", qty: 1 }], pincode: "", country: "AE" });
+  assert.equal(noPost.ok, false);
+  if (!noPost.ok) assert.match(noPost.error, /postcode/i);
+});
+
 test("quote: uses catalogue prices, ignoring anything else sent", () => {
   const q = quoteOrder({
     lines: [{ variantId: "mutton-masala-250g", qty: 1, unitPrice: 1 } as never],

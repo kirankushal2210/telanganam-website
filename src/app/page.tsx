@@ -3,7 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { CategoryTabs, HomeProducts } from "@/components/home/HomeShopShowcase";
-import { EventTiles } from "@/components/home/EventTiles";
+import { HeroBanners } from "@/components/home/HeroBanners";
+import { HOME_BANNERS } from "@/data/banners";
 import { CATEGORY_GROUPS, EVENTS_SECTION, KITCHEN_LINKS, SHOP_SECTIONS } from "@/data/sections";
 import { CATEGORIES } from "@/data/catalog";
 import { FAMILY_BRANDS } from "@/data/services";
@@ -51,6 +52,44 @@ const ORGANIZATION = {
 };
 
 const CONTAINER = "mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12";
+
+// Home Events section: the three services, each with one booking button.
+// The href opens /book with that service already chosen in the form.
+const EVENT_SERVICES = [
+  {
+    id: "catering",
+    title: "Catering",
+    te: "క్యాటరింగ్",
+    line: "Telangana meals for dawaths at home, weddings, functions and office lunches.",
+    cta: "Book catering",
+    href: "/book?service=" + encodeURIComponent("Telangana catering"),
+    details: "/events/catering",
+    image: "/images/catering.jpg",
+    alt: "A Telangana meal on a banana leaf: bagara rice, mutton curry, dal and sakinalu, with marigolds",
+  },
+  {
+    id: "pandugas",
+    title: "Pandugas",
+    te: "పండుగలు",
+    line: "Maisamma and Yellamma pandugas and Bonalu at your place, with live stations.",
+    cta: "Book a panduga",
+    href: "/book?service=" + encodeURIComponent("Maisamma / Yellamma panduga"),
+    details: "/events/pandugas",
+    image: "/images/events.jpg",
+    alt: "Dappu drummers at a night celebration under marigold garlands and lights",
+  },
+  {
+    id: "artists",
+    title: "Book an artist",
+    te: "కళాకారులు",
+    line: "Dappu drummers, folk singers and storytellers from the Telangana Dhaba stage.",
+    cta: "Book an artist",
+    href: "/book?service=" + encodeURIComponent("Folk performance"),
+    details: "/events/artists",
+    image: "/images/service-artists.jpg",
+    alt: "Folk singers with microphones and women drummers in sarees performing on stage",
+  },
+];
 const BAND = "py-10 lg:py-[72px]";
 const PRIMARY =
   "inline-flex items-center justify-center h-12 rounded-[var(--radius-button)] bg-[var(--accent)] px-6 text-sm sm:text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150";
@@ -114,45 +153,19 @@ export default function HomePage() {
     <div>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(ORGANIZATION) }} />
 
-      {/* Brand hero: a short About line beside the Telangana celebration
-          photograph (Bathukamma, folk drummers, masalas, sarees, gift box),
-          on the photo's own cream ground (#FDF6EC). Text and photo sit side
-          by side at every size; on phones the buttons run full width below. */}
-      <section aria-labelledby="hero-heading" className="relative overflow-hidden bg-[#fdf6ec]">
+      {/* Home banners (src/data/banners.ts): one wide picture at a time,
+          each opening its section. The words on the pictures are repeated in
+          the alt text. The Plan an Event and Shop buttons follow below. */}
+      <section aria-labelledby="hero-heading" className="bg-[var(--surface)]">
         <h1 id="hero-heading" className="sr-only">
           The original taste, celebrations &amp; weaves of Telangana
         </h1>
-        <div
-          className={`${CONTAINER} grid grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-x-3 sm:gap-x-5 lg:gap-x-0 gap-y-6 py-8 sm:py-12 lg:py-14`}
-        >
-          <div className="relative z-10 col-start-1 row-start-1 sm:self-end">
-            <p lang="te" className="font-telugu text-sm sm:text-lg font-medium text-[var(--accent-text)]">
-              తెలంగాణ రుచులు, వేడుకలు, వన్నెలు
-            </p>
-            <p className="mt-2 sm:mt-4 font-hero font-medium text-[1rem] min-[400px]:text-[1.1rem] sm:text-[1.4rem] lg:text-[1.85rem] xl:text-[2.15rem] leading-[1.3] tracking-[-0.022em] text-[var(--hero-text)]">
-              {/* Each offering appears in turn with a turmeric underline
-                  drawing in (globals.css .hero-word), and opens its section */}
-              Telangana&apos;s <Link href="/events" className="hero-word font-bold text-[var(--hero-highlight)]" style={{ "--i": 0 } as React.CSSProperties}>events</Link>,{" "}
-              <Link href="/food?category=masalas" className="hero-word font-bold text-[var(--hero-highlight)]" style={{ "--i": 1 } as React.CSSProperties}>masalas</Link>,{" "}
-              <Link href="/food?category=pindi-vantalu" className="hero-word font-bold text-[var(--hero-highlight)]" style={{ "--i": 2 } as React.CSSProperties}>pindi vantalu</Link>,{" "}
-              <Link href="/handlooms" className="hero-word font-bold text-[var(--hero-highlight)]" style={{ "--i": 3 } as React.CSSProperties}>handloom sarees</Link> and{" "}
-              <Link href="/gifts" className="hero-word font-bold text-[var(--hero-highlight)]" style={{ "--i": 4 } as React.CSSProperties}>gifts</Link>, in one place, for your
-              occasions and your home across India.
-            </p>
-          </div>
-
-          <div className="hero-photo relative col-start-2 row-start-1 sm:row-span-2 aspect-[4/5] sm:aspect-[6/5] lg:-ml-12 [mask-image:linear-gradient(180deg,transparent_0%,#000_7%)] lg:[mask-image:linear-gradient(90deg,transparent_0%,#000_9%),linear-gradient(180deg,transparent_0%,#000_7%)] lg:[mask-composite:intersect]">
-            <Image
-              src="/images/hero-celebration-crop.webp"
-              alt=""
-              fill
-              priority
-              sizes="(max-width: 1023px) 50vw, 54vw"
-              className="object-cover object-[22%_center] sm:object-left"
-            />
-          </div>
-
-          <div className="col-span-2 sm:col-span-1 sm:col-start-1 sm:row-start-2 sm:self-start flex flex-col min-[420px]:flex-row min-[420px]:flex-wrap gap-3">
+        <HeroBanners banners={HOME_BANNERS} />
+        <div className={`${CONTAINER} flex flex-col items-center gap-3 pb-8 sm:pb-10 text-center`}>
+          <p lang="te" className="font-telugu text-sm sm:text-base font-medium text-[var(--accent-text)]">
+            తెలంగాణ రుచులు, వేడుకలు, వన్నెలు
+          </p>
+          <div className="flex flex-col min-[420px]:flex-row min-[420px]:flex-wrap justify-center gap-3 w-full min-[420px]:w-auto">
             <Link
               href={EVENTS_SECTION.href}
               className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] bg-[var(--accent)] px-7 text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150"
@@ -161,7 +174,7 @@ export default function HomePage() {
             </Link>
             <Link
               href={kitchen.href}
-              className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] border border-[var(--forest)] bg-[rgba(253,246,236,0.7)] px-7 text-base font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] transition-colors duration-150"
+              className="inline-flex items-center justify-center h-12 sm:h-[52px] rounded-[var(--radius-button)] border border-[var(--forest)] bg-[var(--surface)] px-7 text-base font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] transition-colors duration-150"
             >
               Shop {kitchen.label}
             </Link>
@@ -169,25 +182,45 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Category discovery, in the mandatory order (CATEGORY_GROUPS) */}
-      <nav aria-label="Shop and plan by category" id="sections" className="pt-10 lg:pt-[72px]">
+      {/* Category discovery, in the mandatory order (CATEGORY_GROUPS): square
+          photo tiles with the name and a Shop now button printed on the photo */}
+      <nav aria-labelledby="sections-heading" id="sections" className="pt-10 lg:pt-[72px]">
+        <div className={`${CONTAINER} mb-6 lg:mb-8 text-center`}>
+          <h2 id="sections-heading" className="font-display text-3xl sm:text-4xl text-[var(--text-primary)]">
+            Shop by category
+          </h2>
+          <span aria-hidden="true" className="mt-3 inline-block h-[3px] w-14 bg-[var(--turmeric)]" />
+        </div>
         <ul className={`${CONTAINER} grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6`}>
-          {CATEGORY_GROUPS.map((g) => (
+          {CATEGORY_GROUPS.map((g, i) => (
             <li key={g.id}>
-              <Link href={g.href} className="group block rounded-[var(--radius-card)]">
-                <div className="relative aspect-[4/5] overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]">
-                  <Image
-                    src={g.image}
-                    alt=""
-                    fill
-                    sizes="(max-width: 1023px) 50vw, 330px"
-                    className="object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-                  />
-                </div>
-                <h2 className="mt-3 font-display text-xl sm:text-2xl text-[var(--text-primary)] group-hover:underline underline-offset-4">
-                  {g.label}
-                </h2>
-                <p className="mt-0.5 text-sm text-[var(--text-muted)] leading-snug">{g.line}</p>
+              <Link
+                href={g.href}
+                className="group relative block aspect-square overflow-hidden bg-[var(--surface-subtle)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
+              >
+                <Image
+                  src={g.image}
+                  alt=""
+                  fill
+                  sizes="(max-width: 1023px) 50vw, 330px"
+                  // The first two tiles are on screen when the page opens on a phone
+                  preload={i < 2}
+                  className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                />
+                {/* A light shade so the white words read on any photo */}
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-[rgba(30,18,12,0.28)] transition-colors duration-300 group-hover:bg-[rgba(30,18,12,0.4)]"
+                />
+                <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">
+                  <h3 className="font-sans text-lg sm:text-2xl font-bold uppercase tracking-[0.08em] leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
+                    {g.label}
+                  </h3>
+                  <span className="sr-only">{g.line}</span>
+                  <span className="inline-flex items-center justify-center h-9 px-5 bg-white text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-primary)] shadow-sm transition-colors duration-150 group-hover:bg-[var(--turmeric)]">
+                    {g.id === "events" ? "Plan now" : "Shop now"}
+                  </span>
+                </span>
               </Link>
             </li>
           ))}
@@ -198,75 +231,77 @@ export default function HomePage() {
         <div className="ikat-rule" />
       </div>
 
-      {/* 01 Events & Celebrations: deep earth band; services, not products */}
-      <section
-        aria-labelledby="events-heading"
-        id="events"
-        data-home-section="events"
-        className="mt-10 lg:mt-[72px] bg-[var(--surface-deep)]"
-      >
-        <div className={`${CONTAINER} ${BAND}`}>
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            <div className="lg:col-span-5">
-              <SectionHeading n="01" id="events-heading" title="Events & Celebrations" te={EVENTS_SECTION.te} dark />
-              <p className="mt-4 max-w-[50ch] text-[var(--on-forest-muted)] leading-relaxed">
-                {EVENTS_SECTION.line} The cooks from our Pakka Telangana kitchens and the artists from the
-                Telangana Dhaba stage, for your dawath, wedding or panduga.
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
-                <Link
-                  href="/book"
-                  className="inline-flex items-center justify-center h-12 rounded-[var(--radius-button)] bg-[var(--turmeric)] px-6 text-sm sm:text-base font-semibold text-[var(--text-primary)] hover:bg-[#d9a748] transition-colors duration-150"
-                >
-                  Send an event enquiry
-                </Link>
-                <Link
-                  href={EVENTS_SECTION.href}
-                  className="inline-flex items-center justify-center h-12 rounded-[var(--radius-button)] border border-[var(--on-forest-muted)] px-6 text-sm sm:text-base font-semibold text-[var(--on-forest)] hover:bg-[rgba(252,250,248,0.08)] transition-colors duration-150"
-                >
-                  See all events
-                </Link>
-              </div>
-            </div>
-            <div className="lg:col-span-7 relative aspect-[16/10] overflow-hidden rounded-[var(--radius-editorial)]">
-              <Image
-                src={EVENTS_SECTION.image}
-                alt="A Telangana celebration with traditional food and decoration"
-                fill
-                sizes="(max-width: 1023px) 100vw, 56vw"
-                className="object-cover"
-              />
-            </div>
+      {/* 01 Events & Celebrations: three services, one action each (Hick’s
+          law: the visitor picks one of three, and nothing competes with the
+          three buttons). Each button opens the enquiry form with that service
+          already chosen. */}
+      <section aria-labelledby="events-heading" id="events" data-home-section="events" className="mt-10 lg:mt-[72px]">
+        <div className={`${CONTAINER} ${BAND} pt-0 lg:pt-0`}>
+          <div className="mx-auto max-w-2xl text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] tabular-nums text-[var(--accent-text)]">
+              01 &middot; Events &amp; Celebrations
+            </p>
+            <h2 id="events-heading" className="mt-2 font-display text-[clamp(2rem,4vw,3rem)] leading-[1.08] text-[var(--text-primary)]">
+              What are you planning?
+            </h2>
+            <p lang="te" className="mt-1 font-telugu text-base text-[var(--text-muted)]">
+              {EVENTS_SECTION.te}
+            </p>
+            <p className="mt-3 text-[var(--text-muted)] leading-relaxed">
+              Pick one. Tell us the date and the number of guests, and we confirm the rest on WhatsApp.
+            </p>
           </div>
-          <div className="mt-10 lg:mt-14">
-            <EventTiles tone="dark" />
-          </div>
+          <ul className="mt-8 lg:mt-12 grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-8">
+            {EVENT_SERVICES.map((s) => (
+              <li
+                key={s.id}
+                className="flex flex-col overflow-hidden rounded-[var(--radius-editorial)] border border-[var(--border)] bg-[var(--surface)]"
+              >
+                <div className="relative aspect-[4/3] bg-[var(--surface-subtle)]">
+                  <Image src={s.image} alt={s.alt} fill sizes="(max-width: 767px) 100vw, 33vw" className="object-cover" />
+                </div>
+                <div className="flex flex-1 flex-col p-5 sm:p-6">
+                  <h3 className="font-display text-2xl sm:text-[1.75rem] leading-tight text-[var(--text-primary)]">{s.title}</h3>
+                  <p lang="te" className="font-telugu text-sm text-[var(--text-muted)]">
+                    {s.te}
+                  </p>
+                  <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">{s.line}</p>
+                  <div className="mt-auto pt-5">
+                    <Link href={s.href} className={`${PRIMARY} w-full`}>
+                      {s.cta}
+                    </Link>
+                    <Link
+                      href={s.details}
+                      className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-[var(--text-muted)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+                    >
+                      What&rsquo;s included
+                    </Link>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      {/* 02 Telanganam Kitchen: cream band, category tabs and product cards */}
+      {/* 02 Telanganam Kitchen: light grey band, category tabs and product cards */}
       <section aria-labelledby="kitchen-heading" id="kitchen" data-home-section="kitchen" className="bg-[var(--surface-cream)]">
         <div className={`${CONTAINER} ${BAND}`}>
           <div className="flex flex-wrap items-end justify-between gap-6 mb-6">
-            <div className="max-w-2xl">
-              <SectionHeading n="02" id="kitchen-heading" title={kitchen.label} te={kitchen.te} />
-              <p className="mt-4 text-[var(--text-muted)] leading-relaxed">
-                Masalas roasted and stone-ground in small batches, and sakinalu, chekkalu, ariselu and
-                sunnundalu made by hand.
-              </p>
-            </div>
+            <SectionHeading n="02" id="kitchen-heading" title={kitchen.label} te={kitchen.te} />
             <Link href={kitchen.href} className={PRIMARY}>
               Shop {kitchen.label}
             </Link>
           </div>
           <CategoryTabs
             labelledBy="kitchen-heading"
+            all={{ label: "All", href: kitchen.href }}
             tabs={KITCHEN_LINKS.map((l, i) => ({ id: kitchen.categories[i], label: l.label, href: l.href }))}
           />
         </div>
       </section>
 
-      {/* 03 Handlooms & Traditional Textiles: white editorial band */}
+      {/* 03 Handlooms & Traditional Textiles: white band, heading and the product rail */}
       <section
         aria-labelledby="handlooms-heading"
         id="handlooms"
@@ -274,17 +309,8 @@ export default function HomePage() {
         className="bg-[var(--surface)] border-y border-[var(--border)]"
       >
         <div className={`${CONTAINER} ${BAND}`}>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-14 items-center">
-            <div className="relative aspect-[4/5] max-h-[640px] overflow-hidden rounded-[var(--radius-editorial)] bg-[var(--surface-subtle)]">
-              <Image
-                src="/images/gadwal-saree-photo.jpg"
-                alt="Gadwal saree with a woven silk border"
-                fill
-                sizes="(max-width: 767px) 100vw, 50vw"
-                className="object-cover"
-              />
-            </div>
-            <div>
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-2xl">
               <SectionHeading n="03" id="handlooms-heading" title="Handlooms & Traditional Textiles" te={handlooms.te} />
               <p className="mt-4 max-w-[50ch] text-[var(--text-muted)] leading-relaxed">
                 {handlooms.line} Pochampally double ikat has its pattern dyed into the thread before
@@ -306,12 +332,10 @@ export default function HomePage() {
                   </li>
                 ))}
               </ul>
-              <div className="mt-7">
-                <Link href={handlooms.href} className={PRIMARY}>
-                  Explore {handlooms.label}
-                </Link>
-              </div>
             </div>
+            <Link href={handlooms.href} className={PRIMARY}>
+              Explore {handlooms.label}
+            </Link>
           </div>
           <div className="mt-10 lg:mt-14">
             <h3 className="sr-only">Handloom pieces</h3>
@@ -320,8 +344,8 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 04 Gifts & Festive Hampers: turmeric-tint band, curated boxes */}
-      <section aria-labelledby="gifts-heading" id="gifts" data-home-section="gifts" className="bg-[var(--turmeric-tint)]">
+      {/* 04 Gifts & Festive Hampers: light grey band, curated boxes */}
+      <section aria-labelledby="gifts-heading" id="gifts" data-home-section="gifts" className="bg-[var(--surface-subtle)]">
         <div className={`${CONTAINER} ${BAND}`}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             <div className="lg:col-span-4">

@@ -1,6 +1,8 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { CatalogView, ShopCatalogView } from "@/components/shop/ShopCatalogView";
+import { HeroBanners } from "@/components/home/HeroBanners";
+import { SHOP_BANNERS } from "@/data/banners";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/shop" },
@@ -11,8 +13,11 @@ export const metadata: Metadata = {
 
 export default function ShopPage() {
   return (
-    <Suspense fallback={<CatalogView />}>
-      <ShopCatalogView />
-    </Suspense>
+    <>
+      <HeroBanners banners={SHOP_BANNERS.all} />
+      <Suspense fallback={<CatalogView />}>
+        <ShopCatalogView />
+      </Suspense>
+    </>
   );
 }

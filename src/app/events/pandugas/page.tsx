@@ -58,7 +58,7 @@ export default function PandugasPage() {
               src="/images/events.jpg"
               alt="Telangana dappu performers and courtyard cultural night"
               fill
-              priority
+              preload
               sizes="(max-width: 1024px) 100vw, 45vw"
               className="object-cover"
             />

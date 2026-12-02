@@ -150,7 +150,7 @@ try {
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id).resolve(msg.result ?? msg); pending.delete(msg.id); }
     if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description?.split("\n")[0]);
     // The server turning away a changed tracking link (tested on purpose) is expected
-    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open")) errors.push(msg.params.entry.text + (msg.params.entry.url ? " [" + msg.params.entry.url.replace(BASE, "").slice(0, 80) + "]" : ""));
+    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open") && !(/status of 401/.test(msg.params.entry.text) && String(msg.params.entry.url || "").includes("/api/newsletter"))) errors.push(msg.params.entry.text + (msg.params.entry.url ? " [" + msg.params.entry.url.replace(BASE, "").slice(0, 80) + "]" : ""));
     // Faked server answers (see fake() above), e.g. an India Post outage
     if (msg.method === "Fetch.requestPaused") {
       const hit = fakes.find((f) => msg.params.request.url.includes(f.match));
@@ -167,7 +167,7 @@ try {
   await go("/shop");
   const s0 = await store();
   check("Store seeds stock and batches on first visit", Boolean(s0?.ready !== undefined && s0.batches.length > 0), `${s0?.batches.length} batches`);
-  const added = await evaluate(`(() => { const b = document.querySelector('button[aria-label^="Add Mutton Masala"]'); if (!b) return false; b.click(); return true; })()`);
+  const added = await evaluate(`(() => { const b = document.querySelector('button[aria-label^="Add to bag: Mutton Masala"]'); if (!b) return false; b.click(); return true; })()`);
   await sleep(400);
   const cart = await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`);
   check("ADD puts Mutton Masala in the bag", added && cart.length === 1, `${cart.length} line(s)`);
@@ -232,8 +232,24 @@ try {
   check("Order records GST as CGST + SGST for Telangana", t && t.kind === "intra" && t.igst === 0 && Math.abs(t.taxable + t.cgst + t.sgst - order.total) < 0.011, t ? `taxable ${t.taxable}, CGST ${t.cgst}, SGST ${t.sgst}` : "none");
   check("Bag cleared after ordering", (await evaluate(`localStorage.getItem("telanganam_cart_v1")`)) === "[]");
   check("Confirmation page shows the thank-you message", (await bodyText()).includes("your order is placed"));
+  // No Razorpay keys on the test server: the page explains the UPI link instead of offering Pay now
+  const payStatus = await evaluate(`fetch("/api/payments/razorpay").then(r => r.json())`);
+  check("Online payment reports itself as off without Razorpay keys", payStatus && payStatus.enabled === false, JSON.stringify(payStatus));
+  check("Without online payment the order page explains the UPI link", (await bodyText()).includes("sends a UPI payment link") && !(await bodyText()).includes("Pay now"));
   const receipt = (await store()).orders.find((o) => o.number === orderNo)?.receipt ?? "";
   check("Server sealed the order into a tracking link", /^[A-Za-z0-9_-]{60,}$/.test(receipt) && (await bodyText()).includes("Copy tracking link"), receipt ? receipt.length + " characters" : "no link");
+  check("Confirmation page links to the proforma invoice", (await bodyText()).includes("Proforma invoice (PDF)"));
+
+  // 3b. Invoice: proforma until paid, GST figures from the order
+  await go(`/invoice?no=${orderNo}`);
+  const proforma = await bodyText();
+  const invoiceNo = orderNo.replace(/^TLG-/, "");
+  check("Invoice page shows a proforma invoice with the GST figures", /proforma invoice/i.test(proforma) && proforma.includes(invoiceNo) && proforma.includes("CGST") && proforma.includes("Payment pending") && /Rupees .* only/.test(proforma), proforma.slice(0, 120));
+  check("Invoice page is set up to print only the invoice", (await evaluate(`document.documentElement.dataset.print`)) === "invoice" && (await evaluate(`!!document.querySelector(".invoice-sheet")`)));
+  // Opened from the sealed tracking link, on any device
+  await go(`/invoice?r=${receipt}`);
+  await sleep(1500);
+  check("Invoice opens from the tracking link too", (await bodyText()).includes(invoiceNo), (await bodyText()).slice(0, 120));
 
   // 4. Tracking
   await go(`/track?no=${orderNo}`);
@@ -256,6 +272,11 @@ try {
   const shipped = (await store()).orders[0];
   check("Admin marks paid, packed and shipped", shipped.payment === "paid" && shipped.status === "shipped" && shipped.awb === "AWB123456", `${shipped.payment} / ${shipped.status}`);
 
+  // 5b. Once paid, the invoice becomes a tax invoice dated on the payment
+  await go(`/invoice?no=${orderNo}`);
+  const taxInvoice = await bodyText();
+  check("Paid order gets a tax invoice", /tax invoice/i.test(taxInvoice) && /Paid on /.test(taxInvoice) && !/proforma/i.test(taxInvoice), taxInvoice.slice(0, 120));
+
   // 6. Admin price change reaches the shop
   await go("/admin/products");
   await fill('input[aria-label="Selling price"]', "150");
@@ -276,23 +297,34 @@ try {
   const ORDER = "Events | Telanganam Kitchen | Handlooms | Gifts";
   const nav = await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button, nav[aria-label="Primary navigation"] [data-nav-item] > a')].map(a => a.textContent.trim()).join(" | ")`);
   check("Menu reads Events | Telanganam Kitchen | Handlooms | Gifts | Our Story", nav === ORDER + " | Our Story", nav);
-  const tiles = await evaluate(`[...document.querySelectorAll("#sections h2")].map(h => h.textContent.trim()).join(" | ")`);
-  check("Home category discovery runs Events, Kitchen, Handlooms, Gifts", tiles === ORDER, tiles);
+  const tiles = await evaluate(`[...document.querySelectorAll("#sections h3")].map(h => h.textContent.trim()).join(" | ")`);
+  check("Home category discovery runs Events, Kitchen, Handlooms, Gifts", tiles === ORDER, tiles === ORDER ? tiles : tiles + " || " + (await evaluate(`[...document.querySelectorAll("#sections")].map(n => n.parentElement.tagName + "#" + n.parentElement.id + "<" + n.parentElement.parentElement.tagName + "#" + n.parentElement.parentElement.id + (n.closest("[hidden]") ? "[hidden]" : "")).join(" ; ") + " mains=" + document.querySelectorAll("main").length + " url=" + location.href + " errs=" + ${JSON.stringify("")}`)) + " console=" + errors.slice(-3).join(" | "));
   const homeOrder = await evaluate(`[...document.querySelectorAll("[data-home-section]")].map(s => s.dataset.homeSection).join(",")`);
   check("Home sections 01–04 run events, kitchen, handlooms, gifts", homeOrder === "events,kitchen,handlooms,gifts", homeOrder);
   const footerShop = await evaluate(`[...document.querySelectorAll('footer nav')].filter(n => n.querySelector("h2")).map(n => n.querySelector("h2").textContent.trim()).join(",") + " / " + [...document.querySelectorAll('nav[aria-label="Footer: Shop"] a')].map(a => a.textContent.trim()).filter(t => ["Telanganam Kitchen","Handlooms","Gifts"].includes(t)).join(",")`);
   check("Footer puts Events first, then Kitchen, Handlooms, Gifts", footerShop.startsWith("Events,Shop") && footerShop.endsWith("Telanganam Kitchen,Handlooms,Gifts"), footerShop);
+  // Home banners: four pictures, the first loaded eagerly, arrows and dots change the slide
+  const bannerState = () => evaluate(`(() => { const s = document.querySelector("[data-hero-banners]"); if (!s) return "none"; const slides = [...s.querySelectorAll("[aria-roledescription=slide]")]; const current = slides.findIndex(l => l.getAttribute("aria-hidden") !== "true"); const imgs = slides.map(l => l.querySelector("img")); return slides.length + ":" + current + ":" + (imgs[0]?.getAttribute("loading") !== "lazy") + ":" + (imgs[0]?.getAttribute("src") || "").includes("hero-pindi-vantalu") + ":" + s.querySelectorAll('[data-banner-dot][aria-current="true"]').length; })()`);
+  check("Home shows the four banners with the first one loaded eagerly", (await bannerState()) === "4:0:true:true:1", await bannerState());
+  await evaluate(`document.querySelector('[data-hero-banners] button[aria-label="Next banner"]').click()`);
+  await sleep(200);
+  check("Next arrow moves to the folk heritage banner, linking to Events", (await bannerState()).startsWith("4:1:") && (await evaluate(`document.querySelector("[data-hero-banners] [aria-roledescription=slide]:nth-child(2) a").getAttribute("href")`)) === "/events", await bannerState());
+  await evaluate(`[...document.querySelectorAll("[data-hero-banners] [data-banner-dot]")][2].click()`);
+  await sleep(200);
+  check("Third dot opens the handloom banner, linking to Handlooms", (await bannerState()).startsWith("4:2:") && (await evaluate(`document.querySelector("[data-hero-banners] [aria-roledescription=slide]:nth-child(3) a").getAttribute("href")`)) === "/handlooms", await bannerState());
   check("Home hero buttons: Plan an event and Shop Telanganam Kitchen", await evaluate(`Boolean([...document.querySelectorAll('main a[href="/events"]')].some(a => a.textContent.trim().toLowerCase() === "plan an event") && [...document.querySelectorAll('main a[href="/food"]')].some(a => a.textContent.includes("Shop Telanganam Kitchen")))`));
-  check("Events section links to the enquiry form", await evaluate(`Boolean(document.querySelector('#events a[href="/book"]'))`));
+  check("Events section: three booking buttons, each opening the form with its service chosen", (await evaluate(`[...document.querySelectorAll('#events a[href^="/book?service="]')].map(a => a.textContent.trim()).join("|")`)) === "Book catering|Book a panduga|Book an artist", await evaluate(`[...document.querySelectorAll('#events a[href^="/book"]')].map(a => a.getAttribute("href")).join(" ")`));
   check("Home keeps the illustrative-photo note", (await bodyText()).includes("illustrative"));
   // Featured tabs: arrow key moves to the next tab and shows its products
+  // The All tab is open first: every kitchen product in one row, with a Next arrow
+  check("Kitchen opens on an All tab with more than four products and a Next arrow", (await evaluate(`document.querySelector('[role="tab"]')?.textContent`)) === "All" && (await evaluate(`document.querySelectorAll('#kitchen [role="tabpanel"] li').length`)) > 4 && (await evaluate(`Boolean(document.querySelector('#kitchen button[aria-label="Next All products"]'))`)), await evaluate(`document.querySelector('[role="tab"]')?.textContent + ":" + document.querySelectorAll('#kitchen [role="tabpanel"] li').length`));
   await evaluate(`document.querySelector('[role="tab"][aria-selected="true"]').focus()`);
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
   await sleep(200);
-  const tab = await evaluate(`document.activeElement?.getAttribute("role") + ":" + document.activeElement?.textContent + ":" + document.querySelector('[role="tabpanel"]').innerText.includes("Sakinalu")`);
+  const tab = await evaluate(`document.activeElement?.getAttribute("role") + ":" + document.activeElement?.textContent + ":" + document.querySelector('[role="tabpanel"]').innerText.includes("Mutton Masala")`);
   check("Each category in the menu has its own icon", await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] svg:first-child')].length >= 5`));
-  check("Kitchen tabs move with the arrow keys", tab === "tab:Pindi Vantalu:true", tab);
+  check("Kitchen tabs move with the arrow keys", tab === "tab:Masalas:true", tab);
   // Phone menu lists the four groups in the same order
   await evaluate(`document.querySelector('button[aria-label="Open menu"]').click()`);
   await sleep(300);
@@ -348,18 +380,18 @@ try {
   await go("/food");
   await evaluate(`(() => { const g = document.querySelector('[role="radiogroup"][aria-label="Mutton Masala size"]'); [...g.querySelectorAll("button")].find(b => b.textContent.trim() === "250 g").click(); })()`);
   await sleep(150);
-  await evaluate(`document.querySelector('button[aria-label="Add Mutton Masala, 250 g, to bag"]').click()`);
+  await evaluate(`document.querySelector('button[aria-label="Add to bag: Mutton Masala, 250 g"]').click()`);
   await evaluate(`(() => { const g = document.querySelector('[role="radiogroup"][aria-label="Sakinalu size"]'); [...g.querySelectorAll("button")].find(b => b.textContent.trim() === "1 kg").click(); })()`);
   await sleep(150);
-  await evaluate(`document.querySelector('button[aria-label="Add Sakinalu, 1 kg, to bag"]').click()`);
+  await evaluate(`document.querySelector('button[aria-label="Add to bag: Sakinalu, 1 kg"]').click()`);
   await sleep(300);
   await go("/handlooms");
   await fill('select[aria-label="Gadwal Saree size"]', "gadwal-saree-silk");
   await sleep(150);
-  await evaluate(`document.querySelector('button[aria-label^="Add Gadwal Saree"]').click()`);
+  await evaluate(`document.querySelector('button[aria-label^="Add to bag: Gadwal Saree"]').click()`);
   await sleep(300);
   await go("/gifts");
-  await evaluate(`document.querySelector('button[aria-label^="Add The Telanganam Utsav Trunk"]').click()`);
+  await evaluate(`document.querySelector('button[aria-label^="Add to bag: The Telanganam Utsav Trunk"]').click()`);
   await sleep(300);
   const lines = (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`)).map((l) => l.variantId + "×" + l.qty).sort().join(", ");
   check("Cards add the chosen sizes as separate bag lines", lines === "gadwal-saree-silk×1, mutton-masala-250g×1, sakinalu-1kg×1, utsav-hamper-std×1", lines);
@@ -375,6 +407,11 @@ try {
   await go("/food");
   const food = await bodyText();
   check("Telanganam Kitchen page shows masalas and pindi vantalu only", food.includes("Mutton Masala") && food.includes("Sakinalu") && !food.includes("Ikat Silk Saree"));
+  check("Food cards carry the vegetarian mark", (await evaluate(`document.querySelectorAll('article svg[aria-label="Vegetarian"]').length`)) >= 10);
+  await go("/food?diet=non-veg");
+  check("Non-veg filter explains that the masalas are spice blends", (await bodyText()).includes("Everything in our kitchen is vegetarian"));
+  await go("/food?diet=veg");
+  check("Veg filter keeps every kitchen product", /1[2-9] products/.test(await bodyText()), (await bodyText()).match(/\d+ products/)?.[0]);
   await go("/handlooms");
   const loom = await bodyText();
   check("Handlooms page shows only handlooms", loom.includes("Pochampally Ikat Silk Saree") && !loom.includes("Mutton Masala"), loom.includes("Mutton Masala") ? "Mutton Masala near: " + loom.slice(Math.max(0, loom.indexOf("Mutton Masala") - 80), loom.indexOf("Mutton Masala") + 40).replace(/s+/g, " ") : "saree missing");
@@ -655,12 +692,68 @@ try {
   check("Wishlist count leaves out products no longer sold", heart === "Wishlist, 1 item", heart);
   await evaluate(`localStorage.setItem("telanganam_wishlist_v1", "[]")`);
 
+  // 9j. Checkout from outside India: postcode instead of PIN, phone with
+  // country code, delivery charge confirmed later, no GST, "≈" prices
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ variantId: "sakinalu-500g", qty: 1 }])); sessionStorage.removeItem("telanganam_checkout_key")`);
+  await go("/checkout");
+  const setSelect = (selector, value) => evaluate(`(() => { const s = document.querySelector(${JSON.stringify(selector)}); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, ${JSON.stringify(value)}); s.dispatchEvent(new Event("change", { bubbles: true })); return s.value; })()`);
+  check("Checkout offers a country choice, India first", (await evaluate(`(() => { const s = document.querySelector('select[autocomplete="country"]'); return s && s.value === "IN" && s.options.length > 5; })()`)) === true);
+  await setSelect('select[autocomplete="country"]', "AE");
+  await sleep(300);
+  const abroadText = await bodyText();
+  check("Choosing the UAE asks for a postcode, drops the state list and explains the delivery charge", abroadText.includes("Postcode or ZIP") && abroadText.includes("Delivery to United Arab Emirates") && abroadText.includes("confirms it with you on WhatsApp") && !abroadText.includes("Choose state") && abroadText.includes("No GST: export of goods"), abroadText.slice(0, 80));
+  check("Prices switch to a dirham guide beside the rupee total", /≈\s*AED/.test(abroadText) && (await evaluate(`localStorage.getItem("telanganam_currency_v1")`)) === "AED", abroadText.match(/≈[^\n]{0,20}/)?.[0] ?? "no ≈");
+  await fill('input[autocomplete="name"]', "Fatima Test");
+  await fill('input[autocomplete="tel"]', "9876543210");
+  await fill('input[autocomplete="postal-code"]', "00000");
+  await fill('input[autocomplete="address-level2"]', "Dubai");
+  await fill('textarea[autocomplete="street-address"]', "Villa 12, Al Barsha");
+  await clickText("Place order");
+  await sleep(400);
+  check("An Indian 10-digit number is not enough abroad", (await bodyText()).includes("Enter your number with the country code"));
+  await fill('input[autocomplete="tel"]', "+971 50 123 4567");
+  await clickText("Place order");
+  await sleep(2500);
+  const abroadOrder = (await store()).orders[0];
+  check("The overseas order is saved as an export with no GST and the charge to be confirmed", abroadOrder && abroadOrder.customer.zone === "international" && abroadOrder.customer.country === "AE" && abroadOrder.customer.phone === "+971501234567" && abroadOrder.shipping === 0 && abroadOrder.tax?.kind === "export" && abroadOrder.tax.igst === 0 && abroadOrder.total === abroadOrder.subtotal - abroadOrder.discount, abroadOrder ? JSON.stringify({ zone: abroadOrder.customer.zone, country: abroadOrder.customer.country, total: abroadOrder.total, tax: abroadOrder.tax?.kind, at: await evaluate("location.pathname"), alert: await evaluate(`document.querySelector("[role=alert]")?.textContent ?? ""`) }) : "no order");
+  check("The server verified the overseas order's price", abroadOrder?.priceCheck?.status === "verified", JSON.stringify(abroadOrder?.priceCheck));
+  const abroadPage = await bodyText();
+  check("The order page shows the country and the WhatsApp delivery charge", abroadPage.includes("United Arab Emirates") && abroadPage.includes("Confirmed on WhatsApp") && abroadPage.includes("No GST"), abroadPage.slice(0, 80));
+  // Fresh sweets cannot go abroad
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ variantId: "ariselu-500g", qty: 1 }]))`);
+  await go("/checkout");
+  await setSelect('select[autocomplete="country"]', "AE");
+  await sleep(300);
+  check("A fresh sweet is marked as India-only when the country is abroad", (await bodyText()).includes("Delivered within India only"));
+  await evaluate(`localStorage.setItem("telanganam_currency_v1", "INR")`);
+
   // 9h. Shop policy pages and their footer links
   for (const [path, title] of [["/terms", "Terms and conditions"], ["/shipping-policy", "Shipping and delivery"], ["/refund-policy", "Refunds and cancellations"], ["/contact", "Contact us"]]) {
     await go(path, 1500);
     check(title + " page opens", (await evaluate(`document.querySelector("h1")?.textContent.trim()`)) === title);
   }
   check("Footer links to all four policy pages", await evaluate(`["/terms", "/shipping-policy", "/refund-policy", "/contact"].every((h) => document.querySelector('footer a[href="' + h + '"]'))`));
+
+  // Customer accounts: the header links to them; without Supabase keys the
+  // sign-in page says so and the account page sends visitors to sign in
+  check("Header links to the account page", await evaluate(`!!document.querySelector('header a[href="/account"]')`));
+
+  // Newsletter sign-up in the footer (the test server keeps the list in memory)
+  await fill("#newsletter-email", "panduga@example.com");
+  await clickText("Sign up");
+  for (let i = 0; i < 20 && !/on the list/.test(await bodyText()); i++) await sleep(250);
+  check("Footer newsletter sign-up is saved", (await bodyText()).includes("You're on the list"));
+  await fill("#newsletter-email", "panduga@example.com");
+  await clickText("Sign up");
+  for (let i = 0; i < 20 && !/already on the list/.test(await bodyText()); i++) await sleep(250);
+  check("Signing up twice says so", (await bodyText()).includes("already on the list"));
+  const nlList = await evaluate(`fetch("/api/newsletter", { headers: { "x-staff-key": ${JSON.stringify(STAFF_KEY)} } }).then(r => r.json())`);
+  check("Staff can list newsletter sign-ups with the staff key", nlList?.subscribers?.some((s) => s.email === "panduga@example.com"), JSON.stringify(nlList).slice(0, 100));
+  check("Newsletter list needs the staff key", (await evaluate(`fetch("/api/newsletter").then(r => r.status)`)) === 401);
+  await go("/account");
+  const accountUrl = await evaluate("location.pathname");
+  check("Account page sends a visitor who is not signed in to sign in", accountUrl === "/account/login", accountUrl);
+  check("Sign-in page explains accounts are not on until Supabase is set up", (await bodyText()).includes("Customer accounts are not switched on yet"));
 
   // 10. Reports and coupons pages render
   await go("/admin/reports");

@@ -1,8 +1,10 @@
 import { SITE_CONFIG } from "@/data/config";
+import { isExportable } from "@/data/catalog";
 import { findVariant } from "@/data/skus";
+import { INDIA, countryByCode, countryName, internationalEnabled } from "@/lib/international";
 import { istDate } from "@/lib/store/dates";
 import { computeTax } from "@/lib/store/tax";
-import { isHyderabadPin, isPin } from "@/lib/validate";
+import { isHyderabadPin, isPin, isPostcode } from "@/lib/validate";
 import type { Coupon, DeliveryZone, OrderTax } from "@/lib/store/types";
 
 /* Pricing that both the browser and the server can run. The server version
@@ -16,8 +18,11 @@ import type { Coupon, DeliveryZone, OrderTax } from "@/lib/store/types";
    refusing them. Once-per-customer and usage limits also need the database;
    the browser still checks them. */
 
-// Delivery charge for what is left after the coupon
+// Delivery charge for what is left after the coupon. Outside India there is
+// no free-delivery threshold: the configured rate, or 0 while the charge is
+// confirmed on WhatsApp (see shippingToBeConfirmed)
 export function deliveryFee(subtotalAfterDiscount: number, zone: DeliveryZone) {
+  if (zone === "international") return subtotalAfterDiscount <= 0 ? 0 : SITE_CONFIG.international.shipping ?? 0;
   const free =
     zone === "hyderabad"
       ? SITE_CONFIG.freeDeliveryThresholdHyderabad
@@ -29,6 +34,11 @@ export function deliveryFee(subtotalAfterDiscount: number, zone: DeliveryZone) {
 }
 
 export const zoneForPin = (pin: string): DeliveryZone => (isHyderabadPin(pin) ? "hyderabad" : "india");
+
+// true when the delivery charge is not in the total and will be confirmed
+// on WhatsApp before dispatch (orders outside India, until a rate is set)
+export const shippingToBeConfirmed = (zone: DeliveryZone) =>
+  zone === "international" && SITE_CONFIG.international.shipping === null;
 
 // Rupees off for a coupon on a subtotal (never more than the subtotal)
 export function couponDiscount(coupon: Pick<Coupon, "kind" | "value">, subtotal: number) {
@@ -48,9 +58,12 @@ export const isServerCoupon = (code: string) =>
 
 export interface QuoteInput {
   lines: { variantId: string; qty: number }[];
+  // PIN code in India; postcode or ZIP when country is set
   pincode: string;
   // Delivery state, for the GST split (CGST + SGST inside Telangana, else IGST)
   state?: string;
+  // ISO country code; missing or "IN" = India
+  country?: string;
   couponCode?: string;
 }
 
@@ -71,6 +84,9 @@ export type QuoteResult =
       discount: number;
       zone: DeliveryZone;
       shipping: number;
+      // Outside India without a set rate: the charge is confirmed on
+      // WhatsApp and is not in `total`
+      shippingToBeConfirmed: boolean;
       total: number;
       tax: OrderTax;
     }
@@ -84,13 +100,26 @@ export function quoteOrder(input: QuoteInput, today: string = istDate()): QuoteR
     return { ok: false, error: "The bag is empty." };
   }
   if (input.lines.length > MAX_LINES) return { ok: false, error: "Too many lines in one order." };
-  if (!isPin(String(input.pincode ?? ""))) return { ok: false, error: "Enter a 6-digit PIN code." };
+  const country = String(input.country ?? INDIA).trim().toUpperCase() || INDIA;
+  const abroad = country !== INDIA;
+  const pincode = String(input.pincode ?? "");
+  if (abroad) {
+    if (!internationalEnabled() || !countryByCode(country)) {
+      return { ok: false, error: "We don't deliver to that country yet. Message us on WhatsApp and we'll see what we can do." };
+    }
+    if (!isPostcode(pincode)) return { ok: false, error: "Enter your postcode or ZIP code." };
+  } else if (!isPin(pincode)) {
+    return { ok: false, error: "Enter a 6-digit PIN code." };
+  }
 
   const lines: QuoteLine[] = [];
   const seen = new Set<string>();
   for (const line of input.lines) {
     const ref = findVariant(String(line?.variantId ?? ""));
     if (!ref) return { ok: false, error: "An item in the bag is no longer sold." };
+    if (abroad && !isExportable(ref.product)) {
+      return { ok: false, error: `${ref.product.name} can't be sent to ${countryName(country)}: it is delivered within India only.` };
+    }
     if (seen.has(ref.variant.id)) return { ok: false, error: "The same size appears twice in the bag." };
     seen.add(ref.variant.id);
     const qty = Number(line.qty);
@@ -120,15 +149,27 @@ export function quoteOrder(input: QuoteInput, today: string = istDate()): QuoteR
     couponCode = coupon.code;
   }
 
-  const zone = zoneForPin(input.pincode);
+  const zone: DeliveryZone = abroad ? "international" : zoneForPin(pincode);
   const shipping = deliveryFee(subtotal - discount, zone);
   const tax = computeTax(
     lines.map((l) => ({ amount: l.amount, gstRate: l.gstRate })),
     discount,
     shipping,
-    input.state || undefined,
+    abroad ? undefined : input.state || undefined,
+    abroad,
   ).order;
-  return { ok: true, lines, subtotal, couponCode, discount, zone, shipping, total: subtotal - discount + shipping, tax };
+  return {
+    ok: true,
+    lines,
+    subtotal,
+    couponCode,
+    discount,
+    zone,
+    shipping,
+    shippingToBeConfirmed: shippingToBeConfirmed(zone),
+    total: subtotal - discount + shipping,
+    tax,
+  };
 }
 
 // Browser side: ask the server for its price. null = the server could not be

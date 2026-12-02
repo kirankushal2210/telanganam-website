@@ -42,6 +42,7 @@ function orderTax(order: Order) {
     order.discount,
     order.shipping,
     order.customer.state ?? (order.customer.zone === "hyderabad" ? "Telangana" : undefined),
+    order.customer.zone === "international",
   );
 }
 
@@ -219,7 +220,7 @@ export function AdminReports() {
           <Card>
             <h2 className="font-medium mb-1">GST summary by HSN</h2>
             <p className="text-xs text-[var(--text-muted)] mb-3">
-              Prices include GST. Delivered in Telangana: CGST + SGST; other states: IGST. Delivery charges are taxed at the rate of the goods. Working figures until your CA confirms the HSN codes and rates.
+              Prices include GST. Delivered in Telangana: CGST + SGST; other states: IGST; outside India: zero-rated export, no GST. Delivery charges are taxed at the rate of the goods. Working figures until your CA confirms the HSN codes and rates.
             </p>
             <TableWrap>
               <thead>

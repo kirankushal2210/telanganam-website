@@ -45,7 +45,7 @@ export default function CateringPage() {
               src="/images/catering.jpg"
               alt="Telangana catering spread on istharaku leaf plate"
               fill
-              priority
+              preload
               sizes="(max-width: 1024px) 100vw, 45vw"
               className="object-cover"
             />

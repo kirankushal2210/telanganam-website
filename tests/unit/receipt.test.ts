@@ -44,6 +44,28 @@ test("bad orders are refused", () => {
   assert.equal(checkReceiptRequest(null, NOW).ok, false);
 });
 
+test("an order from outside India is checked with its postcode and country-code phone", () => {
+  const abroad = {
+    ...order,
+    customer: { name: "Fatima", phone: "+971 50 123 4567", email: "", address: "Villa 12, Al Barsha", city: "Dubai", state: "", pincode: "00000", zone: "international", country: "AE" },
+    items: [{ variantId: "mutton-masala-100g", qty: 4, unitPrice: 145 }],
+    couponCode: "WELCOME10",
+    discount: 58,
+    shipping: 0,
+    total: 522,
+  };
+  const r = checkReceiptRequest(abroad, NOW);
+  assert.equal(r.ok, true);
+  if (!r.ok) return;
+  assert.equal(r.payload.check, "verified");
+  assert.equal(r.payload.customer.zone, "international");
+  assert.equal(r.payload.customer.country, "AE");
+  assert.equal(r.payload.customer.phone, "+971501234567");
+  // An Indian 10-digit number is not enough abroad, and an unserved country is refused
+  assert.equal(checkReceiptRequest({ ...abroad, customer: { ...abroad.customer, phone: "9876543210" } }, NOW).ok, false);
+  assert.equal(checkReceiptRequest({ ...abroad, customer: { ...abroad.customer, country: "ZZ" } }, NOW).ok, false);
+});
+
 test("a sealed link opens with the same key and nothing else", () => {
   const r = checkReceiptRequest(order, NOW);
   assert.ok(r.ok);

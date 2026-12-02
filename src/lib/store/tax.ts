@@ -55,17 +55,22 @@ export function isIntraState(deliveryState: string | undefined) {
   return (deliveryState ?? "").trim().toLowerCase() === SITE_CONFIG.sellerState.toLowerCase();
 }
 
+// exportOrder: delivered outside India. Export of goods is zero-rated, so
+// no GST is inside the price and the whole amount is the taxable value.
+// (Working rule for the CA to confirm: it assumes supply under LUT/bond.)
 export function computeTax(
   lines: TaxLineInput[],
   discount: number,
   shipping: number,
   deliveryState: string | undefined,
+  exportOrder = false,
 ): { lines: LineTax[]; order: OrderTax } {
-  const intra = isIntraState(deliveryState);
+  const intra = !exportOrder && isIntraState(deliveryState);
+  const rateOf = (rate: number) => (exportOrder ? 0 : rate);
   const gross = lines.map((l) => toPaise(l.amount));
   const shares = allocate(toPaise(discount), gross);
-  const lineTaxes = lines.map((l, i) => lineTax(gross[i] - shares[i], shares[i], l.gstRate, intra));
-  const shippingRate = lines.reduce((m, l) => Math.max(m, l.gstRate), 0);
+  const lineTaxes = lines.map((l, i) => lineTax(gross[i] - shares[i], shares[i], rateOf(l.gstRate), intra));
+  const shippingRate = rateOf(lines.reduce((m, l) => Math.max(m, l.gstRate), 0));
   const shippingTax = { ...lineTax(toPaise(shipping), 0, shippingRate, intra), rate: shippingRate };
   const all = [...lineTaxes, shippingTax];
   const add = (k: "taxable" | "cgst" | "sgst" | "igst") =>
@@ -73,7 +78,7 @@ export function computeTax(
   return {
     lines: lineTaxes,
     order: {
-      kind: intra ? "intra" : "inter",
+      kind: exportOrder ? "export" : intra ? "intra" : "inter",
       taxable: add("taxable"),
       cgst: add("cgst"),
       sgst: add("sgst"),

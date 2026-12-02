@@ -1,7 +1,9 @@
 "use client";
 
 import { SITE_CONFIG } from "@/data/config";
+import { isExportable } from "@/data/catalog";
 import { findVariant } from "@/data/skus";
+import { countryName } from "@/lib/international";
 import { istDate } from "@/lib/store/dates";
 import { computeTax } from "@/lib/store/tax";
 import { couponDiscount, deliveryFee } from "@/lib/pricing";
@@ -155,6 +157,17 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
       error: "Some items changed since you added them. Please check your bag.",
     };
   }
+  // Outside India, fresh sweets and the boxes that hold them stay behind
+  const abroad = input.customer.zone === "international";
+  if (abroad) {
+    const stays = bag.lines.map((l) => findVariant(l.variantId)!.product).find((p) => !isExportable(p));
+    if (stays) {
+      return {
+        ok: false,
+        error: `${stays.name} can't be sent to ${countryName(input.customer.country)}: it is delivered within India only. Please remove it from your bag.`,
+      };
+    }
+  }
 
   let discount = 0;
   let couponCode: string | null = null;
@@ -207,6 +220,7 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
     discount,
     shipping,
     input.customer.state,
+    abroad,
   );
   items.forEach((item, i) => {
     item.tax = tax.lines[i];

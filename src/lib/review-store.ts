@@ -1,88 +1,17 @@
 import type { Review } from "@/lib/reviews";
+import { kvBackend, type Cmd, type KvBackend as Backend } from "@/lib/kv";
 
-/* Where reviews are kept on the server. Reviews must be shared by every
-   visitor, so they can't live in the browser. This uses an Upstash Redis
-   database over its web API (the free Upstash integration in Vercel sets
-   UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN, or KV_REST_API_URL
-   and KV_REST_API_TOKEN). With neither set, the store is "not connected":
+/* Where reviews are kept on the server: the shared store in lib/kv.ts
+   (Upstash Redis; memory for local tests). Reviews must be shared by every
+   visitor, so they can't live in the browser. With no store connected,
    reviews are still checked and written to the server log, and nothing is
-   shown. REVIEWS_STORE=memory keeps them in memory, for local tests only.
+   shown.
 
    Keys: rv:all (hash id → review), rv:pending (ids waiting for approval),
    rv:approved:<productId> (ids shown on that product), rv:once:<order>:<product>
    (one review per product per order). */
 
-type Cmd = (string | number)[];
-
-interface Backend {
-  run(cmds: Cmd[]): Promise<unknown[]>;
-}
-
-function upstash(): Backend | null {
-  const url = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-  if (!url || !token) return null;
-  return {
-    async run(cmds) {
-      const res = await fetch(`${url.replace(/\/$/, "")}/pipeline`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify(cmds),
-        cache: "no-store",
-      });
-      if (!res.ok) throw new Error(`Review store answered ${res.status}`);
-      const out = (await res.json()) as { result?: unknown; error?: string }[];
-      return out.map((o) => {
-        if (o.error) throw new Error(o.error);
-        return o.result;
-      });
-    },
-  };
-}
-
-// Local tests only: a tiny Redis-like store in this server's memory
-const mem = { hash: new Map<string, string>(), lists: new Map<string, string[]>(), keys: new Map<string, string>() };
-function memory(): Backend {
-  const list = (k: string) => mem.lists.get(k) ?? [];
-  return {
-    async run(cmds) {
-      return cmds.map(([op, key, ...args]) => {
-        const k = String(key);
-        switch (op) {
-          case "HSET":
-            mem.hash.set(`${k}|${args[0]}`, String(args[1]));
-            return 1;
-          case "HMGET":
-            return args.map((f) => mem.hash.get(`${k}|${f}`) ?? null);
-          case "LPUSH":
-            mem.lists.set(k, [...args.map(String).reverse(), ...list(k)]);
-            return list(k).length;
-          case "LREM":
-            mem.lists.set(k, list(k).filter((x) => x !== String(args[1])));
-            return 1;
-          case "LRANGE":
-            return list(k).slice(Number(args[0]), Number(args[1]) === -1 ? undefined : Number(args[1]) + 1);
-          case "SET":
-            if (args.includes("NX") && mem.keys.has(k)) return null;
-            mem.keys.set(k, String(args[0]));
-            return "OK";
-          case "DEL":
-            return mem.keys.delete(k) ? 1 : 0;
-          default:
-            throw new Error(`Unsupported ${op}`);
-        }
-      });
-    },
-  };
-}
-
-function backend(): Backend | null {
-  const real = upstash();
-  if (real) return real;
-  // Both settings together, so it can't be switched on by accident on the live site
-  if (process.env.REVIEWS_STORE === "memory" && process.env.REVIEWS_ALLOW_MEMORY === "1") return memory();
-  return null;
-}
+const backend = kvBackend;
 
 export const reviewStoreConnected = () => backend() !== null;
 

@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { PRODUCTS } from "@/data/catalog";
+import { PRODUCTS, productPhotos } from "@/data/catalog";
 import { absoluteUrl } from "@/lib/site";
 
 // Every public page. The bag and checkout are left out on purpose: they are
@@ -39,7 +39,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: absoluteUrl(`/shop/${p.slug}`),
       changeFrequency: "weekly" as const,
       priority: 0.8,
-      images: [absoluteUrl(p.image)],
+      images: productPhotos(p).map((src) => absoluteUrl(src)),
     })),
   ];
 }

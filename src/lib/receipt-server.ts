@@ -2,9 +2,10 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { SITE_CONFIG } from "@/data/config";
 import { findVariant } from "@/data/skus";
+import { INDIA, isInternational } from "@/lib/international";
 import { quoteOrder } from "@/lib/pricing";
 import type { ReceiptPayload } from "@/lib/receipt";
-import { isPin, normalisePhone } from "@/lib/validate";
+import { isPin, isPostcode, normaliseIntlPhone, normalisePhone } from "@/lib/validate";
 
 /* Server side of order tracking links: checks an order sent by the browser,
    prices it again from the catalogue, and seals it with AES-256-GCM using
@@ -60,15 +61,20 @@ export function checkReceiptRequest(raw: unknown, now: Date = new Date()): Check
     return { ok: false, error: "The order time is not valid." };
   }
 
-  const phone = normalisePhone(str(c.phone, 20));
-  const pincode = str(c.pincode, 6);
+  // Outside India: a served country, a phone with its country code, and a
+  // postcode instead of a PIN
+  const country = str(c.country, 2).toUpperCase() || INDIA;
+  const abroad = country !== INDIA;
+  if (abroad && !isInternational(country)) return { ok: false, error: "We don't deliver to that country yet." };
+  const phone = abroad ? normaliseIntlPhone(str(c.phone, 20)) : normalisePhone(str(c.phone, 20));
+  const pincode = str(c.pincode, 10);
   const name = str(c.name, 80);
   const address = str(c.address, 300);
   const city = str(c.city, 80);
-  if (!name || !phone || !isPin(pincode) || !address || !city) {
+  if (!name || !phone || !(abroad ? isPostcode(pincode) : isPin(pincode)) || !address || !city) {
     return { ok: false, error: "The delivery details are incomplete." };
   }
-  const zone = c.zone === "hyderabad" ? "hyderabad" : "india";
+  const zone: ReceiptPayload["customer"]["zone"] = abroad ? "international" : c.zone === "hyderabad" ? "hyderabad" : "india";
   const state = str(c.state, 60);
 
   if (!Array.isArray(b.items) || b.items.length === 0 || b.items.length > 60) {
@@ -95,6 +101,7 @@ export function checkReceiptRequest(raw: unknown, now: Date = new Date()): Check
     lines: items.map((i) => ({ variantId: i.variantId, qty: i.qty })),
     pincode,
     state: state || undefined,
+    country: abroad ? country : undefined,
     couponCode: couponCode ?? undefined,
   });
   const verified =
@@ -109,7 +116,7 @@ export function checkReceiptRequest(raw: unknown, now: Date = new Date()): Check
       number,
       createdAt: new Date(created).toISOString(),
       issuedAt: now.toISOString(),
-      customer: { name, phone, email: str(c.email, 120), address, city, state, pincode, zone },
+      customer: { name, phone, email: str(c.email, 120), address, city, state, pincode, zone, ...(abroad ? { country } : {}) },
       giftNote: str(b.giftNote, 500),
       items,
       couponCode,

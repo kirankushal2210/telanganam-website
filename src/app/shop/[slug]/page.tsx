@@ -1,20 +1,25 @@
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import {
   PRODUCTS,
   getCategoryMeta,
   getProductBySlug,
+  isExportable,
+  productPhotos,
   type Product,
 } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
 import { sectionForCategory } from "@/data/sections";
+import { internationalEnabled } from "@/lib/international";
 import { absoluteUrl, jsonLd } from "@/lib/site";
 import { ProductReviews } from "@/components/reviews/ProductReviews";
 import { ProductGrid } from "@/components/shop/ProductRail";
 import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
+import { ProductGallery } from "@/components/shop/ProductGallery";
+import { VegMark } from "@/components/shop/VegMark";
+import { Fill } from "@/components/legal/PolicyPage";
 
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -79,7 +84,7 @@ function productJsonLd(product: Product, categoryLabel: string) {
       name: product.name,
       alternateName: product.te,
       description: product.shortDesc,
-      image: [absoluteUrl(product.image)],
+      image: productPhotos(product).map((src) => absoluteUrl(src)),
       sku: product.id,
       category: categoryLabel,
       brand: { "@type": "Brand", name: "Telanganam" },
@@ -140,10 +145,67 @@ export default async function ProductDetailPage({
         </ul>
       ) : null,
     },
-    { label: "Sizes", value: product.variants.map((v) => v.weightOrMeasure).join(", ") },
+    { label: textile ? "Sizes" : "Net quantity", value: product.variants.map((v) => v.weightOrMeasure).join(", ") },
     { label: textile ? "Care" : "How to use", value: product.preparationOrCare || null },
     { label: textile ? "Origin" : "Origin & shelf life", value: product.shelfLifeOrOrigin || null },
   ].filter((row) => row.value);
+
+  // Pack details the Legal Metrology and FSSAI rules ask an online shop to
+  // show: a detail the business hasn't given yet shows as a visible gap
+  const food = product.veg !== undefined;
+  const legal = SITE_CONFIG.legal;
+  const packInfo: { label: string; value: React.ReactNode }[] = [
+    ...(food && product.veg
+      ? [{ label: "Type", value: <VegMark kind={product.veg} /> }]
+      : []),
+    ...(food
+      ? [
+          {
+            label: "Allergens",
+            value: product.allergens?.length
+              ? `Contains ${product.allergens.join(", ").toLowerCase()}`
+              : "None of the listed ingredients is a common allergen",
+          },
+          { label: "FSSAI licence", value: <Fill value={SITE_CONFIG.fssai} label="FSSAI licence number" /> },
+        ]
+      : []),
+    { label: "Price", value: "MRP shown above, inclusive of all taxes" },
+    {
+      label: food ? "Manufactured and packed by" : "Marketed by",
+      value: (
+        <>
+          <Fill value={legal.name} label="Company name" />
+          {legal.name && legal.registeredAddress ? ", " : " "}
+          <Fill value={legal.registeredAddress} label="Address" />
+        </>
+      ),
+    },
+    { label: "Country of origin", value: SITE_CONFIG.countryOfOrigin },
+    ...(internationalEnabled()
+      ? [
+          {
+            label: "Delivery outside India",
+            value: isExportable(product)
+              ? "Yes. Prices are in rupees; the delivery charge is confirmed on WhatsApp before dispatch."
+              : "No. Fresh sweets are delivered within India only.",
+          },
+        ]
+      : []),
+    {
+      label: "Consumer care",
+      value: (
+        <>
+          <Fill value={SITE_CONFIG.email} label="Email" />
+          {" · "}
+          <Fill value={SITE_CONFIG.phone} label="Phone" />
+          {" · "}
+          <Link href="/contact" className="underline underline-offset-4 hover:text-[var(--accent-text)]">
+            Contact page
+          </Link>
+        </>
+      ),
+    },
+  ];
 
   return (
     <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 pt-6 sm:pt-8 pb-24 lg:pb-[72px]">
@@ -184,20 +246,13 @@ export default async function ProductDetailPage({
       </nav>
 
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
-        {/* Media: the catalog has one photo per product */}
+        {/* Media: main photo, plus thumbnails when the product has more */}
         <figure className="lg:col-span-7 lg:sticky lg:top-28">
-          <div
-            className={`relative ${textile ? "aspect-[4/5] max-w-[640px]" : "aspect-square max-w-[720px]"} mx-auto overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]`}
-          >
-            <Image
-              src={product.image}
-              alt={`${product.name} (${product.te})`}
-              fill
-              priority
-              sizes="(max-width: 1023px) 100vw, 58vw"
-              className="object-cover"
-            />
-          </div>
+          <ProductGallery
+            photos={productPhotos(product)}
+            alt={`${product.name} (${product.te})`}
+            textile={textile}
+          />
           <figcaption className="mt-2 text-center text-xs text-[var(--text-muted)]">
             {SITE_CONFIG.illustrativePhotos ? "Illustrative photograph. " : null}
             {product.imageCredit ? (
@@ -232,6 +287,20 @@ export default async function ProductDetailPage({
             </h2>
             <dl className="mt-3 text-sm">
               {details.map((row) => (
+                <div key={row.label} className="grid grid-cols-[38%_1fr] gap-4 border-b border-[var(--border)] py-3">
+                  <dt className="text-[var(--text-muted)]">{row.label}</dt>
+                  <dd className="text-[var(--text-primary)] leading-relaxed">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section aria-labelledby="pack-heading" className="border-t border-[var(--border)] pt-5">
+            <h2 id="pack-heading" className="font-sans text-base font-semibold text-[var(--text-primary)]">
+              Pack information
+            </h2>
+            <dl className="mt-3 text-sm">
+              {packInfo.map((row) => (
                 <div key={row.label} className="grid grid-cols-[38%_1fr] gap-4 border-b border-[var(--border)] py-3">
                   <dt className="text-[var(--text-muted)]">{row.label}</dt>
                   <dd className="text-[var(--text-primary)] leading-relaxed">{row.value}</dd>

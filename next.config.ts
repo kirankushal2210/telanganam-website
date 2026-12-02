@@ -6,18 +6,25 @@ const isDev = process.env.NODE_ENV === "development";
 // images from this site. Inline scripts stay allowed because the theme script
 // and search data are inline; nonces would make every page render per request.
 // Add Razorpay / analytics domains here when those are connected.
+// Razorpay's checkout window (script, frames and calls) is allowed so online
+// payment works; Supabase for customer sign-in and, later, orders.
 const CSP = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://www.googletagmanager.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' blob: data:",
+  "img-src 'self' blob: data: https://*.razorpay.com https://*.google-analytics.com https://www.googletagmanager.com",
   "font-src 'self'",
-  "connect-src 'self'",
+  // Google Analytics loads only after the visitor accepts cookies
+  "connect-src 'self' https://*.supabase.co https://*.razorpay.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com",
+  "frame-src 'self' https://*.razorpay.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
   "frame-ancestors 'none'",
-  ...(isDev ? [] : ["upgrade-insecure-requests"]),
+  // No upgrade-insecure-requests: the HSTS header below already keeps the
+  // live site on https, and Chrome applies the directive even on
+  // http://localhost, which turned the /account → /account/login redirect
+  // into an https request that a local `next start` cannot answer
 ].join("; ");
 
 const SECURITY_HEADERS = [
@@ -41,6 +48,8 @@ const SECURITY_HEADERS = [
 ];
 
 const nextConfig: NextConfig = {
+  // Next 16 serves only the qualities listed here; the home banners ask for 90
+  images: { qualities: [75, 90] },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
