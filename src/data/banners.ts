@@ -6,11 +6,13 @@ import { EVENTS_SECTION } from "@/data/sections";
    the alt text repeats the words printed on it. `focus` says which side the
    words are on, so phones show that side. */
 
-// No words on this picture: it opens the home page and leads to the whole shop
-const FESTIVE_SPREAD: HeroBanner = {
-  src: "/images/hero-festive-spread.jpg",
-  alt: "A festive Telangana spread: sakinalu, chekkalu, ariselu, sunnundalu and kajjikayalu in brass bowls, freshly ground masalas, gift boxes and a hamper basket, with Pochampally ikat and silk sarees.",
+// Opens the home page and leads to the whole shop. Its words run across the
+// middle, so phones show the centre of the picture
+const ORIGINAL_TASTE: HeroBanner = {
+  src: "/images/hero-original-taste.jpg",
+  alt: "The original taste, celebrations and weaves of Telangana. Stone-ground masalas, handmade pindi vantalu, Pochampally ikat, gifts, catering, pandugas and folk celebrations. Sweets, spices, gift boxes and silk sarees on a festive table.",
   href: "/shop",
+  focus: "center",
 };
 
 const PINDI_VANTALU: HeroBanner = {
@@ -51,7 +53,7 @@ const GIFTS: HeroBanner = {
 };
 
 // Home page, in the order they show
-export const HOME_BANNERS: HeroBanner[] = [FESTIVE_SPREAD, PINDI_VANTALU, FOLK_HERITAGE, HANDLOOMS, MASALAS];
+export const HOME_BANNERS: HeroBanner[] = [ORIGINAL_TASTE, PINDI_VANTALU, FOLK_HERITAGE, HANDLOOMS, MASALAS];
 
 // Shop pages: the pictures for that part of the shop
 export const SHOP_BANNERS: Record<string, HeroBanner[]> = {

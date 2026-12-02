@@ -16,8 +16,8 @@ export interface HeroBanner {
   src: string;
   alt: string;
   href: string;
-  // Which side the printed words are on: phones show that side of the picture
-  focus?: "left" | "right";
+  // Where the printed words are: phones show that part of the picture
+  focus?: "left" | "center" | "right";
 }
 
 const INTERVAL_MS = 6000;
@@ -119,7 +119,7 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
                   preload={i === 0}
                   quality={90}
                   sizes="100vw"
-                  className={`object-cover sm:object-center ${b.focus === "left" ? "object-left" : "object-right"}`}
+                  className={`object-cover sm:object-center ${b.focus === "left" ? "object-left" : b.focus === "center" ? "object-center" : "object-right"}`}
                 />
               </Link>
             </li>
