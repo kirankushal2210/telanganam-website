@@ -9,12 +9,14 @@ portrait (4:5) for sarees, dupattas and fabric.
                     bellam-gavvalu.jpg  nuvvula-undalu.jpg  sunnundalu.jpg
   Handlooms         ikat-silk-saree.jpg  ikat-cotton-saree.jpg  gadwal-saree-photo.jpg
                     ikat-dupatta.jpg  ikat-fabric.jpg
-  Home banners      hero-pindi-vantalu.jpg  hero-folk-heritage.jpg  hero-handlooms-collection.jpg
+  Home banners      hero-festive-spread.jpg (shown first; 3400 x 1913, no words, so wide screens
+                    show its middle band)  hero-pindi-vantalu.jpg  hero-folk-heritage.jpg
+                    hero-handlooms-collection.jpg
                     hero-gifts.jpg (a stand-in made from the dupatta photo: replace it)
                     hero-masalas.jpg (shape 1600 x 629; export at 3200 x 1258 or more so they stay
                     sharp on large and high-resolution screens; words on the right or left third;
-                    they are listed in src/app/page.tsx). Paste a replacement under the same name;
-                    for a changed picture use a new name and update page.tsx so browsers refetch it.
+                    they are listed in src/data/banners.ts). Paste a replacement under the same name;
+                    for a changed picture use a new name and update banners.ts so browsers refetch it.
   Sections          catering.jpg  events.jpg  hero-telanganam.jpg  hero-celebration-crop.webp
                     service-catering-thali.jpg  service-corporate.jpg  service-folk.jpg
                     service-pandugas-bonalu.jpg
