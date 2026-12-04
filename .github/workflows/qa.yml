@@ -1,0 +1,90 @@
+# QA regression. Prepared, not yet enabled by a push.
+# Runs only when started by hand (Actions tab > QA > Run workflow) or on a
+# pull request. It never deploys and never writes to the live site.
+name: QA
+
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: "Also run the read-only checks against the live site"
+        type: boolean
+        default: false
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run test:unit
+      - run: npm run build
+      - run: npm run lint
+      - run: npm run test:e2e
+
+  playwright-local:
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps msedge
+      - run: npm run build
+      # Local copy: forms, orders and rate limits with synthetic data
+      - run: npm run qa:local
+        env:
+          QA_WORKERS: "2"
+      - run: npm run qa:report
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-local-report
+          path: |
+            qa/reports/
+            qa/evidence/
+          retention-days: 14
+
+  playwright-live:
+    if: github.event_name == 'workflow_dispatch' && inputs.live
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps msedge
+      # Read-only: GET pages and price checks only
+      - run: npm run qa:prod
+      - run: npm run qa:report
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-live-report
+          path: |
+            qa/reports/
+            qa/evidence/
+          retention-days: 14

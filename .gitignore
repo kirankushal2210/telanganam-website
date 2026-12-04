@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# QA run output and local tools
+qa/.tools/
+qa/reports/
+qa/evidence/**/*.png

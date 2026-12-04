@@ -13,6 +13,10 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "_v1-legacy/**",
+    // QA run output (generated report bundles) and downloaded tools
+    "qa/reports/**",
+    "qa/.tools/**",
+    "qa/evidence/**",
   ]),
 ]);
 

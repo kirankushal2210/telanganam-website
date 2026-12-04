@@ -9,7 +9,27 @@
     "lint": "eslint",
     "test:e2e": "node tests/e2e.mjs",
     "check": "npm run test:unit && npm run build && npm run lint && npm run test:e2e",
-    "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/unit/register.mjs --test \"tests/unit/*.test.ts\""
+    "test:unit": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --import ./tests/unit/register.mjs --test \"tests/unit/*.test.ts\"",
+    "qa": "npm run qa:prod && npm run qa:local && npm run qa:report",
+    "qa:prod": "playwright test --config qa/playwright.config.ts --project desktop-edge",
+    "qa:local": "node qa/scripts/local.mjs",
+    "qa:functional": "playwright test --config qa/playwright.config.ts functional.spec --project desktop-edge",
+    "qa:ecommerce": "playwright test --config qa/playwright.config.ts ecommerce.spec --project desktop-edge",
+    "qa:backend": "playwright test --config qa/playwright.config.ts backend.spec --project desktop-edge",
+    "qa:payment": "playwright test --config qa/playwright.config.ts payment.spec --project desktop-edge",
+    "qa:security": "playwright test --config qa/playwright.config.ts security.spec --project desktop-edge",
+    "qa:reliability": "playwright test --config qa/playwright.config.ts reliability.spec --project desktop-edge",
+    "qa:seo": "playwright test --config qa/playwright.config.ts seo.spec --project desktop-edge",
+    "qa:a11y": "playwright test --config qa/playwright.config.ts a11y.spec --project desktop-edge mobile-edge",
+    "qa:uiux": "playwright test --config qa/playwright.config.ts uiux.spec --project desktop-edge mobile-edge",
+    "qa:responsive": "playwright test --config qa/playwright.config.ts --project responsive",
+    "qa:crossbrowser": "playwright test --config qa/playwright.config.ts --project firefox-desktop safari-desktop safari-iphone safari-ipad chrome-android",
+    "qa:regression": "npm run test:unit && npm run test:e2e",
+    "qa:perf": "node qa/scripts/lighthouse.mjs",
+    "qa:links": "node qa/scripts/links.mjs",
+    "qa:load": "node qa/scripts/load.mjs",
+    "qa:zap": "bash qa/security/zap-baseline.sh",
+    "qa:report": "node qa/scripts/summary.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -22,6 +42,8 @@
     "tailwind-merge": "^3.7.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
