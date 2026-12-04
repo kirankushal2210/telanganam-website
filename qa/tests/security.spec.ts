@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { safeNext } from "../../src/lib/safe-next";
 import { test, expect, discoverRoutes, ADMIN_PAGES, evidence, blocked, localOnly, QA_STAFF_KEY, IS_LOCAL } from "./helpers";
 
 /* Security Agent: passive checks only on the live site (headers, exposed
@@ -106,20 +109,26 @@ test.describe("@security Injection and redirects", () => {
     }
   });
 
-  test("the 'next' address after sign-in can only be a page on this site", async ({ baseURL }) => {
-    // The same checks the app makes (src/app/auth/confirm/route.ts:16 and
-    // src/components/account/LoginClient.tsx:88), on addresses that browsers
-    // resolve to another site
-    const confirmAllows = (n: string) => n.startsWith("/") && !n.startsWith("//");
-    const loginAllows = (n: string) => n.startsWith("/");
+  test("the 'next' address after sign-in can only be a page on this site", async ({ request, baseURL }) => {
+    // All three sign-in paths share src/lib/safe-next.ts: the email-link
+    // route, the code form and the proxy for signed-in visitors
+    for (const file of ["src/app/auth/confirm/route.ts", "src/components/account/LoginClient.tsx", "src/proxy.ts"]) {
+      expect(readFileSync(join(__dirname, "..", "..", file), "utf8"), `${file} must use safeNext`).toContain('from "@/lib/safe-next"');
+    }
+    // The helper, on addresses that browsers resolve to another site
     const own = new URL(baseURL!).host;
     const leaks: string[] = [];
-    for (const next of [String.raw`/\evil.example`, "//evil.example"]) {
-      const host = new URL(next, baseURL).host;
-      if (host !== own && confirmAllows(next)) leaks.push(`confirm route allows ${next} -> ${host}`);
-      if (host !== own && loginAllows(next)) leaks.push(`login page allows ${next} -> ${host}`);
+    for (const next of [String.raw`/\evil.example`, "//evil.example", "/\t/evil.example", "https://evil.example", "/account"]) {
+      const host = new URL(safeNext(next), baseURL).host;
+      if (host !== own) leaks.push(`${JSON.stringify(next)} -> ${host}`);
     }
     expect(leaks, leaks.join("\n")).toEqual([]);
+    // The failed-link route does not pass an outside address on to the sign-in page
+    for (const next of ["//evil.example", String.raw`/\evil.example`]) {
+      const r = await request.get(`/auth/confirm?token_hash=x&type=email&next=${encodeURIComponent(next)}`, { maxRedirects: 0 });
+      const carried = new URL(r.headers()["location"] ?? "/", baseURL).searchParams.get("next");
+      if (carried) expect(new URL(carried, baseURL).host, `carried next=${carried}`).toBe(own);
+    }
   });
 
   test("APIs do not allow other websites to read them (CORS)", async ({ request }) => {

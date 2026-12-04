@@ -1,4 +1,4 @@
-# Bug report
+# Bug report **Fixed locally (shared safeNext)** | **Fixed locally (div slides)** | **Fixed locally (24 px breadcrumb links)** | **Fixed locally (Products h2)** | **Fixed locally** | **Fixed (npm audit: 0)** | **Deferred by design until stock tracking** |
 
 Every bug below was found by a test that actually ran. Evidence paths are relative to the repository root. Severity scale:
 - **Critical:** data loss, money or security breach now.
@@ -6,20 +6,20 @@ Every bug below was found by a test that actually ran. Evidence paths are relati
 - **Medium:** real user or business impact.
 - **Low:** polish, or risk only in edge cases.
 
-| ID | Severity | Module | Title |
-|---|---|---|---|
-| BUG-001 | High | Security / Admin | Staff admin pages open without any sign-in |
-| BUG-002 | Medium | Security / Auth | Open redirect through the `next` address after sign-in |
-| BUG-003 | Medium | Accessibility | Banner carousel list markup breaks screen readers on 5 pages |
-| BUG-004 | Medium | Content / Legal | "To be confirmed" placeholders on contact and policy pages |
-| BUG-008 | Medium | Performance | Slow largest paint on phones from banner images: ****fixed and deployed (e70c3bd)**** |
-| BUG-005 | Low | SEO | Titles and descriptions too long or too short on 8 pages |
-| BUG-006 | Low | SEO | Product structured data has no stock availability |
-| BUG-007 | Low | Security | CSP allows inline scripts |
-| BUG-009 | Low | Accessibility / Mobile | Breadcrumb links under 24×24 px on phones |
-| BUG-010 | Low | Accessibility | Heading levels skip on /food |
-| BUG-011 | Low | Content | External link to pakkatelangana.in redirects (301) |
-| BUG-012 | Low | Dependencies | Dev-only cross-spawn advisory in `npm audit` |
+| ID | Severity | Module | Title | Status |
+|---|---|---|---|---|
+| BUG-001 | High | Security / Admin | Staff admin pages open without any sign-in | Open |
+| BUG-002 | Medium | Security / Auth | Open redirect through the `next` address after sign-in | Fixed (shared `src/lib/safe-next.ts`), not yet deployed |
+| BUG-003 | Medium | Accessibility | Banner carousel list markup breaks screen readers on 5 pages | Fixed, not yet deployed |
+| BUG-004 | Medium | Content / Legal | "To be confirmed" placeholders on contact and policy pages | Open: needs the owner's business details |
+| BUG-008 | Medium | Performance | Slow largest paint on phones from banner images | Fixed and deployed (e70c3bd) |
+| BUG-005 | Low | SEO | Titles and descriptions too long or too short on 8 pages | Open: wording |
+| BUG-006 | Low | SEO | Product structured data has no stock availability | Deferred by design until stock tracking is live |
+| BUG-007 | Low | Security | CSP allows inline scripts | Open |
+| BUG-009 | Low | Accessibility / Mobile | Breadcrumb links under 24×24 px on phones | Fixed, not yet deployed |
+| BUG-010 | Low | Accessibility | Heading levels skip on /food, /handlooms, /gifts | Fixed, not yet deployed |
+| BUG-011 | Low | Content | External link to pakkatelangana.in redirects (301) | Fixed, not yet deployed |
+| BUG-012 | Low | Dependencies | Dev-only cross-spawn advisory in `npm audit` | Fixed (`npm audit`: 0 vulnerabilities) |
 
 ---
 

@@ -116,10 +116,13 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
       {/* Slides stacked on top of each other; the current one fades in.
           The fade stays on with reduced motion: it is a gentle change of
           opacity, with nothing moving across the screen. */}
-      <ul className="relative aspect-[16/9] sm:aspect-[1600/629]" aria-live="off">
+      {/* Plain divs: a list item may not take role="group", and the slide
+          role is what screen readers need here (WAI-ARIA carousel pattern) */}
+      <div className="relative aspect-[16/9] sm:aspect-[1600/629]" aria-live="off">
         {banners.map((b, i) => (
-          <li
+          <div
             key={b.src}
+            data-banner-slide
             role="group"
             aria-roledescription="slide"
             aria-label={`${i + 1} of ${count}`}
@@ -133,9 +136,9 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
             >
               {(i === 0 || restReady) && <BannerPicture banner={b} first={i === 0} />}
             </Link>
-          </li>
+          </div>
         ))}
-      </ul>
+      </div>
     </section>
   );
 }

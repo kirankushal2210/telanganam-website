@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { safeNext } from "@/lib/safe-next";
 import { browserSupabase } from "@/lib/supabase/browser";
 import type { SupabasePublicConfig } from "@/lib/supabase/env";
 import { isEmail } from "@/lib/validate";
@@ -31,7 +32,8 @@ function explain(message: string): string {
 export function LoginClient({ config }: { config: SupabasePublicConfig }) {
   const router = useRouter();
   const params = useSearchParams();
-  const next = params.get("next") || "/account";
+  // Only a page on this site (see src/lib/safe-next.ts)
+  const next = safeNext(params.get("next"));
   const linkError = params.get("error") === "link";
 
   const [email, setEmail] = useState("");
@@ -85,7 +87,7 @@ export function LoginClient({ config }: { config: SupabasePublicConfig }) {
       setError(explain(err.message));
       return;
     }
-    router.push(next.startsWith("/") ? next : "/account");
+    router.push(next);
     router.refresh();
   };
 

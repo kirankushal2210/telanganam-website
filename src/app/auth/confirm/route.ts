@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { serverSupabase } from "@/lib/supabase/server";
+import { safeNext as onlyThisSite } from "@/lib/safe-next";
 
 /* The link in the sign-in email lands here: Supabase checks the token in
    the link and the customer is signed in, then sent on to their account.
@@ -12,8 +13,7 @@ export async function GET(request: NextRequest) {
   const { searchParams } = request.nextUrl;
   const tokenHash = searchParams.get("token_hash") ?? "";
   const type = searchParams.get("type") as EmailOtpType | null;
-  const next = searchParams.get("next") ?? "/account";
-  const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "/account";
+  const safeNext = onlyThisSite(searchParams.get("next"));
 
   const supabase = await serverSupabase();
   if (supabase && tokenHash && type && TYPES.includes(type)) {

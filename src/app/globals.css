@@ -325,3 +325,13 @@ h4 {
     margin: 14mm;
   }
 }
+
+/* Breadcrumb links: a tap area at least 24 px tall on phones (WCAG 2.5.8).
+   Inline-flex keeps the words where they were; only the hit area grows. */
+@layer base {
+  nav[aria-label="Breadcrumb"] a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+  }
+}

@@ -363,7 +363,7 @@ export const FAMILY_BRANDS: FamilyBrand[] = [
       "SR Nagar and Kompally outlets in Hyderabad",
       "Direct restaurant ordering without aggregator markups",
     ],
-    href: "https://www.pakkatelangana.in",
+    href: "https://pakkatelangana.in",
     linkLabel: "Visit pakkatelangana.in",
   },
   {

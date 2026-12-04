@@ -34,7 +34,7 @@ test("@crossbrowser home, banner and menu", async ({ page, watch }, testInfo) =>
 // the others are added after load, and the loop must still move on to them
 test("@crossbrowser banner loop: other pictures load after the first and the slides advance", async ({ page }) => {
   await page.goto("/");
-  const slides = page.locator("[data-hero-banners] li");
+  const slides = page.locator("[data-banner-slide]");
   const count = await slides.count();
   test.skip(count < 2, "only one banner");
   await expect(slides.first()).toHaveAttribute("aria-hidden", "false");

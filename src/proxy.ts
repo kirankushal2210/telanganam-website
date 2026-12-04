@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { PRODUCTS } from "@/data/catalog";
 import { supabasePublicConfig } from "@/lib/supabase/env";
+import { safeNext } from "@/lib/safe-next";
 
 // Product pages stream, so a missing product would otherwise show the
 // not-found page with status 200. Catching unknown slugs here, before
@@ -49,8 +50,7 @@ async function accountPage(request: NextRequest) {
     return NextResponse.redirect(login);
   }
   if (user && isLogin) {
-    const next = request.nextUrl.searchParams.get("next") || "/account";
-    return NextResponse.redirect(new URL(next.startsWith("/") ? next : "/account", request.url));
+    return NextResponse.redirect(new URL(safeNext(request.nextUrl.searchParams.get("next")), request.url));
   }
   return response;
 }

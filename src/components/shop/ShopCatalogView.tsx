@@ -409,7 +409,12 @@ export function CatalogView({
               ))}
             </div>
           ) : (
-            <ProductGrid products={results} priorityCount={2} />
+            <section aria-labelledby="products-heading">
+              {/* Product names are h3: this keeps the heading levels in order
+                  (h1 page, h2 products, h3 each product) for screen readers */}
+              <h2 id="products-heading" className="sr-only">Products</h2>
+              <ProductGrid products={results} priorityCount={2} />
+            </section>
           )}
         </div>
 
