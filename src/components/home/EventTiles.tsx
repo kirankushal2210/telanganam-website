@@ -8,15 +8,19 @@ import { EVENT_PAGES } from "@/data/sections";
 export function EventTiles({
   headingLevel = "h3",
   tone = "light",
+  firstOnScreen = false,
 }: {
   headingLevel?: "h2" | "h3";
   tone?: "light" | "dark";
+  // True where the first tile is on screen when the page opens (the Events
+  // page): it is then the largest thing on a phone, so it loads first
+  firstOnScreen?: boolean;
 }) {
   const Heading = headingLevel;
   const dark = tone === "dark";
   return (
     <ul className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-      {EVENT_PAGES.map((p) => (
+      {EVENT_PAGES.map((p, i) => (
         <li key={p.id}>
           <Link
             href={p.href}
@@ -27,7 +31,10 @@ export function EventTiles({
                 src={p.image}
                 alt=""
                 fill
-                sizes="(max-width: 1024px) 33vw, 380px"
+                // One tile per row on phones, three from 640 px
+                sizes="(max-width: 639px) 100vw, (max-width: 1024px) 33vw, 380px"
+                loading={firstOnScreen && i === 0 ? "eager" : "lazy"}
+                fetchPriority={firstOnScreen && i === 0 ? "high" : undefined}
                 className="object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
               />
             </div>

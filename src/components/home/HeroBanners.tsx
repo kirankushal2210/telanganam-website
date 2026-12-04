@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import Link from "next/link";
+import { preload } from "react-dom";
 
 /* Home and shop banners: one wide picture at a time, each a link to its
    section. The pictures cross-fade on their own in an endless loop (as on
@@ -23,17 +24,62 @@ export interface HeroBanner {
 
 const INTERVAL_MS = 5000;
 
+/* One banner picture. Phones get a lighter file (quality 75), wider screens
+   keep quality 90 so the printed words stay sharp. Both are in `qualities`
+   in next.config.ts. */
+function BannerPicture({ banner, first }: { banner: HeroBanner; first: boolean }) {
+  const common = { src: banner.src, alt: banner.alt, fill: true, sizes: "100vw" } as const;
+  const phone = getImageProps({ ...common, quality: 75 }).props;
+  const { srcSet: wideSrcSet, ...img } = getImageProps({ ...common, quality: 90 }).props;
+  // A preload in <head>, one per screen size, so the first picture starts
+  // downloading before the page's scripts (React 19 hoists these)
+  if (first) {
+    preload(phone.src, { as: "image", imageSrcSet: phone.srcSet, imageSizes: "100vw", media: "(max-width: 639px)", fetchPriority: "high" });
+    preload(img.src, { as: "image", imageSrcSet: wideSrcSet, imageSizes: "100vw", media: "(min-width: 640px)", fetchPriority: "high" });
+  }
+  const focus = banner.focus === "left" ? "object-left" : banner.focus === "center" ? "object-center" : "object-right";
+  return (
+    <picture>
+      <source media="(max-width: 639px)" srcSet={phone.srcSet} sizes="100vw" />
+      <source media="(min-width: 640px)" srcSet={wideSrcSet} sizes="100vw" />
+      <img
+        {...img}
+        alt={banner.alt}
+        // The first picture is the largest thing on screen: fetch it first
+        fetchPriority={first ? "high" : "low"}
+        loading={first ? "eager" : "lazy"}
+        className={`object-cover sm:object-center ${focus}`}
+      />
+    </picture>
+  );
+}
+
 export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
   const [index, setIndex] = useState(0);
+  // The other pictures are added only after the page has loaded, so on a
+  // phone they do not compete with the first picture for the connection
+  const [restReady, setRestReady] = useState(false);
   const count = banners.length;
-  const go = (n: number) => setIndex(((n % count) + count) % count);
+  const go = (n: number) => restReady && setIndex(((n % count) + count) % count);
 
-  // `index` is a dependency, so a swipe gives the new picture a full interval
   useEffect(() => {
     if (count < 2) return;
+    const ready = () => {
+      const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 200));
+      idle(() => setRestReady(true));
+    };
+    if (document.readyState === "complete") ready();
+    else window.addEventListener("load", ready, { once: true });
+    return () => window.removeEventListener("load", ready);
+  }, [count]);
+
+  // `index` is a dependency, so a swipe gives the new picture a full interval.
+  // The loop starts once the other pictures are on their way.
+  useEffect(() => {
+    if (count < 2 || !restReady) return;
     const t = setTimeout(() => setIndex((i) => (i + 1) % count), INTERVAL_MS);
     return () => clearTimeout(t);
-  }, [count, index]);
+  }, [count, index, restReady]);
 
   // Swipe: a sideways drag of 40px or more changes the picture
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -85,16 +131,7 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
               tabIndex={i === index ? 0 : -1}
               className="block absolute inset-0 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
             >
-              <Image
-                src={b.src}
-                alt={b.alt}
-                fill
-                preload={i === 0}
-                loading={i === 0 ? undefined : "eager"}
-                quality={90}
-                sizes="100vw"
-                className={`object-cover sm:object-center ${b.focus === "left" ? "object-left" : b.focus === "center" ? "object-center" : "object-right"}`}
-              />
+              {(i === 0 || restReady) && <BannerPicture banner={b} first={i === 0} />}
             </Link>
           </li>
         ))}

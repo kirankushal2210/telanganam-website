@@ -21,6 +21,9 @@ const cinzel = Cinzel({
   subsets: ["latin"],
   weight: ["600", "700"],
   display: "swap",
+  // Not preloaded: on a slow phone it would download ahead of the banner
+  // picture. Swap shows the line at once in the fallback face.
+  preload: false,
 });
 
 // Inter: stand-in for Apple's SF Pro (not licensed for web embedding) on
@@ -30,6 +33,7 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
+  preload: false,
 });
 
 const dmSans = DM_Sans({
@@ -43,6 +47,7 @@ const notoSerifTelugu = Noto_Serif_Telugu({
   subsets: ["telugu"],
   weight: ["400", "500", "600"],
   display: "swap",
+  preload: false,
 });
 
 // Browser chrome colour on phones, matching the canvas in each theme

@@ -27,7 +27,7 @@ export default function EventsPage() {
             <p className="mt-3 text-[var(--text-muted)]">{EVENTS_SECTION.line}</p>
           </header>
 
-          <EventTiles headingLevel="h2" />
+          <EventTiles headingLevel="h2" firstOnScreen />
 
           <div className="mt-12 pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <p className="text-sm text-[var(--text-muted)] max-w-xl">

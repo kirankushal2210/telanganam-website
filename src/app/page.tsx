@@ -204,8 +204,11 @@ export default function HomePage() {
                   alt=""
                   fill
                   sizes="(max-width: 1023px) 50vw, 330px"
-                  // The first two tiles are on screen when the page opens on a phone
-                  preload={i < 2}
+                  // On screen on a phone, but behind the banner: loaded at once
+                  // with low priority (React then adds no head preload), so the
+                  // banner picture goes first
+                  loading={i < 2 ? "eager" : "lazy"}
+                  fetchPriority={i < 2 ? "low" : undefined}
                   className="object-cover transition-transform duration-300 ease-out group-hover:scale-[1.04] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
                 />
                 {/* A light shade so the white words read on any photo */}
