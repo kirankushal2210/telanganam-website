@@ -7,7 +7,6 @@ import { HeroBanners } from "@/components/home/HeroBanners";
 import { HOME_BANNERS } from "@/data/banners";
 import { CATEGORY_GROUPS, EVENTS_SECTION, KITCHEN_LINKS, SHOP_SECTIONS } from "@/data/sections";
 import { CATEGORIES } from "@/data/catalog";
-import { FAMILY_BRANDS } from "@/data/services";
 import { SITE_CONFIG } from "@/data/config";
 import { SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
 
@@ -90,8 +89,6 @@ const EVENT_SERVICES = [
 const BAND = "py-10 lg:py-[72px]";
 const PRIMARY =
   "inline-flex items-center justify-center h-12 rounded-[var(--radius-button)] bg-[var(--accent)] px-6 text-sm sm:text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150";
-const TEXT_LINK =
-  "inline-flex items-center min-h-11 text-sm font-semibold text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]";
 
 const [kitchen, handlooms, gifts] = (["food", "handlooms", "gifts"] as const).map(
   (id) => SHOP_SECTIONS.find((s) => s.id === id)!,
@@ -352,41 +349,6 @@ export default function HomePage() {
               <h3 className="sr-only">Gift boxes</h3>
               <HomeProducts categories={gifts.categories} limit={3} columns={3} />
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Brand story and Telangana heritage */}
-      <section aria-labelledby="heritage-heading" className="pt-10 lg:pt-[72px]">
-        <div className={CONTAINER}>
-          <div className="rounded-[var(--radius-editorial)] bg-[var(--surface-subtle)] p-6 sm:p-10 lg:p-14">
-            <div className="max-w-3xl">
-              <h2 id="heritage-heading" className="font-display text-3xl sm:text-4xl text-[var(--text-primary)]">
-                From the Pakka Telangana family
-              </h2>
-              <p className="mt-4 text-[var(--text-muted)] leading-relaxed">
-                Telanganam is the shop of Pakka Telangana, the home-style kitchens in SR Nagar and Kompally,
-                and the Telangana Dhaba folk stage. The same cooks grind our masalas, and the same artists
-                play your pandugas.
-              </p>
-            </div>
-            <ul className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
-              {FAMILY_BRANDS.map((b) => (
-                <li key={b.id} className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5">
-                  <h3 className="text-base font-semibold text-[var(--text-primary)]">{b.name}</h3>
-                  <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">{b.role}</p>
-                  {b.href ? (
-                    <a href={b.href} target="_blank" rel="noopener noreferrer" className={TEXT_LINK}>
-                      {b.linkLabel ?? `Visit ${b.name}`}
-                      <span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-            <Link href="/about" className={`${TEXT_LINK} mt-4`}>
-              Read our story
-            </Link>
           </div>
         </div>
       </section>
