@@ -326,3 +326,10 @@ h4 {
     min-height: 24px;
   }
 }
+
+/* Footer: dark brown instead of the forest green used elsewhere. Only the
+   colours change inside the footer, so its newsletter and links follow. */
+.site-footer {
+  --forest: #241008;
+  --on-forest-muted: #dccfc8;
+}

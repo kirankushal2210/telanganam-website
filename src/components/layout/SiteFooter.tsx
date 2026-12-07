@@ -13,7 +13,8 @@ import { CATEGORY_GROUPS } from "@/data/sections";
 const LINK =
   "inline-flex items-center min-h-11 sm:min-h-0 sm:py-1 text-sm text-[var(--on-forest-muted)] hover:text-[var(--on-forest)] underline-offset-4 hover:underline";
 
-// DESIGN.md: forest green footer with warm off-white text; real links only.
+// Dark brown footer (.site-footer in globals.css) with warm off-white text;
+// real links only.
 // Category columns follow CATEGORY_GROUPS: Events, then the shop groups.
 const [EVENTS, ...SHOP] = CATEGORY_GROUPS;
 const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
@@ -49,7 +50,7 @@ export function SiteFooter() {
   const { dispatchWhatsApp } = useCart();
 
   return (
-    <footer className="mt-10 lg:mt-[72px] bg-[var(--forest)] text-[var(--on-forest)]">
+    <footer className="site-footer mt-10 lg:mt-[72px] bg-[var(--forest)] text-[var(--on-forest)]">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 py-12 lg:py-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-8 gap-y-10">
         <div className="lg:col-span-4">
           <span aria-hidden="true" className="logo-mark h-16 [--logo:var(--on-forest)]" />

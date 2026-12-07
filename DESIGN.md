@@ -55,7 +55,7 @@ Use a centered 1440px maximum content container, 24–48px desktop gutters and 1
 - **Product detail:** responsive media gallery, accessible variant selection, price, stock, quantity, add to bag, product details, ingredients/allergens/storage or fabric/weave/care only when verified. Existing shipping and return policy, relevant products. Mobile purchase bar must not cover content.
 - **Cart:** existing bag state and persistence, selected variants, quantity changes, remove, totals, supported checkout action. No invented shipping thresholds or payment integrations. Keep service enquiry separate from physical product checkout.
 - **Event cards:** meaningful photographs, service summary, enquiry CTA. Preserve current form fields, validation, consent, submission and privacy links; do not invent response guarantees.
-- **Footer:** forest green with warm off-white text, existing contact and policy links, navigation and family brands. Newsletter only if backed by real integration.
+- **Footer:** dark brown (#241008) with warm off-white text, existing contact and policy links, navigation and family brands. Newsletter only if backed by real integration.
 
 ## Photography and art direction
 
