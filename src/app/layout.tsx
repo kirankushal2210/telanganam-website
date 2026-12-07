@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, DM_Sans, Inter, Noto_Serif_Telugu } from "next/font/google";
+import { Cinzel, DM_Sans, Inter } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -13,8 +13,8 @@ import { BROWN_THEME_PATHS } from "@/lib/theme";
 import { SITE_URL } from "@/lib/site";
 
 // DESIGN.md: DM Sans for headings and all
-// functional UI, Noto Serif Telugu for Telugu. next/font self-hosts the
-// subsets at build time and uses font-display: swap.
+// functional UI. next/font self-hosts the subsets at build time and uses
+// font-display: swap.
 // Cinzel: inscription-style capitals, used only for the home hero brand line
 const cinzel = Cinzel({
   variable: "--font-cinzel",
@@ -40,14 +40,6 @@ const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
   display: "swap",
-});
-
-const notoSerifTelugu = Noto_Serif_Telugu({
-  variable: "--font-noto-serif-telugu",
-  subsets: ["telugu"],
-  weight: ["400", "500", "600"],
-  display: "swap",
-  preload: false,
 });
 
 // Browser chrome colour on phones, matching the canvas in each theme
@@ -97,7 +89,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cinzel.variable} ${inter.variable} ${dmSans.variable} ${notoSerifTelugu.variable} h-full`}
+      className={`${cinzel.variable} ${inter.variable} ${dmSans.variable} h-full`}
       // The before-paint script sets data-site-theme, which the server
       // HTML doesn't have
       suppressHydrationWarning

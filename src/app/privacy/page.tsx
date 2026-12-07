@@ -42,7 +42,7 @@ export default function PrivacyPage() {
 
         <h2 className={H2}>Who we are</h2>
         <p className={P}>
-          Telanganam ({SITE_CONFIG.brandTelugu}) is run by <Fill value={legal.name} label="Legal business name" />
+          Telanganam is run by <Fill value={legal.name} label="Legal business name" />
           {legal.type ? `, a ${legal.type}` : null}, registered at{" "}
           <Fill value={legal.registeredAddress} label="Registered address" />. We sell Telangana masalas, pindi vantalu,
           handlooms and gift boxes, and arrange catering, pandugas and folk artists, from {SITE_CONFIG.location}. For

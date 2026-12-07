@@ -101,8 +101,7 @@ export function AdminProducts() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-medium">
-                    <Link href={`/shop/${product.slug}`} className="hover:underline">{product.name}</Link>{" "}
-                    <span lang="te" className="font-telugu text-sm text-[var(--text-muted)]">{product.te}</span>
+                    <Link href={`/shop/${product.slug}`} className="hover:underline">{product.name}</Link>
                   </p>
                   <p className="text-xs text-[var(--text-muted)]">
                     {CATEGORIES.find((c) => c.id === product.category)?.label}

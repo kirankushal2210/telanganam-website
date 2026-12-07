@@ -542,12 +542,12 @@ export function SiteHeader() {
               <MenuIcon className="w-5 h-5" />
             </button>
             <Link href="/" className="hidden lg:flex items-center min-h-11 rounded-[var(--radius-button)]" aria-label={`${SITE_CONFIG.brandName} home`}>
-              <span aria-hidden="true" className="logo-mark h-14" />
+              <span aria-hidden="true" className="logo-mark h-16" />
             </Link>
           </div>
 
           <Link href="/" className="flex lg:hidden items-center min-h-11 rounded-[var(--radius-button)]" aria-label={`${SITE_CONFIG.brandName} home`}>
-            <span aria-hidden="true" className="logo-mark h-10" />
+            <span aria-hidden="true" className="logo-mark h-11" />
           </Link>
 
           <div className="flex items-center justify-end gap-1 sm:gap-2">

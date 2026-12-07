@@ -130,9 +130,6 @@ export default function CartPage() {
                           {item.name}
                         </Link>
                       )}
-                      <p lang="te" className="font-telugu text-sm text-[var(--text-muted)]">
-                        {item.te}
-                      </p>
                       <p className="text-sm text-[var(--text-muted)] mt-0.5">{item.variantLabel}</p>
                     </div>
                     <button

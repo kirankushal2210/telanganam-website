@@ -59,7 +59,6 @@ const EVENT_SERVICES = [
   {
     id: "catering",
     title: "Catering",
-    te: "క్యాటరింగ్",
     line: "Telangana meals for dawaths at home, weddings, functions and office lunches.",
     cta: "Book catering",
     href: "/book?service=" + encodeURIComponent("Telangana catering"),
@@ -70,7 +69,6 @@ const EVENT_SERVICES = [
   {
     id: "pandugas",
     title: "Pandugas",
-    te: "పండుగలు",
     line: "Maisamma and Yellamma pandugas and Bonalu at your place, with live stations.",
     cta: "Book a panduga",
     href: "/book?service=" + encodeURIComponent("Maisamma / Yellamma panduga"),
@@ -81,7 +79,6 @@ const EVENT_SERVICES = [
   {
     id: "artists",
     title: "Book an artist",
-    te: "కళాకారులు",
     line: "Dappu drummers, folk singers and storytellers from the Telangana Dhaba stage.",
     cta: "Book an artist",
     href: "/book?service=" + encodeURIComponent("Folk performance"),
@@ -106,13 +103,11 @@ function SectionHeading({
   n,
   id,
   title,
-  te,
   dark = false,
 }: {
   n: string;
   id: string;
   title: string;
-  te?: string;
   dark?: boolean;
 }) {
   return (
@@ -128,14 +123,6 @@ function SectionHeading({
       >
         {title}
       </h2>
-      {te ? (
-        <p
-          lang="te"
-          className={`mt-1 font-telugu text-base ${dark ? "text-[var(--on-forest-muted)]" : "text-[var(--text-muted)]"}`}
-        >
-          {te}
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -162,9 +149,6 @@ export default function HomePage() {
         </h1>
         <HeroBanners banners={HOME_BANNERS} />
         <div className={`${CONTAINER} flex flex-col items-center gap-3 pt-4 sm:pt-6 pb-8 sm:pb-10 text-center`}>
-          <p lang="te" className="font-telugu text-sm sm:text-base font-medium text-[var(--accent-text)]">
-            తెలంగాణ రుచులు, వేడుకలు, వన్నెలు
-          </p>
           {/* Compact and side by side on phones; full size from the sm breakpoint */}
           <div className="flex flex-row flex-wrap justify-center gap-2 sm:gap-3">
             <Link
@@ -248,9 +232,6 @@ export default function HomePage() {
             <h2 id="events-heading" className="mt-2 font-display text-[clamp(2rem,4vw,3rem)] leading-[1.08] text-[var(--text-primary)]">
               What are you planning?
             </h2>
-            <p lang="te" className="mt-1 font-telugu text-base text-[var(--text-muted)]">
-              {EVENTS_SECTION.te}
-            </p>
             <p className="mt-3 text-[var(--text-muted)] leading-relaxed">
               Pick one. Tell us the date and the number of guests, and we confirm the rest on WhatsApp.
             </p>
@@ -266,9 +247,6 @@ export default function HomePage() {
                 </div>
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
                   <h3 className="font-display text-2xl sm:text-[1.75rem] leading-tight text-[var(--text-primary)]">{s.title}</h3>
-                  <p lang="te" className="font-telugu text-sm text-[var(--text-muted)]">
-                    {s.te}
-                  </p>
                   <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">{s.line}</p>
                   <div className="mt-auto pt-5">
                     <Link href={s.href} className={`${PRIMARY} w-full`}>
@@ -292,7 +270,7 @@ export default function HomePage() {
       <section aria-labelledby="kitchen-heading" id="kitchen" data-home-section="kitchen" className="bg-[var(--surface-cream)]">
         <div className={`${CONTAINER} ${BAND}`}>
           <div className="flex flex-wrap items-end justify-between gap-6 mb-6">
-            <SectionHeading n="02" id="kitchen-heading" title={kitchen.label} te={kitchen.te} />
+            <SectionHeading n="02" id="kitchen-heading" title={kitchen.label} />
             <Link href={kitchen.href} className={PRIMARY}>
               Shop {kitchen.label}
             </Link>
@@ -315,7 +293,7 @@ export default function HomePage() {
         <div className={`${CONTAINER} ${BAND}`}>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <SectionHeading n="03" id="handlooms-heading" title="Handlooms & Traditional Textiles" te={handlooms.te} />
+              <SectionHeading n="03" id="handlooms-heading" title="Handlooms & Traditional Textiles" />
               <p className="mt-4 max-w-[50ch] text-[var(--text-muted)] leading-relaxed">
                 {handlooms.line} Pochampally double ikat has its pattern dyed into the thread before
                 weaving; Gadwal sarees carry interlocked silk borders.
@@ -353,7 +331,7 @@ export default function HomePage() {
         <div className={`${CONTAINER} ${BAND}`}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             <div className="lg:col-span-4">
-              <SectionHeading n="04" id="gifts-heading" title="Gifts & Festive Hampers" te={gifts.te} />
+              <SectionHeading n="04" id="gifts-heading" title="Gifts & Festive Hampers" />
               <p className="mt-4 text-[var(--text-muted)] leading-relaxed">{gifts.line}</p>
               <div className="relative mt-6 aspect-[4/3] overflow-hidden rounded-[var(--radius-editorial)] bg-[var(--surface-subtle)]">
                 <Image
@@ -396,9 +374,6 @@ export default function HomePage() {
               {FAMILY_BRANDS.map((b) => (
                 <li key={b.id} className="rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5">
                   <h3 className="text-base font-semibold text-[var(--text-primary)]">{b.name}</h3>
-                  <p lang="te" className="font-telugu text-sm text-[var(--text-muted)]">
-                    {b.te}
-                  </p>
                   <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">{b.role}</p>
                   {b.href ? (
                     <a href={b.href} target="_blank" rel="noopener noreferrer" className={TEXT_LINK}>

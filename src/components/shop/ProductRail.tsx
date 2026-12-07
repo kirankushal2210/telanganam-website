@@ -97,9 +97,6 @@ export function ProductTile({
             {product.name}
           </Link>
         </h3>
-        <p lang="te" className="mt-0.5 font-telugu text-[13px] text-[var(--text-muted)]">
-          {product.te}
-        </p>
 
         {product.variants.length === 1 ? (
           <p className="mt-3 text-sm text-[var(--text-muted)]">{variant.weightOrMeasure}</p>

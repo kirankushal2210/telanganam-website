@@ -52,12 +52,9 @@ export function SiteFooter() {
     <footer className="mt-10 lg:mt-[72px] bg-[var(--forest)] text-[var(--on-forest)]">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 py-12 lg:py-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-x-8 gap-y-10">
         <div className="lg:col-span-4">
-          <span aria-hidden="true" className="logo-mark h-12 [--logo:var(--on-forest)]" />
+          <span aria-hidden="true" className="logo-mark h-16 [--logo:var(--on-forest)]" />
           <p className="mt-4 max-w-xs text-sm text-[var(--on-forest-muted)] leading-relaxed">
             {SITE_CONFIG.tagline} The original taste and weave of Telangana, from {SITE_CONFIG.location}.
-          </p>
-          <p lang="te" className="mt-2 font-telugu text-sm text-[var(--on-forest-muted)]">
-            {SITE_CONFIG.taglineTelugu}
           </p>
           <ul className="mt-5 space-y-1">
             <li>

@@ -10,12 +10,10 @@ export interface Crumb {
 export function CollectionHeader({
   crumbs,
   title,
-  te,
   description,
 }: {
   crumbs: Crumb[];
   title: string;
-  te?: string;
   description: string;
 }) {
   return (
@@ -39,11 +37,6 @@ export function CollectionHeader({
         </ol>
       </nav>
       <h1 className="mt-4 font-display text-4xl sm:text-5xl text-[var(--text-primary)]">{title}</h1>
-      {te ? (
-        <p lang="te" className="mt-1 font-telugu text-base text-[var(--text-muted)]">
-          {te}
-        </p>
-      ) : null}
       <p className="mt-3 max-w-2xl text-[var(--text-muted)]">{description}</p>
     </div>
   );

@@ -203,13 +203,11 @@ export function CatalogView({
         ? {
             crumbs: [home, { href: "/shop", label: "All products" }, { label: "Search" }],
             title: "Search results",
-            te: undefined,
             description: `Products matching “${query}” across the kitchen, handlooms and gifts.`,
           }
         : {
             crumbs: [home, { label: "All products" }],
             title: "All products",
-            te: undefined,
             description: "Everything from our kitchen and our weavers, in one place.",
           };
     }
@@ -218,11 +216,10 @@ export function CatalogView({
       return {
         crumbs: [home, { href: section.href, label: section.label }, { label: SHORT_CATEGORY[cat.id] ?? cat.label }],
         title: SHORT_CATEGORY[cat.id] ?? cat.label,
-        te: cat.te,
         description: cat.description,
       };
     }
-    return { crumbs: [home, { label: section.label }], title: section.label, te: section.te, description: section.line };
+    return { crumbs: [home, { label: section.label }], title: section.label, description: section.line };
   }, [section, query, active.category]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);

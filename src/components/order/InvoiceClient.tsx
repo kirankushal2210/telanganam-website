@@ -133,7 +133,6 @@ function InvoiceSheet({ invoice, order }: { invoice: Invoice; order: Order }) {
       <header className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="font-display text-2xl text-neutral-900">{SITE_CONFIG.brandName}</p>
-          <p className="font-telugu text-neutral-600">{SITE_CONFIG.brandTelugu}</p>
           <p className="mt-3 font-medium"><Fill value={legal.name} label="Company name" /></p>
           <p className="max-w-[40ch]"><Fill value={legal.registeredAddress} label="Registered address" /></p>
           <p className="mt-1">GSTIN: <span className="font-mono"><Fill value={legal.gstin} label="GSTIN" /></span></p>

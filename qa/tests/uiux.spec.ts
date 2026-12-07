@@ -33,7 +33,7 @@ for (const path of KEY_PAGES) {
     expect.soft(r.headingFonts.every((f) => /DM Sans|DM_Sans/i.test(f)), `heading fonts: ${r.headingFonts.join(", ")}`).toBe(true);
     expect.soft(r.cut, "buttons or links with cut-off text").toEqual([]);
     expect.soft(r.small, "tap targets smaller than 24×24 px on a phone (WCAG 2.5.8)").toEqual([]);
-    expect.soft(r.telugu.every((f) => /Telugu/i.test(f)), `Telugu text fonts: ${[...new Set(r.telugu)].join(" | ")}`).toBe(true);
+    expect.soft(r.telugu, "Telugu text is no longer shown on the storefront").toEqual([]);
     if (r.placeholders) testInfo.annotations.push({ type: "CONTENT", description: `${r.placeholders} placeholder(s) like "to be confirmed" on ${path}` });
   });
 }

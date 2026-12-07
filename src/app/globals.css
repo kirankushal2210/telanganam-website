@@ -53,8 +53,8 @@
   --radius-card: 8px;
   --radius-editorial: 14px;
 
-  /* Logo mask colour */
-  --logo: var(--accent);
+  /* Logo mask colour: the brick red of the logo artwork */
+  --logo: #934e42;
 
   /* Product shelf plank (top face → front edge) */
   --shelf-top-1: #e3e3e0;
@@ -102,10 +102,10 @@ html[data-site-theme="brown"] {
   --shadow-sheet: -12px 0 36px rgba(0, 0, 0, 0.45);
 }
 
-/* Logo drawn as a mask so one transparent PNG takes the theme's colour */
+/* Logo drawn as a mask so one transparent image takes the theme's colour */
 .logo-mark {
   display: block;
-  aspect-ratio: 788 / 297;
+  aspect-ratio: 773 / 320;
   background-color: var(--logo);
   -webkit-mask: url("/images/telanganam-logo.webp") center / contain no-repeat;
   mask: url("/images/telanganam-logo.webp") center / contain no-repeat;
@@ -117,13 +117,11 @@ html[data-site-theme="brown"] {
   --color-ink-muted: var(--text-muted);
   --color-chilli: var(--accent);
   --color-leaf: var(--semantic-positive);
-  /* One type family for the whole page; Telugu script needs its own face,
-     mono is used only for spec labels. */
+  /* One type family for the whole page; mono is used only for spec labels. */
   /* Headings use the same sans as the header menu (DM Sans) */
   --font-display: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --font-telugu: var(--font-noto-serif-telugu), "Noto Sans Telugu", serif;
   --font-hero: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), system-ui, sans-serif;
   --font-inscription: var(--font-cinzel), "Trajan Pro", Georgia, serif;
   --color-forest: var(--forest);
@@ -205,13 +203,6 @@ body {
 h3,
 h4 {
   line-height: 1.25;
-  letter-spacing: 0;
-}
-
-.font-telugu {
-  font-family: var(--font-telugu);
-  font-weight: 400;
-  line-height: 1.45;
   letter-spacing: 0;
 }
 

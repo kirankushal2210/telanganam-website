@@ -60,10 +60,20 @@ test.describe("@a11y Keyboard", () => {
     expect(missing, `no visible focus on: ${missing.join(" | ")}`).toEqual([]);
   });
 
-  test("the page language is set, and Telugu text is marked as Telugu", async ({ page }) => {
+  test("the page language is set, and any Telugu text is marked as Telugu", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator("html")).toHaveAttribute("lang", /^en/);
-    expect(await page.locator("[lang=te]").count()).toBeGreaterThan(0);
+    // The storefront shows no Telugu text now; if some returns it must carry lang="te"
+    const unmarked = await page.evaluate(() => {
+      const telugu = /[ఀ-౿]/;
+      // Visible text only: hidden search data (script tags) is not read aloud
+      return [...document.querySelectorAll("main *, header *, footer *")]
+        .filter((e) => !["SCRIPT", "STYLE", "NOSCRIPT"].includes(e.tagName))
+        .filter((e) => [...e.childNodes].some((n) => n.nodeType === 3 && telugu.test(n.textContent ?? "")))
+        .filter((e) => !e.closest("[lang=te]"))
+        .map((e) => e.tagName);
+    });
+    expect(unmarked, "Telugu text without lang=te").toEqual([]);
   });
 
   test("the booking form can be filled with the keyboard alone", async ({ page }) => {

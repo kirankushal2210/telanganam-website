@@ -19,7 +19,7 @@ export default function TermsPage() {
       lastUpdated={policies.lastUpdated}
       intro={
         <p>
-          These terms apply when you use this website or buy from Telanganam. Telanganam ({SITE_CONFIG.brandTelugu}) is
+          These terms apply when you use this website or buy from Telanganam. Telanganam is
           run by <Fill value={legal.name} label="Legal business name" />
           {legal.type ? `, a ${legal.type}` : null}, registered at{" "}
           <Fill value={legal.registeredAddress} label="Registered address" />. By placing an order or sending an

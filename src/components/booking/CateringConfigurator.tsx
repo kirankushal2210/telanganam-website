@@ -162,9 +162,6 @@ export function CateringConfigurator() {
                     <span className="block text-sm font-medium text-[var(--text-primary)]">
                       {dish.name}
                     </span>
-                    <span className="block font-telugu text-xs text-[var(--text-muted)]">
-                      {dish.te}
-                    </span>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     <span className="text-xs text-[var(--text-muted)]">

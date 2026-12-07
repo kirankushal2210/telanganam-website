@@ -35,7 +35,7 @@ export async function generateMetadata({
   }
   const path = `/shop/${product.slug}`;
   return {
-    title: `${product.name} (${product.te})`,
+    title: product.name,
     description: product.shortDesc,
     alternates: { canonical: path },
     openGraph: {
@@ -250,7 +250,7 @@ export default async function ProductDetailPage({
         <figure className="lg:col-span-7 lg:sticky lg:top-28">
           <ProductGallery
             photos={productPhotos(product)}
-            alt={`${product.name} (${product.te})`}
+            alt={product.name}
             textile={textile}
           />
           <figcaption className="mt-2 text-center text-xs text-[var(--text-muted)]">
@@ -273,9 +273,6 @@ export default async function ProductDetailPage({
             <h1 className="font-display text-4xl sm:text-5xl leading-tight text-[var(--text-primary)]">
               {product.name}
             </h1>
-            <p lang="te" className="mt-1 font-telugu text-lg text-[var(--text-muted)]">
-              {product.te}
-            </p>
             <p className="mt-4 text-base text-[var(--text-muted)] leading-relaxed">{product.story}</p>
           </div>
 
