@@ -107,7 +107,7 @@ test.describe("@functional Search", () => {
 });
 
 test.describe("@functional Event booking", () => {
-  const SERVICES = ["Telangana catering", "Maisamma / Yellamma panduga", "Folk performance"];
+  const SERVICES = ["Telangana catering", "Maisamma / Yellamma festival", "Folk performance"];
   for (const s of SERVICES) {
     test(`home link chooses "${s}" on the booking form`, async ({ page }) => {
       await page.goto("/book?service=" + encodeURIComponent(s));

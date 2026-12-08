@@ -7,9 +7,9 @@ import { EVENTS_SECTION } from "@/data/sections";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/events" },
-  title: "Events: Telangana catering, pandugas and folk artists",
+  title: "Events: Telangana catering, festivals and folk artists",
   description:
-    "Plan your occasion with Telanganam: Telangana catering and home dawaths, Maisamma, Yellamma and Bonalu pandugas, and dappu and folk artists from the Telangana Dhaba stage.",
+    "Plan your occasion with Telanganam: Telangana catering and home dawaths, Maisamma, Yellamma and Bonalu festivals, and dappu and folk artists from the Telangana Dhaba stage.",
 };
 
 export default function EventsPage() {
@@ -31,7 +31,7 @@ export default function EventsPage() {
 
           <div className="mt-12 pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <p className="text-sm text-[var(--text-muted)] max-w-xl">
-              Not sure what you need? Tell us the date and the number of guests, and we&apos;ll put together catering, a panduga or artists for you.
+              Not sure what you need? Tell us the date and the number of guests, and we&apos;ll put together catering, a festival or artists for you.
             </p>
             <Link
               href="/book"

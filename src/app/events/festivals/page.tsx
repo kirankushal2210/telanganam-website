@@ -7,14 +7,14 @@ import { EventsTrail } from "@/components/home/EventTiles";
 import { EVENT_PACKAGES } from "@/data/services";
 
 export const metadata: Metadata = {
-  alternates: { canonical: "/events/pandugas" },
-  title: "Cultural Events, Maisamma & Yellamma Pandugas & Live Stations",
+  alternates: { canonical: "/events/festivals" },
+  title: "Cultural Events, Maisamma & Yellamma Festivals & Live Stations",
   description:
-    "Book Maisamma & Yellamma pandugas end to end, Telangana folk artists and dappu nights, Bathukamma & Bonalu celebrations, and live Neera & Padi stations.",
+    "Book Maisamma & Yellamma festivals end to end, Telangana folk artists and dappu nights, Bathukamma & Bonalu celebrations, and live Neera & Padi stations.",
 };
 
-export default function PandugasPage() {
-  const pandugas = EVENT_PACKAGES.filter((p) => p.category === "Panduga");
+export default function FestivalsPage() {
+  const festivals = EVENT_PACKAGES.filter((p) => p.category === "Festival");
   const cultural = EVENT_PACKAGES.filter(
     (p) => p.category === "Cultural Night",
   );
@@ -26,23 +26,23 @@ export default function PandugasPage() {
       <section>
         <div className="mx-auto max-w-[1180px] px-4 sm:px-8 pt-12 sm:pt-16 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-7">
-            <EventsTrail current="Pandugas" />
+            <EventsTrail current="Festivals" />
             <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
-              Pandugas, cultural nights &amp; live stations
+              Festivals, cultural nights &amp; live stations
             </h1>
             </div>
             <p className="mt-4 text-base text-[var(--text-secondary)] leading-relaxed max-w-2xl">
-              From family Maisamma &amp; Yellamma pandugas to wedding dappu
+              From family Maisamma &amp; Yellamma festivals to wedding dappu
               ensembles and chilled Neera &amp; Padi counters, drawn from the roughly 300 folk artists
               of the Telangana Dhaba stage.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Link
-                href="/book?service=Maisamma+%2F+Yellamma+panduga"
+                href="/book?service=Maisamma+%2F+Yellamma+festival"
                 className="control-transition inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-6 py-3 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
               >
-                Book a panduga
+                Book a festival
               </Link>
               <Link
                 href="/events/artists"
@@ -67,12 +67,12 @@ export default function PandugasPage() {
       </section>
 
       {/* PANDUGAS */}
-      <section id="pandugas" className="py-16 lg:py-24">
+      <section id="festivals" className="py-16 lg:py-24">
         <div className="mx-auto max-w-[1180px] px-4 sm:px-8">
           <div className="mb-8 max-w-2xl">
             <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
               <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-primary)]">
-              Family &amp; colony pandugas
+              Family &amp; colony festivals
             </h2>
             </div>
             <p className="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
@@ -82,7 +82,7 @@ export default function PandugasPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {pandugas.map((pkg) => (
+            {festivals.map((pkg) => (
               <article
                 key={pkg.id}
                 className="border-t border-[var(--border-strong)] pt-6 flex flex-col"
@@ -173,7 +173,7 @@ export default function PandugasPage() {
             </div>
             <p className="mt-2 text-sm sm:text-base text-[var(--text-secondary)]">
               Standalone village-jatara counters or add-ons to your wedding and
-              panduga catering.
+              festival catering.
             </p>
           </div>
 

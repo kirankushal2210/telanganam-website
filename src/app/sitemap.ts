@@ -12,7 +12,7 @@ const PAGES: {
   { path: "/", changeFrequency: "weekly", priority: 1 },
   { path: "/events", changeFrequency: "monthly", priority: 0.9 },
   { path: "/events/catering", changeFrequency: "monthly", priority: 0.8 },
-  { path: "/events/pandugas", changeFrequency: "monthly", priority: 0.8 },
+  { path: "/events/festivals", changeFrequency: "monthly", priority: 0.8 },
   { path: "/events/artists", changeFrequency: "monthly", priority: 0.8 },
   { path: "/food", changeFrequency: "weekly", priority: 0.9 },
   { path: "/handlooms", changeFrequency: "weekly", priority: 0.9 },

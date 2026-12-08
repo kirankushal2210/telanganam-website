@@ -34,7 +34,7 @@ export function NewsletterForm() {
       if (data.ok) {
         setMessage({
           kind: "ok",
-          text: data.status === "already" ? "You're already on the list. Thank you!" : "You're on the list. See you at the next panduga!",
+          text: data.status === "already" ? "You're already on the list. Thank you!" : "You're on the list. See you at the next festival!",
         });
         setEmail("");
       } else {
@@ -50,7 +50,7 @@ export function NewsletterForm() {
   return (
     <form onSubmit={submit} noValidate aria-labelledby="newsletter-heading" className="max-w-md">
       <h2 id="newsletter-heading" className="font-sans text-xs font-semibold uppercase tracking-[0.12em] text-[var(--on-forest)]">
-        Panduga post
+        Festival post
       </h2>
       <p className="mt-2 text-sm text-[var(--on-forest-muted)] leading-relaxed">
         Festival boxes, fresh batches and the odd offer. A few emails a year, no more.

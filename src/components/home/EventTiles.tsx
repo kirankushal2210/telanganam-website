@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { EVENT_PAGES } from "@/data/sections";
 
-/* The three Events pages as photo tiles: Catering, Pandugas, Book an artist.
+/* The three Events pages as photo tiles: Catering, Festivals, Book an artist.
    Used on the home page and the Events page. */
 export function EventTiles({
   headingLevel = "h3",

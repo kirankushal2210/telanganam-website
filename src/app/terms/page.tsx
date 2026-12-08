@@ -70,7 +70,7 @@ export default function TermsPage() {
         <Link href="/refund-policy" className={LINK}>refund and cancellation policy</Link>.
       </p>
 
-      <h2 className={H2}>Catering, pandugas and artists</h2>
+      <h2 className={H2}>Catering, festivals and artists</h2>
       <p className={P}>
         An event enquiry is a request for a quote, not a booking. A booking is confirmed only when our team agrees the
         date, menu or programme, guest count and price with you in writing. Cancellation terms for confirmed bookings:{" "}

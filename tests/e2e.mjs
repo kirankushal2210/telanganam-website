@@ -312,7 +312,7 @@ try {
   await sleep(200);
   check("The right arrow key moves on to the folk heritage banner, linking to Events", (await bannerState()).startsWith("5:2:") && (await evaluate(`document.querySelector("[data-hero-banners] [aria-roledescription=slide]:nth-child(3) a").getAttribute("href")`)) === "/events", await bannerState());
   check("Home hero buttons: Plan an event and Shop Telanganam Kitchen", await evaluate(`Boolean([...document.querySelectorAll('main a[href="/events"]')].some(a => a.textContent.trim().toLowerCase() === "plan an event") && [...document.querySelectorAll('main a[href="/food"]')].some(a => a.textContent.includes("Shop Telanganam Kitchen")))`));
-  check("Events section: three booking buttons, each opening the form with its service chosen", (await evaluate(`[...document.querySelectorAll('#events a[href^="/book?service="]')].map(a => a.textContent.trim()).join("|")`)) === "Book catering|Book a panduga|Book an artist", await evaluate(`[...document.querySelectorAll('#events a[href^="/book"]')].map(a => a.getAttribute("href")).join(" ")`));
+  check("Events section: three booking buttons, each opening the form with its service chosen", (await evaluate(`[...document.querySelectorAll('#events a[href^="/book?service="]')].map(a => a.textContent.trim()).join("|")`)) === "Book catering|Book a festival|Book an artist", await evaluate(`[...document.querySelectorAll('#events a[href^="/book"]')].map(a => a.getAttribute("href")).join(" ")`));
   check("Home keeps the illustrative-photo note", (await bodyText()).includes("illustrative"));
   // Featured tabs: arrow key moves to the next tab and shows its products
   // The All tab is open first: every kitchen product in one row, with a Next arrow
@@ -418,7 +418,7 @@ try {
   check("Gifts page shows gift boxes", /hamper|box/i.test(await bodyText()) && !(await bodyText()).includes("Mutton Masala"));
   await go("/events");
   const ev = await bodyText();
-  check("Events page leads to Catering, Pandugas and Book an artist", ev.includes("Catering") && ev.includes("Pandugas") && ev.includes("Book an artist"));
+  check("Events page leads to Catering, Festivals and Book an artist", ev.includes("Catering") && ev.includes("Festivals") && ev.includes("Book an artist"));
   await go("/catering");
   check("Old /catering address opens the new catering page", (await evaluate("location.pathname")) === "/events/catering");
   await go("/events/artists");

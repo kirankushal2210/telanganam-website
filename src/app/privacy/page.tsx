@@ -45,7 +45,7 @@ export default function PrivacyPage() {
           Telanganam is run by <Fill value={legal.name} label="Legal business name" />
           {legal.type ? `, a ${legal.type}` : null}, registered at{" "}
           <Fill value={legal.registeredAddress} label="Registered address" />. We sell Telangana masalas, pindi vantalu,
-          handlooms and gift boxes, and arrange catering, pandugas and folk artists, from {SITE_CONFIG.location}. For
+          handlooms and gift boxes, and arrange catering, festivals and folk artists, from {SITE_CONFIG.location}. For
           this data we are the &ldquo;data fiduciary&rdquo;: we decide how it is used.
         </p>
 
@@ -62,7 +62,7 @@ export default function PrivacyPage() {
         <h2 className={H2}>Why we use it</h2>
         <ul className={UL}>
           <li>To take, pack, deliver and track your order, and to contact you about it on WhatsApp, phone or email.</li>
-          <li>To reply to your catering, panduga or artist enquiry and send you a quote.</li>
+          <li>To reply to your catering, festival or artist enquiry and send you a quote.</li>
           <li>To handle cancellations, returns, refunds and complaints.</li>
           <li>To keep the tax and accounting records the law requires, including GST records.</li>
           <li>To keep the site working and secure, and to understand which pages are useful.</li>

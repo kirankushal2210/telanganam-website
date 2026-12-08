@@ -32,8 +32,8 @@ const FAQS = [
     a: "Home dawaths start from 25 guests upwards with our cooks coming to your home or sending fresh handis. Weddings, family functions, and corporate buffets scale from 50 to 1,500+ guests with either traditional istharaku floor seating or modern buffet service.",
   },
   {
-    q: "How far in advance should we book a Maisamma or Yellamma panduga, folk artists, or a Neera or Padi station?",
-    a: "For weekends and auspicious festival dates, booking 10–21 days ahead ensures availability of our dappu artists, panduga cooks, and live station teams. For urgent requests in Hyderabad, reach out via WhatsApp and we confirm same-day.",
+    q: "How far in advance should we book a Maisamma or Yellamma festival, folk artists, or a Neera or Padi station?",
+    a: "For weekends and auspicious festival dates, booking 10–21 days ahead ensures availability of our dappu artists, festival cooks, and live station teams. For urgent requests in Hyderabad, reach out via WhatsApp and we confirm same-day.",
   },
 ];
 

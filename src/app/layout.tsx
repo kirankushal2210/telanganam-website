@@ -58,7 +58,7 @@ export const metadata: Metadata = {
     template: "%s | Telanganam",
   },
   description:
-    "Telanganam D2C store and celebrations desk: stone-ground Telangana masalas, handmade pindi vantalu, Pochampally ikat handlooms, Telangana catering, dawath at home, Maisamma and Yellamma pandugas, cultural events, and neera & padi stations.",
+    "Telanganam D2C store and celebrations desk: stone-ground Telangana masalas, handmade pindi vantalu, Pochampally ikat handlooms, Telangana catering, dawath at home, Maisamma and Yellamma festivals, cultural events, and neera & padi stations.",
   // No fixed share title here: each page's own title and description are
   // used when its link is shared (the home page sets its own below)
   openGraph: {

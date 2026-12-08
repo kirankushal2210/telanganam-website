@@ -70,7 +70,7 @@ export default function RefundPolicyPage() {
         </li>
       </ul>
 
-      <h2 className={H2}>Catering, pandugas and artists</h2>
+      <h2 className={H2}>Catering, festivals and artists</h2>
       <p className={P}>
         Cancellation terms for confirmed event bookings:{" "}
         <Fill value={policies.eventCancellation} label="Event booking cancellation terms" />.

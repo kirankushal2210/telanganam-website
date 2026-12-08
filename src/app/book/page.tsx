@@ -5,9 +5,9 @@ import { BookPageClient } from "@/components/booking/BookPageClient";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/book" },
-  title: "Book Catering, Dawath, Panduga or Bulk Order",
+  title: "Book Catering, Dawath, Festival or Bulk Order",
   description:
-    "Tell Telanganam about your wedding, dawath at home, Maisamma or Yellamma panduga, folk artist event, Neera/Padi station, or bulk pindi vantalu order.",
+    "Tell Telanganam about your wedding, dawath at home, Maisamma or Yellamma festival, folk artist event, Neera/Padi station, or bulk pindi vantalu order.",
 };
 
 export default function BookPage() {

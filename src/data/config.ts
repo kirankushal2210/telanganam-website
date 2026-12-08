@@ -125,7 +125,7 @@ export const SITE_CONFIG = {
     refundTime: "",
     // e.g. "within 48 hours of delivery"
     damageReportWindow: "",
-    // Cancellation terms for catering, pandugas and artist bookings
+    // Cancellation terms for catering, festivals and artist bookings
     eventCancellation: "",
     // e.g. "Monday to Saturday, 10 am to 7 pm"
     supportHours: "",

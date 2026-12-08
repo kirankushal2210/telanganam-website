@@ -26,7 +26,7 @@ export interface EventPackage {
   id: string;
   title: string;
   te: string;
-  category: "Panduga" | "Cultural Night" | "Live Station";
+  category: "Festival" | "Cultural Night" | "Live Station";
   summary: string;
   includes: string[];
   serviceOption: string;
@@ -197,23 +197,23 @@ export const CATERING_TIERS: CateringTier[] = [
 export const EVENT_PACKAGES: EventPackage[] = [
   {
     id: "maisamma-panduga",
-    title: "Maisamma panduga",
+    title: "Maisamma festival",
     te: "మైసమ్మ పండుగ",
-    category: "Panduga",
+    category: "Festival",
     summary:
-      "End-to-end panduga arrangements for a family or colony covering menu, cooks, serving, and dappu artists.",
+      "End-to-end festival arrangements for a family or colony covering menu, cooks, serving, and dappu artists.",
     includes: [
-      "Traditional panduga menu and kitchen crew",
+      "Traditional festival menu and kitchen crew",
       "Istharaku service and ritual-aware event flow",
       "Dappu percussion and mango-marigold toranam decor",
     ],
-    serviceOption: "Maisamma / Yellamma panduga",
+    serviceOption: "Maisamma / Yellamma festival",
   },
   {
     id: "yellamma-panduga",
-    title: "Yellamma panduga",
+    title: "Yellamma festival",
     te: "ఎల్లమ్మ పండుగ",
-    category: "Panduga",
+    category: "Festival",
     summary:
       "Traditional food and celebration arrangements planned in line with your family customs.",
     includes: [
@@ -221,7 +221,7 @@ export const EVENT_PACKAGES: EventPackage[] = [
       "Custom veg and non-veg family feast service",
       "Optional oggu katha, folk singers, and dappu",
     ],
-    serviceOption: "Maisamma / Yellamma panduga",
+    serviceOption: "Maisamma / Yellamma festival",
   },
   {
     id: "cultural-nights",
@@ -257,7 +257,7 @@ export const EVENT_PACKAGES: EventPackage[] = [
     te: "నీరా స్టేషన్",
     category: "Live Station",
     summary:
-      "Chilled fresh neera poured live in earthen vessels at weddings, pandugas, and morning gatherings.",
+      "Chilled fresh neera poured live in earthen vessels at weddings, festivals, and morning gatherings.",
     includes: [
       "Hygienic chilled serving in traditional vessels",
       "Dedicated counter and uniformed server",
@@ -302,7 +302,7 @@ export const ARTISTS: Artist[] = [
     te: "డప్పు బృందం",
     art: "Dappu percussion",
     summary: "A troupe of dappu drummers for processions, Bonalu and wedding baraats.",
-    suits: ["Weddings", "Pandugas", "Processions"],
+    suits: ["Weddings", "Festivals", "Processions"],
     image: "/images/service-folk.jpg",
     sample: true,
   },
@@ -312,7 +312,7 @@ export const ARTISTS: Artist[] = [
     te: "ఒగ్గు కథ",
     art: "Oggu katha storytelling",
     summary: "Traditional storytelling with the oggu drum, sung in Telangana Telugu.",
-    suits: ["Pandugas", "Cultural nights"],
+    suits: ["Festivals", "Cultural nights"],
     image: "/images/events.jpg",
     sample: true,
   },
@@ -343,7 +343,7 @@ export const BOOKING_SERVICES = [
   "Dawath at home",
   "Corporate event",
   "Cultural event",
-  "Maisamma / Yellamma panduga",
+  "Maisamma / Yellamma festival",
   "Folk performance",
   "Neera / Padi station",
   "Pindi vantalu (festival / bulk order)",
@@ -384,7 +384,7 @@ export const FAMILY_BRANDS: FamilyBrand[] = [
     te: "తెలంగాణం",
     role: "D2C pantry, handlooms & celebrations",
     description:
-      "Stone-ground masalas, small-batch pindi vantalu, Pochampally ikat handlooms, Telangana catering, pandugas, folk artists, and live stations under one roof.",
+      "Stone-ground masalas, small-batch pindi vantalu, Pochampally ikat handlooms, Telangana catering, festivals, folk artists, and live stations under one roof.",
     details: [
       "Pan-India shipping for Masalas, Pindi Vantalu, and Ikat",
       "Hyderabad and Telangana-wide catering and events",

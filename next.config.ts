@@ -70,7 +70,11 @@ const nextConfig: NextConfig = {
   },
   // Old addresses from before Events got its own section keep working
   async redirects() {
-    return [{ source: "/catering", destination: "/events/catering", permanent: true }];
+    return [
+      { source: "/catering", destination: "/events/catering", permanent: true },
+      // The festivals page was at /events/pandugas
+      { source: "/events/pandugas", destination: "/events/festivals", permanent: true },
+    ];
   },
 };
 

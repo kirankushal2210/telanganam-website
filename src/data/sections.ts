@@ -25,8 +25,8 @@ export const EVENT_PAGES: EventPage[] = [
   },
   {
     id: "pandugas",
-    href: "/events/pandugas",
-    label: "Pandugas",
+    href: "/events/festivals",
+    label: "Festivals",
     te: "పండుగలు",
     line: "Maisamma, Yellamma, Bonalu & live stations",
     image: "/images/service-pandugas-bonalu.jpg",
@@ -45,7 +45,7 @@ export const EVENTS_SECTION = {
   href: "/events",
   label: "Events",
   te: "వేడుకలు",
-  line: "Catering, pandugas and folk artists for your occasion, anywhere in Hyderabad and Telangana.",
+  line: "Catering, festivals and folk artists for your occasion, anywhere in Hyderabad and Telangana.",
   image: "/images/events.jpg",
 };
 
@@ -140,7 +140,7 @@ const MENUS: Record<CategoryGroup["id"], CategoryGroup["menu"]> = {
   events: {
     items: [
       { href: "/events/catering", label: "Catering", icon: "catering" },
-      { href: "/events/pandugas", label: "Pandugas", icon: "pandugas" },
+      { href: "/events/festivals", label: "Festivals", icon: "pandugas" },
       { href: "/events/artists", label: "Book an artist", icon: "artists" },
       { href: "/book", label: "Send an enquiry", icon: "enquiry" },
     ],
@@ -180,7 +180,7 @@ export const CATEGORY_GROUPS: CategoryGroup[] = [
     href: EVENTS_SECTION.href,
     label: EVENTS_SECTION.label,
     te: EVENTS_SECTION.te,
-    line: "Catering, pandugas & folk artists",
+    line: "Catering, festivals & folk artists",
     image: EVENTS_SECTION.image,
     children: EVENT_PAGES.map((p) => ({ href: p.href, label: p.label })),
     menu: MENUS.events,

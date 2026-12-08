@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Telanganam: everything Telangana, in one place",
     description:
-      "Catering, pandugas and cultural events, masalas, pindi vantalu, Pochampally handlooms and gift boxes from one Telangana family.",
+      "Catering, festivals and cultural events, masalas, pindi vantalu, Pochampally handlooms and gift boxes from one Telangana family.",
     url: "/",
     type: "website",
     siteName: "Telanganam",
@@ -39,7 +39,7 @@ const ORGANIZATION = {
   url: SITE_URL,
   logo: absoluteUrl("/images/telanganam-logo.png"),
   description:
-    "Telangana catering, pandugas and cultural events, stone-ground masalas, handmade pindi vantalu and Pochampally handlooms from Hyderabad.",
+    "Telangana catering, festivals and cultural events, stone-ground masalas, handmade pindi vantalu and Pochampally handlooms from Hyderabad.",
   address: {
     "@type": "PostalAddress",
     addressLocality: "Hyderabad",
@@ -67,11 +67,11 @@ const EVENT_SERVICES = [
   },
   {
     id: "pandugas",
-    title: "Pandugas",
-    line: "Maisamma and Yellamma pandugas and Bonalu at your place, with live stations.",
-    cta: "Book a panduga",
-    href: "/book?service=" + encodeURIComponent("Maisamma / Yellamma panduga"),
-    details: "/events/pandugas",
+    title: "Festivals",
+    line: "Maisamma and Yellamma festivals and Bonalu at your place, with live stations.",
+    cta: "Book a festival",
+    href: "/book?service=" + encodeURIComponent("Maisamma / Yellamma festival"),
+    details: "/events/festivals",
     image: "/images/events.jpg",
     alt: "Dappu drummers at a night celebration under marigold garlands and lights",
   },

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
   title: "Contact us",
   description:
-    "Contact Telanganam about an order, a catering or panduga enquiry, or anything else: WhatsApp, phone, email and our Hyderabad locations.",
+    "Contact Telanganam about an order, a catering or festival enquiry, or anything else: WhatsApp, phone, email and our Hyderabad locations.",
 };
 
 export default function ContactPage() {
@@ -20,7 +20,7 @@ export default function ContactPage() {
       title="Contact us"
       intro={
         <p>
-          The quickest way to reach us is WhatsApp. For an order, keep your order number handy; for catering, pandugas
+          The quickest way to reach us is WhatsApp. For an order, keep your order number handy; for catering, festivals
           or artists, <Link href="/book" className={LINK}>send an enquiry</Link> with the date and guest count.
         </p>
       }

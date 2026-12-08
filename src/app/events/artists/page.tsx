@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/events/artists" },
   title: "Book a Telangana folk artist: dappu, Oggu katha, folk singers",
   description:
-    "Book dappu ensembles, Oggu katha and Burra katha storytellers and Telangana folk singers from the Telangana Dhaba stage for weddings, pandugas and events.",
+    "Book dappu ensembles, Oggu katha and Burra katha storytellers and Telangana folk singers from the Telangana Dhaba stage for weddings, festivals and events.",
 };
 
 export default function ArtistsPage() {

@@ -9,8 +9,8 @@ import { EVENTS_SECTION } from "@/data/sections";
 // Opens the home page and leads to the whole shop. Its words run across the
 // middle, so phones show the centre of the picture
 const ORIGINAL_TASTE: HeroBanner = {
-  src: "/images/hero-original-taste.jpg",
-  alt: "The original taste, celebrations and weaves of Telangana. Stone-ground masalas, handmade pindi vantalu, Pochampally ikat, gifts, catering, pandugas and folk celebrations. Sweets, spices, gift boxes and silk sarees on a festive table.",
+  src: "/images/hero-original-taste-festivals.jpg",
+  alt: "The original taste, celebrations and weaves of Telangana. Stone-ground masalas, handmade pindi vantalu, Pochampally ikat, gifts, catering, festivals and folk celebrations. Sweets, spices, gift boxes and silk sarees on a festive table.",
   href: "/shop",
   focus: "center",
 };
@@ -44,10 +44,10 @@ const MASALAS: HeroBanner = {
 };
 
 // Made here from the ikat dupatta photo until a designed banner arrives:
-// replace public/images/hero-gifts.jpg with it (same name, 1600 x 629 or larger)
+// replace public/images/hero-gifts-festivals.jpg with it (same name, 1600 x 629 or larger)
 const GIFTS: HeroBanner = {
-  src: "/images/hero-gifts.jpg",
-  alt: "Gifts and hampers for every panduga: masala boxes, pindi vantalu tins, ikat trunks and wedding favours. A folded Pochampally ikat dupatta by a window.",
+  src: "/images/hero-gifts-festivals.jpg",
+  alt: "Gifts and hampers for every festival: masala boxes, pindi vantalu tins, ikat trunks and wedding favours. A folded Pochampally ikat dupatta by a window.",
   href: "/gifts",
   focus: "right",
 };
