@@ -66,7 +66,7 @@ export function ProductTile({
 
   return (
     <article
-      className={`${className} relative flex flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden`}
+      className={`${className} juice-lift relative flex flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden`}
     >
       <WishlistButton productId={product.id} name={product.name} className="absolute right-2 top-2 z-10" />
       <Link
@@ -163,7 +163,7 @@ export function ProductTile({
                   <MinusIcon className="w-4 h-4" />
                 </button>
                 <span className="text-sm font-semibold tabular-nums" aria-live="polite">
-                  {qty} in bag
+                  <span key={qty} className="juice-pop">{qty}</span> in bag
                 </span>
                 <button
                   type="button"

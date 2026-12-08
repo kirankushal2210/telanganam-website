@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import { useWishlist } from "@/lib/wishlist";
 
 export function HeartIcon({ filled = false, className = "w-5 h-5" }: { filled?: boolean; className?: string }) {
@@ -35,6 +35,17 @@ export function WishlistButton({
 }) {
   const { has, toggle } = useWishlist();
   const saved = has(productId);
+  // Pop only after a tap that saves, not when a saved heart first loads
+  const [pop, setPop] = useState(false);
+  const press = () => {
+    setPop(!saved);
+    toggle(productId);
+  };
+  const heart = (
+    <span className={pop && saved ? "juice-pop" : "inline-block"}>
+      <HeartIcon filled={saved} />
+    </span>
+  );
   const label = saved ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`;
 
   if (variant === "text") {
@@ -42,10 +53,10 @@ export function WishlistButton({
       <button
         type="button"
         aria-pressed={saved}
-        onClick={() => toggle(productId)}
+        onClick={press}
         className={`${className} inline-flex items-center gap-2 min-h-11 text-sm font-semibold cursor-pointer hover:underline underline-offset-4 ${saved ? "text-[var(--accent-text)]" : "text-[var(--text-primary)]"}`}
       >
-        <HeartIcon filled={saved} />
+        {heart}
         <span>{saved ? "Saved to wishlist" : "Save to wishlist"}</span>
         <span className="sr-only">: {name}</span>
       </button>
@@ -56,10 +67,10 @@ export function WishlistButton({
       type="button"
       aria-pressed={saved}
       aria-label={label}
-      onClick={() => toggle(productId)}
+      onClick={press}
       className={`${className} grid place-items-center w-11 h-11 rounded-full bg-[var(--surface)] border border-[var(--border)] cursor-pointer transition-colors duration-150 hover:border-[var(--accent)] ${saved ? "text-[var(--accent)]" : "text-[var(--text-primary)]"}`}
     >
-      <HeartIcon filled={saved} />
+      {heart}
     </button>
   );
 }

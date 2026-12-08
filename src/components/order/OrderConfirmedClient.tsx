@@ -76,7 +76,14 @@ export function OrderConfirmedClient() {
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-12 sm:py-16 space-y-8">
-      <header>
+      <header className="relative">
+        {isNew ? (
+          <span aria-hidden="true" className="juice-burst">
+            {[[-70, -30], [-40, -55], [0, -64], [44, -52], [72, -24], [60, 30], [-56, 34], [14, 46]].map(([x, y]) => (
+              <i key={`${x},${y}`} style={{ "--x": `${x}px`, "--y": `${y}px` } as React.CSSProperties} />
+            ))}
+          </span>
+        ) : null}
         <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">
           {isNew ? "Thank you, your order is placed" : "Your order"}
         </h1>

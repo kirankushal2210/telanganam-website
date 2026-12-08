@@ -864,6 +864,7 @@ export default function CheckoutPage() {
             </div>
             {couponMessage ? (
               <p
+                role="status"
                 className={`mt-2 text-xs font-medium ${coupon && coupon.ok ? "text-[var(--semantic-positive)]" : "text-[var(--accent-text)]"}`}
               >
                 {coupon && !coupon.ok ? coupon.reason : couponMessage}
@@ -907,7 +908,7 @@ export default function CheckoutPage() {
                 Total
               </span>
               <span className="font-display text-2xl font-medium text-[var(--text-primary)] tabular-nums">
-                {formatInr(total)}{" "}
+                <span key={total} className="juice-pop">{formatInr(total)}</span>{" "}
                 <ApproxPrice
                   amount={total}
                   className="font-sans text-sm font-normal text-[var(--text-muted)]"

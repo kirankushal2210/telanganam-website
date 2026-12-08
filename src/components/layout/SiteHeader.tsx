@@ -585,7 +585,8 @@ export function SiteHeader() {
               <HeartIcon className="w-[22px] h-[22px]" />
               <span
                 aria-hidden="true"
-                className={`absolute right-0.5 top-0.5 grid place-items-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold ${wishlist.count > 0 ? "bg-[var(--forest)] text-[var(--on-forest)]" : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"}`}
+                key={totalCount}
+                className={`${totalCount > 0 ? "juice-pop " : ""}absolute right-0.5 top-0.5 grid place-items-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold ${wishlist.count > 0 ? "bg-[var(--forest)] text-[var(--on-forest)]" : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"}`}
               >
                 {wishlist.count}
               </span>
