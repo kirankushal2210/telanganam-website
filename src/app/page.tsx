@@ -9,6 +9,7 @@ import { CATEGORY_GROUPS, EVENTS_SECTION, KITCHEN_LINKS, SHOP_SECTIONS } from "@
 import { CATEGORIES } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
 import { SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
+import { CheckIcon } from "@/components/brand/Icons";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -87,40 +88,22 @@ const EVENT_SERVICES = [
   },
 ];
 const BAND = "py-10 lg:py-[72px]";
-const PRIMARY =
-  "inline-flex items-center justify-center h-12 rounded-[var(--radius-button)] bg-[var(--accent)] px-6 text-sm sm:text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150";
+// Booking buttons on the event cards; "see the whole section" links beside
+// a heading are outlined so the product cards below keep the attention
+const PRIMARY = "btn btn-primary btn-lg";
+const SECTION_LINK = "btn btn-outline";
 
 const [kitchen, handlooms, gifts] = (["food", "handlooms", "gifts"] as const).map(
   (id) => SHOP_SECTIONS.find((s) => s.id === id)!,
 );
 const categoryTagline = (id: string) => CATEGORIES.find((c) => c.id === id)?.tagline ?? "";
 
-// Numbered section heading: "01 / Events & Celebrations"
-function SectionHeading({
-  n,
-  id,
-  title,
-  dark = false,
-}: {
-  n: string;
-  id: string;
-  title: string;
-  dark?: boolean;
-}) {
+// Section heading: the heading alone, no number or label above it
+function SectionHeading({ id, title }: { id: string; title: string }) {
   return (
-    <div>
-      <p
-        className={`text-xs font-semibold uppercase tracking-[0.16em] tabular-nums ${dark ? "text-[var(--turmeric)]" : "text-[var(--accent-text)]"}`}
-      >
-        {n}
-      </p>
-      <h2
-        id={id}
-        className={`mt-2 font-display text-[clamp(2rem,4vw,3rem)] leading-[1.08] ${dark ? "text-[var(--on-forest)]" : "text-[var(--text-primary)]"}`}
-      >
-        {title}
-      </h2>
-    </div>
+    <h2 id={id} className="font-display text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.1] text-[var(--text-primary)]">
+      {title}
+    </h2>
   );
 }
 
@@ -168,10 +151,9 @@ export default function HomePage() {
           photo tiles with the name and a Shop now button printed on the photo */}
       <nav aria-labelledby="sections-heading" id="sections" className="pt-10 lg:pt-[72px]">
         <div className={`${CONTAINER} mb-6 lg:mb-8 text-center`}>
-          <h2 id="sections-heading" className="font-display text-3xl sm:text-4xl text-[var(--text-primary)]">
+          <h2 id="sections-heading" className="font-display text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.1] text-[var(--text-primary)]">
             Shop by category
           </h2>
-          <span aria-hidden="true" className="mt-3 inline-block h-[3px] w-14 bg-[var(--turmeric)]" />
         </div>
         <ul className={`${CONTAINER} grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-6`}>
           {CATEGORY_GROUPS.map((g, i) => (
@@ -223,14 +205,12 @@ export default function HomePage() {
       <section aria-labelledby="events-heading" id="events" data-home-section="events" className="mt-10 lg:mt-[72px]">
         <div className={`${CONTAINER} ${BAND} pt-0 lg:pt-0`}>
           <div className="mx-auto max-w-2xl text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] tabular-nums text-[var(--accent-text)]">
-              01 &middot; Events &amp; Celebrations
-            </p>
-            <h2 id="events-heading" className="mt-2 font-display text-[clamp(2rem,4vw,3rem)] leading-[1.08] text-[var(--text-primary)]">
-              What are you planning?
+            <h2 id="events-heading" className="font-display text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.1] text-[var(--text-primary)]">
+              Events &amp; celebrations
             </h2>
             <p className="mt-3 text-[var(--text-muted)] leading-relaxed">
-              Pick one. Tell us the date and the number of guests, and we confirm the rest on WhatsApp.
+              What are you planning? Pick one, tell us the date and the number of guests, and we confirm the rest on
+              WhatsApp.
             </p>
           </div>
           <ul className="mt-8 lg:mt-12 grid grid-cols-1 md:grid-cols-3 gap-5 lg:gap-8">
@@ -267,8 +247,8 @@ export default function HomePage() {
       <section aria-labelledby="kitchen-heading" id="kitchen" data-home-section="kitchen" className="bg-[var(--surface-cream)]">
         <div className={`${CONTAINER} ${BAND}`}>
           <div className="flex flex-wrap items-end justify-between gap-6 mb-6">
-            <SectionHeading n="02" id="kitchen-heading" title={kitchen.label} />
-            <Link href={kitchen.href} className={PRIMARY}>
+            <SectionHeading id="kitchen-heading" title={kitchen.label} />
+            <Link href={kitchen.href} className={SECTION_LINK}>
               Shop {kitchen.label}
             </Link>
           </div>
@@ -290,7 +270,7 @@ export default function HomePage() {
         <div className={`${CONTAINER} ${BAND}`}>
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <SectionHeading n="03" id="handlooms-heading" title="Handlooms & Traditional Textiles" />
+              <SectionHeading id="handlooms-heading" title="Handlooms & traditional textiles" />
               <p className="mt-4 max-w-[50ch] text-[var(--text-muted)] leading-relaxed">
                 {handlooms.line} Pochampally double ikat has its pattern dyed into the thread before
                 weaving; Gadwal sarees carry interlocked silk borders.
@@ -304,7 +284,7 @@ export default function HomePage() {
                   <li key={c.href}>
                     <Link
                       href={c.href}
-                      className="inline-flex items-center h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] px-4 text-sm font-medium text-[var(--text-primary)] hover:border-[var(--accent)]"
+                      className="btn btn-quiet font-medium"
                     >
                       {c.label}
                     </Link>
@@ -312,7 +292,7 @@ export default function HomePage() {
                 ))}
               </ul>
             </div>
-            <Link href={handlooms.href} className={PRIMARY}>
+            <Link href={handlooms.href} className={SECTION_LINK}>
               Explore {handlooms.label}
             </Link>
           </div>
@@ -328,7 +308,7 @@ export default function HomePage() {
         <div className={`${CONTAINER} ${BAND}`}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             <div className="lg:col-span-4">
-              <SectionHeading n="04" id="gifts-heading" title="Gifts & Festive Hampers" />
+              <SectionHeading id="gifts-heading" title="Gifts & festive hampers" />
               <p className="mt-4 text-[var(--text-muted)] leading-relaxed">{gifts.line}</p>
               <div className="relative mt-6 aspect-[4/3] overflow-hidden rounded-[var(--radius-editorial)] bg-[var(--surface-subtle)]">
                 <Image
@@ -340,7 +320,7 @@ export default function HomePage() {
                 />
               </div>
               <div className="mt-6">
-                <Link href={gifts.href} className={PRIMARY}>
+                <Link href={gifts.href} className={SECTION_LINK}>
                   Shop gift boxes
                 </Link>
               </div>
@@ -362,7 +342,7 @@ export default function HomePage() {
           <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 border-y border-[var(--border)] py-8">
             {TRUST.map((t) => (
               <li key={t.title} className="flex gap-3">
-                <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rotate-45 bg-[var(--turmeric)]" />
+                <CheckIcon className="mt-1 w-4 h-4 shrink-0 text-[var(--ink)]" />
                 <div>
                   <p className="font-semibold text-[var(--text-primary)]">{t.title}</p>
                   <p className="mt-1 text-sm text-[var(--text-muted)] leading-relaxed">{t.body}</p>

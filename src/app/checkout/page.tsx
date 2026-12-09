@@ -408,7 +408,7 @@ export default function CheckoutPage() {
         </p>
         <Link
           href="/shop"
-          className="control-transition inline-flex rounded-lg bg-[var(--accent)] px-6 py-3 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+          className="btn btn-ink"
         >
           Go to shop
         </Link>
@@ -765,7 +765,7 @@ export default function CheckoutPage() {
           <button
             type="submit"
             disabled={placing}
-            className="control-transition w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-6 py-4 text-base font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-60"
+            className="btn btn-primary w-full min-h-[3.25rem] text-base"
           >
             {placing
               ? "Placing order…"
@@ -857,7 +857,7 @@ export default function CheckoutPage() {
               <button
                 type="button"
                 onClick={applyCoupon}
-                className="control-transition h-11 rounded-lg border border-[var(--accent)] px-4 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-tint)] cursor-pointer"
+                className="btn btn-outline px-4"
               >
                 Apply
               </button>

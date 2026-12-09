@@ -66,11 +66,7 @@ export default function WishlistPage() {
                 <Link
                   key={s.id}
                   href={s.href}
-                  className={`inline-flex items-center justify-center h-11 rounded-[var(--radius-button)] px-6 text-sm font-semibold ${
-                    i === 0
-                      ? "bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]"
-                      : "border border-[var(--forest)] text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)]"
-                  }`}
+                  className={`btn ${i === 0 ? "btn-ink" : "btn-outline"}`}
                 >
                   {s.label}
                 </Link>

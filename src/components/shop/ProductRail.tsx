@@ -6,19 +6,20 @@ import Image from "next/image";
 import type { Product } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
 import { useCart } from "@/context/CartContext";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, pricePer100g } from "@/lib/format";
 import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
 import { WishlistButton } from "@/components/shop/WishlistButton";
 import { VegMark } from "@/components/shop/VegMark";
 
-/* The product card used everywhere (DESIGN.md): white card on the warm
-   canvas, 8px corners, 1:1 photo for food and gifts, 4:5 for handlooms;
-   English name, Telugu name, size choice, the selected size's real price
-   and a full-width terracotta Add to bag that turns into the existing
-   quantity stepper. States come from real stock: loading, sold out, only
-   N left, and "all available stock is in your bag". */
+/* The product card used everywhere: photo first (1:1 for food and gifts,
+   4:5 for handlooms, 8px corners, slow zoom on hover), then name, one line
+   of description, the chosen size's real price with its price per 100 g,
+   the size choice and an outlined Add to bag that turns into a charcoal
+   quantity stepper. No box around the card: a grid of cards reads as a
+   shelf of products, not a page of panels. States come from real stock:
+   loading, sold out, only N left, and "all available stock is in your bag". */
 
 export const imageRatioFor = (p: Product) => (p.category === "handlooms" ? "aspect-[4/5]" : "aspect-square");
 
@@ -64,93 +65,90 @@ export function ProductTile({
     });
   };
 
+  const perUnit = pricePer100g(price, variant.weightOrMeasure);
+
   return (
-    <article
-      className={`${className} juice-lift relative flex flex-col rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] overflow-hidden`}
-    >
-      <WishlistButton productId={product.id} name={product.name} className="absolute right-2 top-2 z-10" />
-      <Link
-        href={href}
-        tabIndex={-1}
-        aria-hidden="true"
-        className={`relative block ${imageRatioFor(product)} bg-[var(--surface-subtle)]`}
-      >
-        <Image
-          src={product.image}
-          alt=""
-          fill
-          preload={priority}
-          sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 340px"
-          className="object-cover"
-        />
+    <article className={`${className} product-card relative flex flex-col`}>
+      <div className="card-media relative overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]">
+        <Link href={href} tabIndex={-1} aria-hidden="true" className={`relative block ${imageRatioFor(product)}`}>
+          <Image
+            src={product.image}
+            alt=""
+            fill
+            preload={priority}
+            sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 340px"
+            className="object-cover"
+          />
+        </Link>
+        <WishlistButton productId={product.id} name={product.name} className="absolute right-2 top-2 z-10" />
         {soldOut || low ? (
-          <span className="absolute left-2 top-2 rounded-[var(--radius-button)] bg-[var(--surface)] px-2 py-1 text-[11px] font-semibold text-[var(--text-primary)]">
+          <span
+            className={`absolute left-2 top-2 rounded-[var(--radius-button)] px-2 py-1 text-xs font-semibold ${
+              soldOut ? "bg-[var(--ink)] text-[var(--on-ink)]" : "bg-[var(--surface)] text-[var(--accent-text)]"
+            }`}
+          >
             {soldOut ? "Sold out" : `Only ${available} left`}
           </span>
         ) : null}
-      </Link>
+      </div>
 
-      <div className="flex flex-1 flex-col p-3 sm:p-4">
-        <h3 className="flex items-start gap-1.5 text-[15px] sm:text-base font-semibold leading-snug text-[var(--text-primary)]">
+      <div className="flex flex-1 flex-col pt-3">
+        <h3 className="flex items-start gap-1.5 text-[15px] font-semibold leading-snug text-[var(--text-primary)]">
           {product.veg ? <VegMark kind={product.veg} compact size={14} className="mt-[3px] shrink-0" /> : null}
-          <Link href={href} className="hover:underline underline-offset-2">
+          <Link href={href} className="line-clamp-2 hover:underline underline-offset-2">
             {product.name}
           </Link>
         </h3>
+        <p className="mt-1 line-clamp-1 text-[13px] text-[var(--text-muted)]">{product.shortDesc}</p>
 
-        {product.variants.length === 1 ? (
-          <p className="mt-3 text-sm text-[var(--text-muted)]">{variant.weightOrMeasure}</p>
-        ) : sizesAsChips ? (
-          <div role="radiogroup" aria-label={`${product.name} size`} className="mt-3 flex flex-wrap gap-1.5">
-            {product.variants.map((v) => {
-              const selected = v.id === variant.id;
-              return (
+        <p aria-live="polite" className="mt-2 flex flex-wrap items-baseline gap-x-2 tabular-nums">
+          <span className="text-[17px] font-semibold text-[var(--text-primary)]">{formatPrice(price)}</span>
+          {perUnit ? <span className="text-xs text-[var(--text-muted)]">({perUnit})</span> : null}
+          <ApproxPrice amount={typeof price === "number" ? price : null} />
+        </p>
+
+        <div className="mt-auto pt-3">
+          {product.variants.length === 1 ? (
+            <p className="flex h-10 items-center text-[13px] text-[var(--text-muted)]">{variant.weightOrMeasure}</p>
+          ) : sizesAsChips ? (
+            <div role="radiogroup" aria-label={`${product.name} size`} className="flex gap-1.5">
+              {product.variants.map((v) => (
                 <button
                   key={v.id}
                   type="button"
                   role="radio"
-                  aria-checked={selected}
+                  aria-checked={v.id === variant.id}
                   onClick={() => {
                     setVariantId(v.id);
                     setNotice("");
                   }}
-                  className={`h-11 min-w-11 rounded-[var(--radius-button)] border px-2.5 text-[13px] font-medium cursor-pointer transition-colors duration-150 ${
-                    selected
-                      ? "border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--accent-text)]"
-                      : "border-[var(--border-strong)] text-[var(--text-primary)] hover:border-[var(--accent)]"
-                  }`}
+                  className="choice h-10 min-w-0 flex-1 px-1 text-[13px]"
                 >
                   {v.weightOrMeasure}
                 </button>
-              );
-            })}
-          </div>
-        ) : (
-          <select
-            value={variant.id}
-            onChange={(e) => {
-              setVariantId(e.target.value);
-              setNotice("");
-            }}
-            aria-label={`${product.name} size`}
-            className="mt-3 h-11 w-full rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--text-primary)] cursor-pointer"
-          >
-            {product.variants.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </select>
-        )}
+              ))}
+            </div>
+          ) : (
+            <select
+              value={variant.id}
+              onChange={(e) => {
+                setVariantId(e.target.value);
+                setNotice("");
+              }}
+              aria-label={`${product.name} size`}
+              className="h-10 w-full rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--text-primary)] cursor-pointer"
+            >
+              {product.variants.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.label}
+                </option>
+              ))}
+            </select>
+          )}
 
-        <div className="mt-auto pt-3">
-          <p aria-live="polite" className="text-base font-semibold tabular-nums text-[var(--text-primary)]">
-            {formatPrice(price)} <ApproxPrice amount={typeof price === "number" ? price : null} />
-          </p>
-
-          <div className="mt-3">
+          <div className="mt-2">
             {qty > 0 ? (
-              <div className="flex items-center justify-between h-11 rounded-[var(--radius-button)] bg-[var(--accent)] text-white">
+              <div className="flex items-center justify-between h-11 rounded-[var(--radius-button)] bg-[var(--ink)] text-[var(--on-ink)]">
                 <button
                   type="button"
                   onClick={() => {
@@ -158,7 +156,7 @@ export function ProductTile({
                     setQty(variant.id, qty - 1);
                   }}
                   aria-label={`Remove one ${product.name}, ${variant.weightOrMeasure}`}
-                  className="grid place-items-center w-11 h-full rounded-l-[var(--radius-button)] hover:bg-[var(--accent-hover)] cursor-pointer"
+                  className="grid place-items-center w-11 h-full rounded-l-[var(--radius-button)] hover:bg-[var(--ink-hover)] cursor-pointer"
                 >
                   <MinusIcon className="w-4 h-4" />
                 </button>
@@ -170,7 +168,7 @@ export function ProductTile({
                   onClick={add}
                   disabled={atLimit}
                   aria-label={`Add one more ${product.name}, ${variant.weightOrMeasure}`}
-                  className="grid place-items-center w-11 h-full rounded-r-[var(--radius-button)] hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="grid place-items-center w-11 h-full rounded-r-[var(--radius-button)] hover:bg-[var(--ink-hover)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <PlusIcon className="w-4 h-4" />
                 </button>
@@ -183,7 +181,7 @@ export function ProductTile({
                 // The accessible name starts with the visible text (WCAG 2.5.3); a
                 // disabled button keeps just its visible text
                 aria-label={loading || soldOut || unpriced ? undefined : `Add to bag: ${product.name}, ${variant.weightOrMeasure}`}
-                className="w-full h-11 rounded-[var(--radius-button)] bg-[var(--accent)] text-sm font-semibold text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)] transition-colors duration-150"
+                className="btn btn-outline w-full"
               >
                 {loading ? "Checking stock…" : soldOut ? "Sold out" : unpriced ? "Price on WhatsApp" : "Add to bag"}
               </button>
@@ -213,7 +211,7 @@ export function ProductGrid({
 }) {
   return (
     <ul
-      className={`grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 ${columns === 4 ? "xl:grid-cols-4" : ""} gap-3 lg:gap-6`}
+      className={`grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 ${columns === 4 ? "xl:grid-cols-4" : ""} gap-x-3 gap-y-8 lg:gap-x-6 lg:gap-y-12`}
     >
       {products.map((product, i) => (
         <li key={product.id} className="flex">
@@ -270,7 +268,7 @@ export function ProductRow({ products, label }: { products: Product[]; label: st
   };
 
   const ARROW =
-    "absolute top-[32%] z-10 grid place-items-center w-11 h-11 rounded-full border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent)] hover:text-[var(--accent-text)] cursor-pointer transition-colors duration-150";
+    "absolute top-[30%] z-10 grid place-items-center w-11 h-11 rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[0_4px_14px_rgba(37,33,30,0.18)] hover:bg-[var(--ink)] hover:text-[var(--on-ink)] cursor-pointer transition-colors duration-150";
 
   return (
     <div role="group" aria-label={label} className="relative">

@@ -83,7 +83,7 @@ export function CategoryTabs({
                 onKeyDown={(e) => onKey(e, i)}
                 className={`shrink-0 h-11 px-4 -mb-px border-b-2 text-sm font-semibold cursor-pointer transition-colors duration-150 ${
                   selected
-                    ? "border-[var(--accent)] text-[var(--text-primary)]"
+                    ? "border-[var(--ink)] text-[var(--text-primary)]"
                     : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >

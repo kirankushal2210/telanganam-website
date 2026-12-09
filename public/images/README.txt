@@ -9,7 +9,7 @@ portrait (4:5) for sarees, dupattas and fabric.
                     bellam-gavvalu.jpg  nuvvula-undalu.jpg  sunnundalu.jpg
   Handlooms         ikat-silk-saree.jpg  ikat-cotton-saree.jpg  gadwal-saree-photo.jpg
                     ikat-dupatta.jpg  ikat-fabric.jpg
-  Home banners      hero-original-taste-festivals.jpg (shown first; 2600 x 1019, words across the
+  Home banners      hero-main-banner.png (shown first; 1916 x 821, words across the
                     middle, so phones show its centre)  hero-telangana-sweets.png
                     hero-folk-heritage-celebration.png  hero-handloom-sarees.png
                     hero-gifts-festivals.jpg (a stand-in made from the dupatta photo: replace it)

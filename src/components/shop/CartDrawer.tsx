@@ -12,6 +12,7 @@ import {
 } from "motion/react";
 import { useCart } from "@/context/CartContext";
 import { BagLineNotice, atMax } from "@/components/shop/BagLineNotice";
+import { FreeDeliveryMeter } from "@/components/shop/FreeDeliveryMeter";
 import { SITE_CONFIG } from "@/data/config";
 import { formatInr, formatPrice } from "@/lib/format";
 import { ApproxPrice } from "@/components/shop/ApproxPrice";
@@ -261,8 +262,12 @@ export function CartDrawer() {
               </button>
             </div>
 
+            {items.length > 0 && !hasUnpricedItems ? (
+              <FreeDeliveryMeter subtotal={subtotal} className="px-6 py-3 border-b border-[var(--border)] bg-[var(--surface)]" />
+            ) : null}
+
             {/* Line Items */}
-            <div className="flex-1 overflow-y-auto px-6 py-4">
+            <div className="flex-1 overflow-y-auto px-6 py-2">
               {items.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-12">
                   <div className="w-12 h-12 rounded-xl bg-[var(--surface-subtle)] grid place-items-center text-[var(--text-secondary)] mb-4">
@@ -278,22 +283,19 @@ export function CartDrawer() {
                   <Link
                     href="/shop"
                     onClick={closeDrawer}
-                    className="control-transition inline-flex items-center justify-center h-11 rounded-[var(--radius-button)] bg-[var(--accent)] px-6 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
+                    className="btn btn-ink"
                   >
                     Browse shop
                   </Link>
                 </div>
               ) : (
-                <ul className="space-y-3">
+                <ul className="divide-y divide-[var(--border)]">
                   {items.map((item) => (
-                    <li
-                      key={item.variantId}
-                      className="flex gap-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-3"
-                    >
+                    <li key={item.variantId} className="flex gap-4 py-4">
                       <Link
                         href={`/shop/${item.slug}`}
                         onClick={closeDrawer}
-                        className="relative w-20 h-20 rounded-[var(--radius-button)] overflow-hidden shrink-0 bg-[var(--surface-subtle)]"
+                        className="relative w-20 h-20 rounded-[var(--radius-card)] overflow-hidden shrink-0 bg-[var(--surface-subtle)]"
                       >
                         <Image
                           src={item.image}
@@ -390,23 +392,14 @@ export function CartDrawer() {
                     : "Delivery for your PIN code or country is added at checkout. There is no online payment yet: our team confirms your order and sends a UPI payment link."}
                 </p>
 
+                <Link href="/checkout" onClick={closeDrawer} className="btn btn-primary btn-lg w-full">
+                  Checkout
+                </Link>
+
                 <div className="grid grid-cols-2 gap-2">
-                  <Link
-                    href="/cart"
-                    onClick={closeDrawer}
-                    className="control-transition h-11 inline-flex items-center justify-center rounded-[var(--radius-button)] border border-[var(--border-strong)] px-4 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
-                  >
+                  <Link href="/cart" onClick={closeDrawer} className="btn btn-quiet">
                     View bag
                   </Link>
-                  <Link
-                    href="/checkout"
-                    onClick={closeDrawer}
-                    className="control-transition h-11 inline-flex items-center justify-center rounded-[var(--radius-button)] bg-[var(--accent)] px-4 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
-                  >
-                    Checkout
-                  </Link>
-                </div>
-
                 <button
                   type="button"
                   onClick={() => {
@@ -420,11 +413,12 @@ export function CartDrawer() {
                     );
                     dispatchWhatsApp(msg);
                   }}
-                  className="control-transition w-full h-11 inline-flex items-center justify-center gap-2 rounded-[var(--radius-button)] border border-[var(--forest)] px-4 text-sm font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] cursor-pointer"
+                  className="btn btn-quiet px-3"
                 >
                   <MessageIcon className="w-4 h-4" />
                   <span>Order on WhatsApp</span>
                 </button>
+                </div>
               </div>
             ) : null}
           </m.aside>

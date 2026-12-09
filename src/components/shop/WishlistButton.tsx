@@ -68,7 +68,7 @@ export function WishlistButton({
       aria-pressed={saved}
       aria-label={label}
       onClick={press}
-      className={`${className} grid place-items-center w-11 h-11 rounded-full bg-[var(--surface)] border border-[var(--border)] cursor-pointer transition-colors duration-150 hover:border-[var(--accent)] ${saved ? "text-[var(--accent)]" : "text-[var(--text-primary)]"}`}
+      className={`${className} grid place-items-center w-10 h-10 rounded-full bg-[var(--surface)]/90 shadow-[0_2px_8px_rgba(37,33,30,0.14)] cursor-pointer transition-colors duration-150 hover:bg-[var(--surface)] ${saved ? "text-[var(--accent)]" : "text-[var(--ink)]"}`}
     >
       {heart}
     </button>

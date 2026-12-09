@@ -56,6 +56,15 @@
   /* Logo mask colour: the brick red of the logo artwork */
   --logo: #934e42;
 
+  /* Ink: the charcoal brown of the header, for secondary buttons, selected
+     sizes and filters (15:1 with --on-ink). Beige: the top strip colour,
+     used as the fill of a selected choice and the delivery progress bar. */
+  --ink: #25211e;
+  --ink-hover: #000000;
+  --on-ink: #fbf7ef;
+  --beige: #e7d9b2;
+  --beige-soft: #f6f0e1;
+
   /* Product shelf plank (top face → front edge) */
   --shelf-top-1: #e3e3e0;
   --shelf-top-2: #fafaf9;
@@ -447,6 +456,143 @@ span.juice-pop:not(.absolute) {
   .juice-burst {
     display: none;
   }
+}
+
+/* Buttons: one system for every buying action.
+     .btn-primary  terracotta, the one action that moves an order forward
+                   (Add to bag on a product page, Checkout, Place order)
+     .btn-ink      charcoal, the strong second action (Buy now)
+     .btn-outline  charcoal outline, actions repeated across a grid (Add to
+                   bag on a card) so a page of cards stays calm
+     .btn-quiet    hairline border, minor actions (View bag, Clear filters)
+   Sizes: default 44px, .btn-lg 48px. In the components layer so a utility
+   (w-full, mt-3, px-*) can still adjust one button. */
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0 1.25rem;
+    border: 1.5px solid transparent;
+    border-radius: var(--radius-button);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition:
+      background-color 150ms var(--ease-out),
+      border-color 150ms var(--ease-out),
+      color 150ms var(--ease-out),
+      scale 120ms var(--ease-out);
+  }
+  .btn-lg {
+    min-height: 3rem;
+    padding: 0 1.5rem;
+    font-size: 0.9375rem;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #ffffff;
+  }
+  .btn-primary:hover {
+    background: var(--accent-hover);
+  }
+  .btn-ink {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .btn-ink:hover {
+    background: var(--ink-hover);
+  }
+  .btn-outline {
+    border-color: var(--ink);
+    color: var(--ink);
+    background: transparent;
+  }
+  .btn-outline:hover {
+    background: var(--ink);
+    color: var(--on-ink);
+  }
+  .btn-quiet {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+    background: var(--surface);
+  }
+  .btn-quiet:hover {
+    border-color: var(--text-primary);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    background: var(--surface-subtle);
+    border-color: transparent;
+    color: var(--text-muted);
+    cursor: not-allowed;
+  }
+
+  /* A choice among options (pack size, filter): hairline when off, charcoal
+     outline on a beige fill when chosen */
+  .choice {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  }
+  .choice:hover {
+    border-color: var(--ink);
+  }
+  .choice[aria-checked="true"],
+  .choice[aria-pressed="true"] {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+    background: var(--beige-soft);
+    font-weight: 600;
+  }
+}
+
+/* Browser surfaces in the brand colours */
+::selection {
+  background: var(--beige);
+  color: var(--ink);
+}
+:root {
+  accent-color: var(--accent);
+  caret-color: var(--accent);
+}
+
+/* Product card photo: a slow, small zoom on hover */
+@media (hover: hover) {
+  .card-media img {
+    transition: scale 500ms var(--ease-out);
+  }
+  .product-card:hover .card-media img {
+    scale: 1.04;
+  }
+}
+
+/* Free-delivery progress in the bag */
+.ship-meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+.ship-meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ink);
+  transition: width 300ms var(--ease-out);
 }
 
 /* Header dropdown panels: brown icons, words, button and hills. Pages on the

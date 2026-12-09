@@ -11,6 +11,7 @@ import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { buildCartWhatsAppMessage } from "@/lib/whatsapp";
 import { ProductGrid } from "@/components/shop/ProductRail";
 import { BagLineNotice, atMax } from "@/components/shop/BagLineNotice";
+import { FreeDeliveryMeter } from "@/components/shop/FreeDeliveryMeter";
 import { useHiddenProducts } from "@/lib/store/hooks";
 import { BagIcon, MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useOnlinePayment } from "@/lib/payments/client";
@@ -82,37 +83,28 @@ export default function CartPage() {
             Add masalas, pindi vantalu or handlooms to start an order.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
-            <Link
-              href="/food"
-              className="inline-flex items-center justify-center h-11 rounded-[var(--radius-button)] bg-[var(--accent)] px-6 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
-            >
+            <Link href="/food" className="btn btn-ink">
               Shop Telanganam Kitchen
             </Link>
-            <Link
-              href="/handlooms"
-              className="inline-flex items-center justify-center h-11 rounded-[var(--radius-button)] border border-[var(--forest)] px-6 text-sm font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)]"
-            >
+            <Link href="/handlooms" className="btn btn-outline">
               Explore Handlooms
             </Link>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <ul className="lg:col-span-8 space-y-4">
+          <ul className="lg:col-span-8 divide-y divide-[var(--border)] border-y border-[var(--border)]">
             {items.map((item) => (
-              <li
-                key={item.variantId}
-                className="flex gap-4 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-3 sm:p-4"
-              >
+              <li key={item.variantId} className="flex gap-4 py-5">
                 {/* A withdrawn item has no product page any more, so no link */}
                 {item.problem === "unavailable" ? (
-                  <div className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-[var(--radius-button)] overflow-hidden bg-[var(--surface-subtle)] shrink-0 opacity-70">
+                  <div className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-[var(--radius-card)] overflow-hidden bg-[var(--surface-subtle)] shrink-0 opacity-70">
                     <Image src={item.image} alt={item.name} fill sizes="112px" className="object-cover" />
                   </div>
                 ) : (
                   <Link
                     href={`/shop/${item.slug}`}
-                    className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-[var(--radius-button)] overflow-hidden bg-[var(--surface-subtle)] shrink-0"
+                    className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-[var(--radius-card)] overflow-hidden bg-[var(--surface-subtle)] shrink-0"
                   >
                     <Image src={item.image} alt={item.name} fill sizes="112px" className="object-cover" />
                   </Link>
@@ -185,6 +177,7 @@ export default function CartPage() {
             <h2 id="summary-heading" className="font-sans text-lg font-semibold text-[var(--text-primary)]">
               Order summary
             </h2>
+            {!hasUnpricedItems ? <FreeDeliveryMeter subtotal={subtotal} /> : null}
             <dl className="space-y-2 text-sm border-b border-[var(--border)] pb-4">
               <div className="flex justify-between text-[var(--text-muted)]">
                 <dt className="tabular-nums">Items ({totalCount})</dt>
@@ -215,10 +208,7 @@ export default function CartPage() {
                 : "Prices include GST. There is no online payment yet: after you place the order, our team confirms it and sends a UPI payment link."}
             </p>
 
-            <Link
-              href="/checkout"
-              className="flex items-center justify-center w-full h-12 rounded-[var(--radius-button)] bg-[var(--accent)] px-6 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
-            >
+            <Link href="/checkout" className="btn btn-primary btn-lg w-full">
               Proceed to checkout
             </Link>
 
@@ -235,7 +225,7 @@ export default function CartPage() {
                 );
                 dispatchWhatsApp(msg);
               }}
-              className="w-full h-12 inline-flex items-center justify-center gap-2 rounded-[var(--radius-button)] border border-[var(--forest)] px-6 text-sm font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] cursor-pointer"
+              className="btn btn-quiet w-full"
             >
               <MessageIcon className="w-4 h-4" />
               <span>Order on WhatsApp instead</span>

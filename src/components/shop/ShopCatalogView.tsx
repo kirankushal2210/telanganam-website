@@ -274,11 +274,7 @@ export function CatalogView({
                   type="button"
                   aria-pressed={on}
                   onClick={() => setParam(g.key, on ? null : o.value)}
-                  className={`h-11 rounded-[var(--radius-button)] border px-3.5 text-sm font-medium cursor-pointer transition-colors duration-150 ${
-                    on
-                      ? "border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--accent-text)]"
-                      : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent)]"
-                  }`}
+                  className="choice h-10 rounded-full px-4 text-sm"
                 >
                   {o.label}
                 </button>
@@ -309,7 +305,7 @@ export function CatalogView({
                 type="button"
                 onClick={() => setDrawerOpen(true)}
                 aria-haspopup="dialog"
-                className="lg:hidden h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--text-primary)] cursor-pointer"
+                className="lg:hidden btn btn-quiet"
               >
                 {!section ? "Search & filter" : "Filter"}
                 {activeCount ? ` (${activeCount})` : ""}
@@ -338,7 +334,7 @@ export function CatalogView({
                 type="button"
                 onClick={() => setParam("q", null)}
                 aria-label={`Remove search ${query}`}
-                className="inline-flex items-center gap-1.5 h-11 rounded-[var(--radius-button)] bg-[var(--surface-subtle)] px-3 text-sm text-[var(--text-primary)] cursor-pointer"
+                className="inline-flex items-center gap-1.5 h-9 rounded-full bg-[var(--ink)] px-3.5 text-sm text-[var(--on-ink)] cursor-pointer hover:bg-[var(--ink-hover)]"
               >
                 &ldquo;{query}&rdquo; <CloseIcon className="w-3.5 h-3.5" />
               </button>
@@ -351,7 +347,7 @@ export function CatalogView({
                   type="button"
                   onClick={() => setParam(k, null)}
                   aria-label={`Remove filter ${label}`}
-                  className="inline-flex items-center gap-1.5 h-11 rounded-[var(--radius-button)] bg-[var(--surface-subtle)] px-3 text-sm text-[var(--text-primary)] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 h-9 rounded-full bg-[var(--ink)] px-3.5 text-sm text-[var(--on-ink)] cursor-pointer hover:bg-[var(--ink-hover)]"
                 >
                   {label} <CloseIcon className="w-3.5 h-3.5" />
                 </button>
@@ -360,7 +356,7 @@ export function CatalogView({
             <button
               type="button"
               onClick={clearAll}
-              className="h-11 px-2 text-sm font-medium text-[var(--accent-text)] underline underline-offset-4 cursor-pointer"
+              className="h-9 px-2 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 cursor-pointer hover:text-[var(--accent-text)]"
             >
               Clear all
             </button>
@@ -388,7 +384,7 @@ export function CatalogView({
               <button
                 type="button"
                 onClick={clearAll}
-                className="mt-5 h-11 rounded-[var(--radius-button)] border border-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-tint)] cursor-pointer"
+                className="mt-5 btn btn-outline"
               >
                 Clear filters
               </button>
@@ -425,7 +421,7 @@ export function CatalogView({
           </div>
           <Link
             href="/book?service=Pindi+vantalu+(festival+%2F+bulk+order)"
-            className="shrink-0 inline-flex h-11 items-center justify-center rounded-[var(--radius-button)] border border-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-tint)]"
+            className="shrink-0 btn btn-outline"
           >
             Request bulk quote
           </Link>
@@ -501,7 +497,7 @@ function FilterDrawer({ onClose, count, children }: { onClose: () => void; count
         <button
           type="button"
           onClick={onClose}
-          className="mt-6 w-full h-12 rounded-[var(--radius-button)] bg-[var(--accent)] text-sm font-semibold text-white hover:bg-[var(--accent-hover)] cursor-pointer"
+          className="mt-6 w-full btn btn-ink btn-lg"
         >
           Show {count} {count === 1 ? "product" : "products"}
         </button>

@@ -270,10 +270,11 @@ export default async function ProductDetailPage({
 
         <div className="lg:col-span-5 space-y-6">
           <div>
-            <h1 className="font-display text-4xl sm:text-5xl leading-tight text-[var(--text-primary)]">
+            <h1 className="font-display text-[clamp(2rem,3.6vw,2.75rem)] leading-[1.1] text-[var(--text-primary)]">
               {product.name}
             </h1>
-            <p className="mt-4 text-base text-[var(--text-muted)] leading-relaxed">{product.story}</p>
+            <p className="mt-2 text-base text-[var(--text-primary)]">{product.shortDesc}</p>
+            <p className="mt-3 text-sm text-[var(--text-muted)] leading-relaxed">{product.story}</p>
           </div>
 
           <ProductDetailClient product={product} />
@@ -311,10 +312,9 @@ export default async function ProductDetailPage({
             className="rounded-[var(--radius-card)] bg-[var(--surface-subtle)] p-4 text-sm"
           >
             <h2 id="delivery-heading" className="font-sans text-sm font-semibold text-[var(--text-primary)]">
-              Delivery &amp; help
+              Need help?
             </h2>
             <ul className="mt-2 space-y-1 text-[var(--text-muted)]">
-              <li>The delivery charge for your PIN code is shown at checkout.</li>
               <li>
                 Questions about freshness or care?{" "}
                 <Link href="/faq" className="font-medium text-[var(--text-primary)] underline underline-offset-4">

@@ -9,8 +9,8 @@ import { EVENTS_SECTION } from "@/data/sections";
 // Opens the home page and leads to the whole shop. Its words run across the
 // middle, so phones show the centre of the picture
 const ORIGINAL_TASTE: HeroBanner = {
-  src: "/images/hero-original-taste-festivals.jpg",
-  alt: "The original taste, celebrations and weaves of Telangana. Stone-ground masalas, handmade pindi vantalu, Pochampally ikat, gifts, catering, festivals and folk celebrations. Sweets, spices, gift boxes and silk sarees on a festive table.",
+  src: "/images/hero-main-banner.png",
+  alt: "The original taste, celebrations and weaves of Telangana. Stone-ground masalas, handmade pindi vantalu, Pochampally ikat, gifts, catering, festivals and folk celebrations. A gift box, laddus, chakralu, turmeric and chilli powder in brass bowls, and folded ikat silk sarees.",
   href: "/shop",
   focus: "center",
 };

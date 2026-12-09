@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { Product } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
 import { useCart } from "@/context/CartContext";
-import { formatPrice } from "@/lib/format";
+import { formatInr, formatPrice, pricePer100g } from "@/lib/format";
+import { useOnlinePayment } from "@/lib/payments/client";
 import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
@@ -107,15 +109,22 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
   const sizeName = product.category === "handlooms" ? "Size or length" : product.category === "combos" ? "Box" : "Pack size";
 
+  const perUnit = pricePer100g(price, variant.weightOrMeasure);
+
   return (
     <div className="space-y-6">
-      <p className="flex items-baseline gap-2">
-        <span aria-live="polite" className="text-3xl font-semibold text-[var(--text-primary)] tabular-nums">
-          {formatPrice(price)}
-        </span>
-        <ApproxPrice amount={typeof price === "number" ? price : null} className="text-sm text-[var(--text-muted)] tabular-nums" />
-        <span className="text-sm text-[var(--text-muted)]">for {variant.unitLabel} · MRP, inclusive of all taxes</span>
-      </p>
+      <div>
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span aria-live="polite" className="text-3xl font-semibold text-[var(--text-primary)] tabular-nums">
+            {formatPrice(price)}
+          </span>
+          <ApproxPrice amount={typeof price === "number" ? price : null} className="text-sm text-[var(--text-muted)] tabular-nums" />
+          {perUnit ? <span className="text-sm text-[var(--text-muted)] tabular-nums">({perUnit})</span> : null}
+        </p>
+        <p className="mt-1 text-xs text-[var(--text-muted)]">
+          For {variant.unitLabel} · MRP, inclusive of all taxes
+        </p>
+      </div>
 
       {/* Size choice */}
       {product.variants.length > 1 ? (
@@ -124,32 +133,25 @@ export function ProductDetailClient({ product }: { product: Product }) {
             {sizeName}: <span className="font-normal text-[var(--text-muted)]">{variant.weightOrMeasure}</span>
           </legend>
           <div role="radiogroup" aria-label={sizeName} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {product.variants.map((v, idx) => {
-              const active = idx === selectedIdx;
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={active}
-                  onClick={() => {
-                    setSelectedIdx(idx);
-                    setQty(1);
-                    setStatus("");
-                  }}
-                  className={`min-h-12 rounded-[var(--radius-button)] border px-3 py-2 text-left cursor-pointer transition-colors duration-150 ${
-                    active
-                      ? "border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--accent-text)]"
-                      : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:border-[var(--accent)]"
-                  }`}
-                >
-                  <span className="block text-sm font-semibold">{v.weightOrMeasure}</span>
-                  <span className="block text-xs tabular-nums text-[var(--text-muted)]">
-                    {formatPrice(effectivePrice(state, v.id, v.price))}
-                  </span>
-                </button>
-              );
-            })}
+            {product.variants.map((v, idx) => (
+              <button
+                key={v.id}
+                type="button"
+                role="radio"
+                aria-checked={idx === selectedIdx}
+                onClick={() => {
+                  setSelectedIdx(idx);
+                  setQty(1);
+                  setStatus("");
+                }}
+                className="choice min-h-14 flex-col items-start px-3 py-2 text-left"
+              >
+                <span className="block text-sm font-semibold">{v.weightOrMeasure}</span>
+                <span className="block text-xs font-normal tabular-nums text-[var(--text-muted)]">
+                  {formatPrice(effectivePrice(state, v.id, v.price))}
+                </span>
+              </button>
+            ))}
           </div>
         </fieldset>
       ) : (
@@ -178,9 +180,10 @@ export function ProductDetailClient({ product }: { product: Product }) {
         {inBag > 0 ? <p className="text-xs text-[var(--text-muted)]">{inBag} already in your bag</p> : null}
       </div>
 
-      {/* Quantity and buttons */}
-      <div className="flex flex-wrap items-stretch gap-3">
-        <div className="inline-flex items-center h-12 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
+      {/* Quantity and Add to bag on one row, Buy now under them */}
+      <div className="grid gap-3">
+      <div className="flex items-stretch gap-3">
+        <div className="inline-flex shrink-0 items-center h-12 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
           <button
             type="button"
             onClick={() => setQty(Math.max(1, qtyShown - 1))}
@@ -209,22 +212,20 @@ export function ProductDetailClient({ product }: { product: Product }) {
           type="button"
           onClick={handleAddToBag}
           disabled={!canBuy}
-          className="flex-1 min-w-[180px] h-12 rounded-[var(--radius-button)] bg-[var(--accent)] px-6 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)] transition-colors duration-150"
+          className="btn btn-primary btn-lg flex-1 min-w-0 whitespace-normal"
         >
           {buttonLabel}
         </button>
+      </div>
 
-        <button
-          type="button"
-          onClick={handleBuyNow}
-          disabled={!canBuy}
-          className="w-full sm:w-auto h-12 rounded-[var(--radius-button)] border border-[var(--forest)] bg-[var(--surface)] px-6 text-sm font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-150"
-        >
+        <button type="button" onClick={handleBuyNow} disabled={!canBuy} className="btn btn-ink btn-lg w-full">
           Buy now
         </button>
       </div>
 
       <WishlistButton productId={product.id} name={product.name} variant="text" />
+
+      <PurchaseFacts textile={product.category === "handlooms"} />
 
       {status ? (
         <p role="status" className="text-sm font-medium text-[var(--semantic-positive)]">
@@ -271,12 +272,75 @@ export function ProductDetailClient({ product }: { product: Product }) {
             tabIndex={showBar ? 0 : -1}
             onClick={handleAddToBag}
             disabled={!canBuy}
-            className="h-12 shrink-0 rounded-[var(--radius-button)] bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:cursor-not-allowed disabled:bg-[var(--surface-subtle)] disabled:text-[var(--text-muted)]"
+            className="btn btn-primary btn-lg shrink-0"
           >
             {canBuy ? "Add to bag" : buttonLabel}
           </button>
         </div>
       </div>
     </div>
+  );
+}
+
+/* The three facts a buyer checks before paying, next to the buttons, each
+   from the real configuration and policies: delivery, returns, payment. */
+function PurchaseFacts({ textile }: { textile: boolean }) {
+  const online = useOnlinePayment();
+  const { freeDeliveryThresholdHyderabad: hyd, freeDeliveryThresholdIndia: india, returnWindowDays, policies } = SITE_CONFIG;
+  const LINK = "underline underline-offset-4 hover:text-[var(--accent-text)]";
+  const rows: { icon: React.ReactNode; title: string; body: React.ReactNode }[] = [
+    {
+      icon: <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19.5a1.8 1.8 0 1 0 0-.01M17.5 19.5a1.8 1.8 0 1 0 0-.01" />,
+      title: "Delivery",
+      body: (
+        <>
+          Free over {formatInr(hyd)} in Hyderabad city and over {formatInr(india)} across India. The charge for your
+          PIN code is shown at checkout.
+        </>
+      ),
+    },
+    {
+      icon: <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" />,
+      title: "Returns",
+      body: textile ? (
+        <>
+          Unused, with tags{policies.returnWindowConfirmed ? `, within ${returnWindowDays} days of delivery` : ""}.{" "}
+          <Link href="/refund-policy" className={LINK}>
+            Returns policy
+          </Link>
+        </>
+      ) : (
+        <>
+          Food can&apos;t be returned, for freshness. Damaged or wrong item?{" "}
+          <Link href="/shipping-policy" className={LINK}>
+            How to report it
+          </Link>
+        </>
+      ),
+    },
+    {
+      icon: <path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3" />,
+      title: "Payment",
+      body:
+        online === null
+          ? "Shown at checkout."
+          : online.enabled
+            ? "UPI, card or net banking at checkout."
+            : "Order now; we confirm it and send a UPI payment link.",
+    },
+  ];
+  return (
+    <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
+      {rows.map((r) => (
+        <li key={r.title} className="flex gap-3 py-3 text-sm">
+          <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 w-5 h-5 shrink-0 text-[var(--ink)]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+            {r.icon}
+          </svg>
+          <p className="text-[var(--text-muted)] leading-relaxed">
+            <span className="font-semibold text-[var(--text-primary)]">{r.title}.</span> {r.body}
+          </p>
+        </li>
+      ))}
+    </ul>
   );
 }
