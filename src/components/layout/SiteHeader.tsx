@@ -48,14 +48,43 @@ function TrackIcon({ className = "w-5 h-5" }: { className?: string }) {
   );
 }
 
-// Slim announcement: only the delivery rule the checkout actually applies
-function AnnouncementBar() {
+/* Beige strip at the very top: the section tabs (current one in black) with
+   the delivery rule beside them. On phones the tabs share the width and the
+   delivery line sits under them. */
+const SECTIONS = [
+  { href: "/events", label: "Events" },
+  { href: "/food", label: "Food" },
+  { href: "/handlooms", label: "Handlooms" },
+];
+
+function TopStrip({ pathname }: { pathname: string }) {
   return (
-    <div className="bg-[var(--forest)] text-[var(--on-forest)]">
-      <p className={`${CONTAINER} py-2 text-center text-xs sm:text-[13px] leading-snug`}>
-        Free delivery over {formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)} in Hyderabad city and over{" "}
-        {formatInr(SITE_CONFIG.freeDeliveryThresholdIndia)} across India
-      </p>
+    <div className="section-switch">
+      <div className={`${CONTAINER} flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 py-2`}>
+        <nav aria-label="Sections">
+          <ul className="flex gap-2 sm:gap-3">
+            {SECTIONS.map((s) => {
+              const active = isActive(pathname, s.href);
+              return (
+                <li key={s.href} className="flex-1 sm:flex-none">
+                  <Link
+                    href={s.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`section-switch-tab flex items-center justify-center h-10 px-6 rounded-[var(--radius-button)] text-[15px] transition-colors duration-150 ${active ? "is-active font-bold uppercase tracking-[0.04em]" : "font-medium"}`}
+                  >
+                    {s.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        {/* Only the delivery rule the checkout actually applies */}
+        <p className="section-switch-note text-center sm:text-left text-xs sm:text-[13px] leading-snug">
+          Free delivery over {formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)} in Hyderabad city and over{" "}
+          {formatInr(SITE_CONFIG.freeDeliveryThresholdIndia)} across India
+        </p>
+      </div>
     </div>
   );
 }
@@ -85,7 +114,7 @@ function HeaderSearch() {
   return (
     <div
       ref={wrapRef}
-      className="relative w-full max-w-[360px]"
+      className="light-pop relative w-full max-w-[360px]"
       onBlur={(e) => {
         if (!wrapRef.current?.contains(e.relatedTarget as Node)) setFocused(false);
       }}
@@ -150,7 +179,6 @@ function HeaderSearch() {
                     </span>
                     <span className="min-w-0">
                       <span className="block font-medium truncate">{p.name}</span>
-                      <span className="block text-xs text-[var(--text-muted)] truncate">{p.shortDesc}</span>
                     </span>
                   </Link>
                 </li>
@@ -233,7 +261,7 @@ function MegaItem({
       </button>
 
       {/* Panel spans the nav row; a small pointer sits under this item */}
-      <div id={id} hidden={!open} className="absolute inset-x-0 top-full z-50">
+      <div id={id} hidden={!open} className="light-pop absolute inset-x-0 top-full z-50">
         <div className={CONTAINER}>
           <div className="relative">
             <span
@@ -241,8 +269,8 @@ function MegaItem({
               style={{ left: pointerX }}
               className="absolute -top-[7px] w-3.5 h-3.5 -translate-x-1/2 rotate-45 border-l border-t border-[var(--border)] bg-[var(--surface)]"
             />
-            <div className="relative overflow-hidden rounded-[var(--radius-editorial)] border border-[var(--border)] bg-[var(--surface)] px-8 pt-9 pb-12">
-              {/* Soft hills, drawn in the forest tint */}
+            <div className="brown-menu relative overflow-hidden rounded-[var(--radius-editorial)] border border-[var(--border)] bg-[var(--surface)] px-8 pt-9 pb-12">
+              {/* Soft hills, drawn in a light brown tint */}
               <svg aria-hidden="true" viewBox="0 0 1200 140" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-28 w-full">
                 <path d="M0 90C150 60 260 40 400 48s240 60 380 40 220-80 420-60v112H0z" fill="var(--forest-tint)" />
                 <path d="M0 118c140-20 280-40 440-24s260 34 420 18 220-30 340-16v44H0z" fill="var(--forest-tint-strong)" />
@@ -415,9 +443,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
               <ul className="divide-y divide-[var(--border)]">
                 {results.map((p) => (
                   <li key={p.id}>
-                    <Link href={`/shop/${p.slug}`} onClick={onClose} className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5 sm:gap-4 py-3 text-sm text-[var(--text-primary)] hover:text-[var(--accent-text)]">
+                    <Link href={`/shop/${p.slug}`} onClick={onClose} className="block py-3 text-sm text-[var(--text-primary)] hover:text-[var(--accent-text)]">
                       <span className="font-medium">{p.name}</span>
-                      <span className="text-xs text-[var(--text-muted)]">{p.shortDesc}</span>
                     </Link>
                   </li>
                 ))}
@@ -522,10 +549,10 @@ export function SiteHeader() {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-[var(--radius-button)] focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm">
         Skip to content
       </a>
-      <AnnouncementBar />
+      <TopStrip pathname={pathname} />
       {/* Desktop: row 1 (76px) and the brand line (32px) scroll away together
           (sticky at -108px) while the category row stays pinned */}
-      <header className="sticky top-0 lg:-top-[108px] z-40 bg-[var(--surface)] border-b border-[var(--border)]">
+      <header className="sticky top-0 lg:-top-[108px] z-40 top-band bg-[var(--surface)] border-b border-[var(--border)]">
         {/* Phones: menu, logo in the middle, icons. Desktop: logo on the left,
             then search, Track order and the icons on the right. */}
         <div className={`${CONTAINER} h-16 lg:h-[76px] grid grid-cols-[1fr_auto_1fr] lg:grid-cols-[auto_1fr_auto] items-center gap-3`}>
@@ -585,8 +612,7 @@ export function SiteHeader() {
               <HeartIcon className="w-[22px] h-[22px]" />
               <span
                 aria-hidden="true"
-                key={totalCount}
-                className={`${totalCount > 0 ? "juice-pop " : ""}absolute right-0.5 top-0.5 grid place-items-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold ${wishlist.count > 0 ? "bg-[var(--forest)] text-[var(--on-forest)]" : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"}`}
+                className={`absolute right-0.5 top-0.5 grid place-items-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold ${wishlist.count > 0 ? "bg-[var(--forest)] text-[var(--on-forest)]" : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"}`}
               >
                 {wishlist.count}
               </span>
@@ -600,7 +626,8 @@ export function SiteHeader() {
               <BagIcon className="w-[22px] h-[22px]" />
               <span
                 aria-hidden="true"
-                className={`absolute right-0.5 top-0.5 grid place-items-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold ${totalCount > 0 ? "bg-[var(--forest)] text-[var(--on-forest)]" : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"}`}
+                key={totalCount}
+                className={`${totalCount > 0 ? "juice-pop " : ""}absolute right-0.5 top-0.5 grid place-items-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold ${totalCount > 0 ? "bg-[var(--forest)] text-[var(--on-forest)]" : "bg-[var(--surface-subtle)] text-[var(--text-muted)]"}`}
               >
                 {totalCount}
               </span>
@@ -614,7 +641,7 @@ export function SiteHeader() {
             <span className="h-px w-12 bg-gradient-to-r from-transparent to-[var(--brand-line)]" />
             <span className="h-[7px] w-[7px] rotate-45 bg-[var(--brand-line)]" />
           </span>
-          <span className="font-inscription font-semibold uppercase text-[17px] leading-[22px] tracking-[0.08em] whitespace-nowrap bg-[linear-gradient(100deg,#8a5f14_0%,#b3832a_40%,#7a5210_70%,#a87a22_100%)] bg-clip-text text-transparent">
+          <span className="brand-text font-inscription font-semibold uppercase text-[17px] leading-[22px] tracking-[0.08em] whitespace-nowrap bg-[linear-gradient(100deg,#8a5f14_0%,#b3832a_40%,#7a5210_70%,#a87a22_100%)] bg-clip-text text-transparent">
             The original taste, celebrations &amp; weaves of Telangana
           </span>
           <span className="flex items-center gap-1.5 mt-[9px]">
@@ -626,8 +653,8 @@ export function SiteHeader() {
       </header>
       {/* Phones and tablets: the brand line sits right under the logo bar and
           scrolls away with the page, so the pinned header stays compact */}
-      <div aria-hidden="true" className="lg:hidden bg-[var(--surface)] border-b border-[var(--border)] px-4 py-2.5">
-        <p className="mx-auto max-w-[26rem] sm:max-w-none text-center font-inscription font-semibold uppercase text-[13px] sm:text-[15px] leading-[1.35] tracking-[0.07em] text-balance bg-[linear-gradient(100deg,#8a5f14_0%,#b3832a_40%,#7a5210_70%,#a87a22_100%)] bg-clip-text text-transparent">
+      <div aria-hidden="true" className="lg:hidden top-band bg-[var(--surface)] border-b border-[var(--border)] px-4 py-2.5">
+        <p className="brand-text mx-auto max-w-[26rem] sm:max-w-none text-center font-inscription font-semibold uppercase text-[13px] sm:text-[15px] leading-[1.35] tracking-[0.07em] text-balance bg-[linear-gradient(100deg,#8a5f14_0%,#b3832a_40%,#7a5210_70%,#a87a22_100%)] bg-clip-text text-transparent">
           The original taste, celebrations &amp; weaves of Telangana
         </p>
       </div>

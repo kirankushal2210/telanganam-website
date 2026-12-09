@@ -334,6 +334,57 @@ h4 {
   --on-forest-muted: #dccfc8;
 }
 
+/* Main header (logo row, brand line, category row): dark brown #25211e.
+   Text, icons, hovers, the gold brand line and the logo switch to light
+   shades so they read on the dark (logo 5.6:1, words 13:1+). */
+.top-band {
+  --bg: #25211e;
+  --text-primary: #f3e9dc;
+  --text-muted: #cbbba9;
+  --accent-text: #f0c27a;
+  --surface-subtle: rgba(255, 255, 255, 0.08);
+  --border: rgba(243, 233, 220, 0.14);
+  --brand-line: #c9a24a;
+  --logo: #d9826b;
+  background-color: #25211e;
+}
+.top-band .brand-text {
+  background-image: linear-gradient(100deg, #c9a24a 0%, #e8c878 40%, #b8913c 70%, #d9b45e 100%);
+}
+/* White pop-ups inside the dark header (search field and its results, the
+   category panels) keep the light colours */
+.top-band .light-pop {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --text-primary: #38251c;
+  --text-muted: #6e5b4d;
+  --accent-text: #8b3026;
+  --surface-subtle: #f4f4f4;
+  --border: rgba(56, 37, 28, 0.12);
+}
+
+/* Top strip: beige band with the section tabs (Events · Food · Handlooms,
+   the current one in black) and the delivery line beside them */
+.section-switch {
+  background: #e7d9b2;
+}
+.section-switch-note {
+  color: #38251c;
+}
+.section-switch-tab {
+  background: #ddca94;
+  border: 1px solid #e2d1a2;
+  color: #1f1a14;
+}
+.section-switch-tab:hover {
+  background: #d2bc80;
+}
+.section-switch-tab.is-active {
+  background: #000000;
+  border-color: #000000;
+  color: #ffffff;
+}
+
 /* Juice: small feedback after an action. Uses `scale` and `translate`, so it
    never fights a transform already on the element. The home banners are not
    touched. Reduced motion is covered by the rule near the top of this file. */
@@ -396,4 +447,20 @@ span.juice-pop:not(.absolute) {
   .juice-burst {
     display: none;
   }
+}
+
+/* Header dropdown panels: brown icons, words, button and hills. Pages on the
+   dark brown theme get light shades so they stay readable. */
+.brown-menu {
+  --forest: #241008;
+  --forest-hover: #43241a;
+  --forest-tint: #f4ece8;
+  --forest-tint-strong: #eaddd6;
+}
+html[data-site-theme="brown"] .brown-menu {
+  --forest: #f3e2d2;
+  --forest-hover: #e3cab5;
+  --on-forest: #241008;
+  --forest-tint: #38251f;
+  --forest-tint-strong: #432d25;
 }

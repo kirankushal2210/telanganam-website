@@ -15,30 +15,32 @@ const ORIGINAL_TASTE: HeroBanner = {
   focus: "center",
 };
 
+// The four banners below are about 2:1, a little taller than the slider, so
+// wide screens trim a strip from the top and bottom; the words stay clear
 const PINDI_VANTALU: HeroBanner = {
-  src: "/images/hero-pindi-vantalu.jpg",
-  alt: "Traditional flavours, in every bite. Authentic sweets and savouries from the heart of Telangana: sakinalu, chekkalu, ariselu, garijalu, sunnundalu and more on brass plates.",
+  src: "/images/hero-telangana-sweets.png",
+  alt: "Authentic Telangana sweets. Ariselu with sesame, chakralu and sunnundalu in brass plates and a bowl.",
   href: "/food?category=pindi-vantalu",
-  focus: "right",
+  focus: "left",
 };
 
 const FOLK_HERITAGE: HeroBanner = {
-  src: "/images/hero-folk-heritage.jpg",
-  alt: "A celebration of Telangana’s folk heritage: live performances and traditional beats from the heart of Telangana. Singers, drummers and dancers in traditional dress.",
+  src: "/images/hero-folk-heritage-celebration.png",
+  alt: "A celebration of Telangana’s folk heritage. Live performances and traditional beats, thoughtfully curated from the heart of Telangana. Explore events. A singer and a drummer in traditional dress, seated on a mat.",
   href: EVENTS_SECTION.href,
   focus: "right",
 };
 
 const HANDLOOMS: HeroBanner = {
-  src: "/images/hero-handlooms-collection.jpg",
-  alt: "Traditional handloom collection: Pochampally ikat, Gadwal sarees, ikat dupattas and ikat fabrics, folded in red, yellow, blue and green.",
+  src: "/images/hero-handloom-sarees.png",
+  alt: "A celebration of handloom sarees. A maroon ikat saree and a mustard saree, folded, with gold zari borders.",
   href: "/handlooms",
-  focus: "right",
+  focus: "left",
 };
 
 const MASALAS: HeroBanner = {
-  src: "/images/hero-masalas.jpg",
-  alt: "Authentic masalas from our heritage: Boti, Chicken, Mutton and Talakaya masala packs with bowls of freshly ground spice.",
+  src: "/images/hero-telangana-flavours.png",
+  alt: "A celebration of Telangana’s flavours. Authentic masalas from the heart of Telangana. Boti Masala and Chicken Masala packs with brass bowls of ground spice.",
   href: "/food?category=masalas",
   focus: "left",
 };
