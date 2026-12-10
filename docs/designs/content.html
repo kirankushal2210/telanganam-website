@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our story, FAQ, contact, policy, 404 and error (design) · Telanganam redesign</title>
+<link rel="stylesheet" href="assets/telanganam.css">
+<style>
+  /* about */
+  .ab-head { padding-block: 16px 40px; }
+  .ab-head .lede { margin-top: 16px; }
+  .ab-family { display: grid; gap: 40px 24px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 768px) { .ab-family { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .text-col ul.dots { margin-top: 16px; flex: 1; list-style: disc; padding-left: 20px; display: grid; gap: 8px; align-content: start; font-size: 15px; line-height: 1.55; color: var(--text-muted); }
+  .text-col .act .text-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .ab-std ul { margin-top: 20px; list-style: disc; padding-left: 22px; display: grid; gap: 12px; max-width: 60ch; font-size: 16px; line-height: 1.6; color: var(--text-muted); }
+  .ab-std ul strong { color: var(--text-primary); font-weight: 600; }
+  .ab-std .row { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 12px; }
+  /* policy column (PolicyPage: 760px, --measure) */
+  .pol { max-width: 760px; padding-block: 8px var(--section-y); }
+  .pol h1 { margin-top: 8px; }
+  .pol .updated { margin-top: 12px; font-size: 14px; color: var(--text-muted); }
+  .pol .prose { margin-top: 24px; }
+  .pol .prose h2 { margin-top: 40px; }
+  .pol .prose li, .pol .prose p { color: var(--text-muted); }
+  .pol .prose strong { color: var(--text-primary); }
+  .pol .prose a { color: var(--text-primary); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+  .pol .prose li > a:only-child, .pol .prose .solo { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
+  .pol .see { margin-top: 48px; font-size: 15px; line-height: 1.8; color: var(--text-muted); max-width: var(--measure-prose); }
+  .pol .see a { color: var(--text-primary); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+  @media (hover: hover) { .pol .prose a:hover, .pol .see a:hover { color: var(--accent-text); } }
+  .pol .wa-row { margin-top: 24px; }
+  /* faq */
+  .fq { max-width: 960px; padding-block: 16px var(--section-y); }
+  .fq-body { margin-top: 40px; }
+  .faq-group > h2 { margin-bottom: 8px; }
+  .faq-btn.ui-btn { text-decoration: none; }
+  .faq-btn.ui-btn .q { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; text-decoration-color: var(--border-strong); }
+  @media (hover: hover) { .faq-btn.ui-btn:hover .q { text-decoration-color: currentColor; } }
+  .faq-btn.ui-btn svg { flex-shrink: 0; transition: transform var(--dur-fast) var(--ease-out); }
+  .faq-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+  html.rm .faq-btn.ui-btn svg { transition: none; }
+  @media (prefers-reduced-motion: reduce) { .faq-btn.ui-btn svg { transition: none; } }
+  .faq-answer p + p { margin-top: 12px; }
+  .fq-close { margin-top: 48px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+  .fq-close p { font-size: 17px; font-weight: 500; }
+  .fq-close .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+  /* 404 / error */
+  .gone h1 { margin-top: 8px; max-width: 18ch; text-wrap: balance; }
+  .gone .more a { color: var(--text-primary); font-weight: 500; text-decoration: underline; text-underline-offset: 4px; }
+  .gone .ref { margin-top: 40px; font-size: 14px; color: var(--text-muted); }
+  .gone .icon-tile { width: 48px; height: 48px; display: grid; place-items: center; border-radius: var(--radius-card); background: var(--surface-subtle); color: var(--text-muted); }
+  .gone .icon-tile svg { width: 22px; height: 22px; }
+</style>
+</head>
+<body>
+<div class="dz-page">
+  <div id="hdr"></div>
+  <main id="main" tabindex="-1"></main>
+  <div id="ftr"></div>
+
+  <section class="dz-sheet" aria-label="State sheet (design reference)">
+    <div class="container-page">
+      <h2 class="dz-h">State sheet: content page controls</h2>
+      <p class="dz-sub">Hover only where the device hovers; every hover has the same look on keyboard focus.</p>
+      <div class="dz-cells" id="sheet"></div>
+    </div>
+  </section>
+
+  <section class="dz-notes" aria-label="Designer notes">
+    <div class="container-page">
+      <h2>Notes: our story, FAQ, contact, policies, 404 and error</h2>
+      <p>ui-designer (batch 2), 10 December 2026. Choose a page in the State menu. FAQ questions open and close; the contact page's WhatsApp button opens the message dialog.</p>
+
+      <h3>Sources</h3>
+      <ul>
+        <li>Spec §12 (gap marker, page error, 404), §14 (about, FAQ, contact, policies), P6 story block, P17 (info notice, disclosure), owner decision 7 (craft facts).</li>
+        <li>Copy by row: AB-1 to AB-3, FQ-1 to FQ-15, CN-1 to CN-3, GL-1 to GL-3, WA-1 to WA-6. Everything else is today's, word for word: <code>about/page.tsx</code>, <code>data/services.ts</code> (PROOF_STATS, FAMILY_BRANDS), <code>faq/page.tsx</code>, <code>contact/page.tsx</code>, <code>PolicyPage.tsx</code>, <code>refund-policy/page.tsx</code>, <code>not-found.tsx</code>, <code>error.tsx</code>. Countries and amounts from <code>data/config.ts</code>.</li>
+        <li>Site audit #12 (heading scale), #21 (line length).</li>
+      </ul>
+
+      <h3>Decisions and why</h3>
+      <ul>
+        <li><b>Line length (audit #21).</b> Long text is 17px/1.65. Measured in Chromium at 1366, <code>--measure</code> (65ch) gave 92–94 characters a line, so FAQ answers, policy text and the contact page use the proposed <code>--measure-prose</code> (48ch, UI-B2-4). Measured after: FAQ 71, refund policy 66–71, contact 70, 404 66 (46ch, today's). At 375 lines are 39–44 characters.</li>
+        <li><b>Heading scale (audit #12).</b> Page h1 <code>.type-editorial-xl</code> on about, FAQ, policies, contact, 404 and error. Policy and FAQ h2 are DM Sans 20px/600 (<code>.h-panel</code>), because the serif is only used at 28px and up (decision 2, spec §14); today's 24px serif policy headings break that rule at 375. About's section heading stays editorial (it is 32px+).</li>
+        <li><b>About.</b> Ikat rule, then the proof row as four stats, then the three family brands as text columns, then the kitchen and weaver standards as a P6 story block with the masala photo (16:10 kept as 3:2 at the closest ratio class). Only decision 7 facts are added: AB-1 (pindi), AB-2 (Gadwal). End buttons: primary "Browse the shop", secondary "Plan an event".</li>
+        <li><b>FAQ.</b> Groups in the fixed order Events · Food · Handlooms · Delivery and payment (FQ-2). Each question is a P17 quiet disclosure (<code>aria-expanded</code>, <code>aria-controls</code>), the first open, the rest closed; the chevron turns over <code>--dur-fast</code> (not under reduced motion); answers don't animate in height. The question text is underlined in the border colour so it reads as something to press, and darkens on hover. FQ-11 shows the "online payment off" version (today's setting). FQ-13 shows no days (Q15).</li>
+        <li><b>Contact.</b> PolicyPage template. CN-1 (number-blank version) with its two links. "Message us on WhatsApp" stays the one solid button (today, CN-3) and opens the message dialog (WA rows). WhatsApp, phone, email and hours show as CN-2 gap markers (<code>.gap-fill</code>), as do business details and the grievance officer. Links alone in a list item get a 44px target (review S5).</li>
+        <li><b>Refund policy</b> stands for all four policy pages: breadcrumb, h1, "Last updated", intro, DM Sans h2s, bullet lists at 65ch, gaps as CN-2, the See also line.</li>
+        <li><b>404 and error.</b> Plain text pages inside the normal header and footer. 404 adds GL-1's four section links as quiet buttons in the fixed order. Error keeps GL-2 and the mono reference. Offline (GL-3) uses the same layout, if the builder confirms it can be done without a service worker.</li>
+      </ul>
+
+      <h3>New proposals</h3>
+      <ul><li><b>UI-B2-4 <code>--measure-prose: 48ch</code></b> (telanganam.css 16.2): the reading width for 17px DM Sans. <code>--measure</code> (65ch) holds 90+ characters in this font, so it can't meet the 60–75 target on its own. design-systems: change <code>--measure</code> instead, or keep both?</li><li><code>.stat-row</code>, <code>.text-col</code> and <code>.gone</code> (section 16.10, 16.11, 16.14) are layouts built only from tokens; design-systems to fold them into the spec or replace them.</li></ul>
+
+      <h3>Copy gaps flagged (not invented)</h3>
+      <ul>
+        <li>Contact: the brief asks for WhatsApp to show as a gap, but no row gives its label. I used CN-2's pattern with "WhatsApp number": "[WhatsApp number to be confirmed]". ux-designer to confirm.</li>
+        <li>Contact: "Freshness and care FAQ" (today's link) now points to a page whose heading is "Questions and answers" (FQ-1), like the footer (FT-1). ux-designer: rename the link?</li>
+        <li>About: AB-3 "without middlemen" and the UNWTO / "sourced directly" line wait on the owner (⚑ Q17). Kept as copy.md says.</li>
+        <li>FAQ: no row says whether FQ-15's "Contact us" is a link or a quiet button; shown as a quiet button.</li>
+        <li>Offline (GL-3): the heading level and whether "Try again" reloads are for the builder.</li>
+      </ul>
+
+      <h3>Open questions</h3>
+      <ul>
+        <li>Owner (Q1): the WhatsApp number. Once set, CN-1's original line returns and the dialog goes.</li>
+        <li>Owner (Q4, Q15): business details, grievance officer, refund time, return window, event cancellation terms.</li>
+        <li>design-systems: FAQ groups use the scripted P17 disclosure; native <code>&lt;details&gt;</code> (review D4) would work equally. Which one should the builder use?</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="assets/telanganam.js"></script>
+<script>
+(function () {
+  var I = TG.icon, esc = TG.esc, img = TG.img;
+  var annot = function (t) { return '<p class="dz-annot" style="margin-block:16px">' + t + "</p>"; };
+  var gap = function (label) { return '<span class="gap-fill">[' + label + " to be confirmed]</span>"; };
+
+  /* ---------- about ---------- */
+  var STATS = [["31 Oct 2025", "Pakka Telangana opened its doors"], ["2 outlets", "SR Nagar and Kompally, Hyderabad"], ["~300 artists", "on the Telangana Dhaba stage in 3 months"], ["Stone-ground", "masalas made in our own kitchen"]];
+  var BRANDS = [
+    ["Pakka Telangana", "Home-style restaurants, open since 31 Oct 2025", "Kitchens in SR Nagar and Kompally, Hyderabad. Direct delivery only with stone-ground masalas, in-house ginger-garlic paste, and fresh morning mutton.", ["SR Nagar and Kompally outlets in Hyderabad", "Direct restaurant ordering without aggregator markups"], "Visit pakkatelangana.in"],
+    ["Telangana Dhaba", "Manchalu, rooftop & cultural stage", "Open-air charpai manchalu seating and a live folk stage that hosted roughly 300 Telangana singers, dappu performers, and artists in three months.", ["~300 folk artists hosted in 3 months", "Manchalu courtyard and live cultural nights"], ""],
+    ["Telanganam", "D2C pantry, handlooms & celebrations", "Stone-ground masalas, small-batch pindi vantalu, Pochampally ikat handlooms, Telangana catering, festivals, folk artists, and live stations under one roof.", ["Pan-India shipping for Masalas, Pindi Vantalu, and Ikat", "Hyderabad and Telangana-wide catering and events"], ""]
+  ];
+  function about() {
+    return '<div class="ikat-rule" aria-hidden="true"></div><div class="container-page ab-head"><h1 class="type-editorial-xl" style="max-width:20ch">One Telangana family of kitchens, folk stages &amp; craft looms</h1>' +
+      '<p class="lede">Telanganam brings what we serve at our restaurant tables and dhaba nights directly to your pantry, wardrobe, and family celebrations, without middlemen.</p>' +
+      annot("AB-3 “without middlemen” is kept until the owner confirms (⚑ Q17). Stats are PROOF_STATS, word for word.") + "</div>" +
+      '<div class="container-page"><div class="stat-row">' + STATS.map(function (s) { return "<div><b>" + s[0] + "</b><span>" + s[1] + "</span></div>"; }).join("") + "</div></div>" +
+      '<section class="container-page section-y" aria-label="Our family"><div class="ab-family reveal">' + BRANDS.map(function (b) {
+        return '<article class="text-col"><h2>' + b[0] + '</h2><p class="role">' + b[1] + "</p><p>" + b[2] + '</p><ul class="dots">' + b[3].map(function (d) { return "<li>" + d + "</li>"; }).join("") + "</ul>" +
+          (b[4] ? '<p class="act"><a class="text-link" href="#">' + b[4] + "</a></p>" : "") + "</article>";
+      }).join("") + "</div></section>" +
+      '<section class="container-page section-y ab-std" aria-labelledby="std-h" style="padding-top:0"><div class="story-block reveal"><div class="sb-media card-media ratio-3-2"><img src="' + img("talakaya-masala.jpg") + '" alt="Stone-ground Telangana masala in mortar and pestle" loading="lazy"></div>' +
+      '<div class="sb-text"><h2 id="std-h" class="type-editorial-l">Kitchen &amp; weaver standards</h2><ul>' +
+      "<li><strong>Stone-ground in small batches:</strong> Mutton, Chicken, Boti, and Talakaya masalas roasted and blended in our own kitchen with zero fillers.</li>" +
+      "<li><strong>Small-batch pindi vantalu:</strong> Sakinalu, chekkalu, ariselu and sunnundalu, made in small batches. The sweets use jaggery and ghee.</li>" +
+      "<li><strong>Bhoodan Pochampally handlooms:</strong> Named one of the UNWTO’s Best Tourism Villages in 2021. Sourced directly from weaving households.</li>" +
+      "<li><strong>Gadwal sarees:</strong> woven in Gadwal, with the body and silk border interlocked on the loom (a GI-tagged weave).</li></ul>" +
+      '<div class="row"><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Browse the shop</a><a class="ui-btn ui-btn--secondary ui-btn--md" href="#">Plan an event</a></div></div></div>' +
+      annot("Decision 7 facts only: AB-1 corrects the pindi line (sakinalu and chekkalu have no jaggery or ghee); AB-2 adds Gadwal. The UNWTO and “sourced directly” line waits on Q17.") + "</section>";
+  }
+
+  /* ---------- faq ---------- */
+  var COUNTRIES = "United Arab Emirates, Saudi Arabia, Qatar, Kuwait, Oman, Bahrain, United States, Canada, United Kingdom, Ireland, Germany, Netherlands, Australia, New Zealand, Singapore and Malaysia";
+  var FAQ = [
+    ["events", "Events", [
+      ["What is the minimum guest count for a home dawath or catering?", ["Home dawaths start at 25 guests. Weddings and functions run from 100 to 1,500+ guests, and corporate events and thalis from 30 to 500+, served on istharaku or as a buffet."]],
+      ["How far in advance should we book a Maisamma or Yellamma festival, folk artists, or a Neera or Padi station?", ["Tell us your date as early as you can. Send an enquiry and our team will confirm whether we’re free."]]]],
+    ["food", "Food", [
+      ["How are Telanganam masalas different from supermarket spice packets?", ["We follow the kitchen standards of Pakka Telangana (SR Nagar and Kompally): whole spices are roasted and stone-ground in small batches in our own kitchen, with no fillers."]],
+      ["How long do pindi vantalu stay fresh, and can you ship outside Hyderabad?", ["Yes, we deliver them across India in sealed food-grade packs. Shelf life from the day they’re made: ariselu 18 days, garijalu 20, chekkalu 25, sakinalu, murukulu and bellam gavvalu 30, sunnundalu 35, and nuvvula undalu 45. Each product page shows its batch and best-before date."]]]],
+    ["handlooms", "Handlooms", [
+      ["Are your Pochampally handlooms sourced directly from weavers?", ["Our Pochampally ikat sarees, dupattas and fabric come from handloom weavers in Bhoodan Pochampally, named one of the UNWTO’s Best Tourism Villages in 2021. Our Gadwal sarees are woven in Gadwal, Jogulamba Gadwal district."]],
+      ["How do I care for a Pochampally ikat silk saree compared with cotton ikat?", ["Silk sarees should be dry-cleaned only and stored in unbleached muslin cloth away from sunlight. Cotton sarees, dupattas, and yardage should be cold-washed gently and separately for the first wash, then dried in shade.", "Gadwal sarees: dry clean the first few times, store folded in muslin and refold every few months."]]]],
+    ["delivery", "Delivery and payment", [
+      ["How much is delivery?", ["Hyderabad city (PIN codes 500001 to 500100): ₹79, free on orders of ₹999 or more. Rest of India: ₹149, free on orders of ₹1,999 or more. The free amount is counted after any coupon, and checkout shows the charge for your PIN code before you order."]],
+      ["How do I pay?", ["There’s no online payment yet. Place your order, and our team confirms it and sends a UPI payment link on WhatsApp. Orders not paid within 24 hours are cancelled at no cost."]],
+      ["How do I track or cancel my order?", ["Open the tracking link from your confirmation page or our WhatsApp message. You can cancel any time before the order ships."]],
+      ["Can I return something?", ["Handlooms can be returned unused, with their tags and packing. Food and gift boxes can’t be returned, unless they arrive damaged or wrong."]],
+      ["Do you deliver outside India?", ["Yes, to " + COUNTRIES + ". Masalas, savoury pindi vantalu and handlooms can travel. Fresh sweets, and boxes that hold them, stay in India. Our team confirms the delivery charge on WhatsApp before dispatch, and prices are charged in rupees."]]]]
+  ];
+  var open = {};
+  function faq(s) {
+    var k = 0;
+    var body = FAQ.map(function (g) {
+      return '<section class="faq-group" aria-labelledby="fg-' + g[0] + '"><h2 id="fg-' + g[0] + '" class="h-panel">' + g[1] + '</h2><ul class="faq-list">' + g[2].map(function (q) {
+        var id = "fa-" + k, isOpen = !!open[id]; k++;
+        return '<li class="faq-item"><h3><button type="button" class="ui-btn ui-btn--quiet faq-btn" aria-expanded="' + isOpen + '" aria-controls="' + id + '" data-faq="' + id + '"><span class="q">' + esc(q[0]) + "</span>" + I.chevDown + "</button></h3>" +
+          '<div class="faq-answer" id="' + id + '"' + (isOpen ? "" : " hidden") + ">" + q[1].map(function (p) { return "<p>" + esc(p) + "</p>"; }).join("") + "</div></li>";
+      }).join("") + "</ul></section>";
+    }).join("");
+    return '<div class="ikat-rule" aria-hidden="true"></div><div class="container-page"><div class="fq"><h1 class="type-editorial-xl">Questions and answers</h1>' +
+      annot(s === "faq-open" ? "Two questions open: answers at 17px, capped at 48ch: 71 characters a line at 1366 (audit #21). The chevron turns; the panel itself doesn’t animate." : "Default: the first question open, the rest closed (P17). Groups in FQ-2’s order. FQ-11 shows the online-payment-off version; FQ-13 has no days until Q15.") +
+      '<div class="fq-body">' + body + "</div>" +
+      '<div class="fq-close"><p>Didn’t find your answer?</p><div class="row"><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Browse the shop</a><a class="ui-btn ui-btn--secondary ui-btn--md" href="#">Plan an event</a><a class="ui-btn ui-btn--quiet" href="#">Contact us</a></div></div></div></div>';
+  }
+
+  /* ---------- policy template ---------- */
+  function policy(title, updated, intro, inner, note) {
+    return '<div class="container-page"><article class="pol">' + TG.crumbs([["Home", 1], [title]]) + '<h1 class="type-editorial-xl">' + title + "</h1>" +
+      (updated ? '<p class="updated">Last updated ' + updated + "</p>" : "") + (note ? annot(note) : "") +
+      '<div class="prose">' + intro + inner + "</div>" +
+      '<p class="see">See also: <a href="#">Terms and conditions</a> · <a href="#">Shipping and delivery</a> · <a href="#">Refunds and cancellations</a> · <a href="#">Privacy policy</a> · <a href="#">Contact us</a></p></article></div>';
+  }
+  function contact() {
+    return policy("Contact us", "",
+      '<p>To follow an order, use <a href="#">Track your order</a> with your order number. For events, bulk orders or a price question, <a href="#">send an enquiry</a> and our team will call you on the number you give.</p>' +
+      '<div class="wa-row"><button type="button" class="ui-btn ui-btn--whatsapp-solid ui-btn--md" data-wa-contact>' + I.message + "Message us on WhatsApp</button></div>",
+      '<h2 class="h-panel">Reach us</h2><ul><li>WhatsApp: ' + gap("WhatsApp number") + "</li><li>Phone: " + gap("Phone number") + "</li><li>Email: " + gap("Support email") + "</li><li>Hours: " + gap("Support hours") + "</li><li>Our kitchens: SR Nagar &amp; Kompally, Hyderabad, Telangana</li></ul>" +
+      '<h2 class="h-panel">Your order</h2><ul><li><a href="#">Track your order</a>, cancel it before it ships, or request a handloom return.</li><li><a href="#" class="solo">Freshness and care FAQ</a></li></ul>' +
+      '<h2 class="h-panel">Business details</h2><ul><li>Business name: ' + gap("Legal business name") + "</li><li>Registered address: " + gap("Registered address") + "</li></ul>" +
+      '<h2 class="h-panel">Grievance officer</h2><p>For complaints about an order or about your personal data:</p><ul><li>Name: ' + gap("Name") + "</li><li>Email: " + gap("Email") + "</li><li>Phone: " + gap("Phone") + "</li></ul>",
+      "CN-1 while the WhatsApp number is blank, with links to the two routes that work today. Every missing detail is a visible CN-2 gap, never a guess (Q1, Q4). The WhatsApp line’s label is new (flagged).");
+  }
+  function refund() {
+    return policy("Refunds and cancellations", "1 December 2026", "<p>How to cancel an order, what can be returned, and how refunds work.</p>",
+      '<h2 class="h-panel">Cancelling an order</h2><ul>' +
+      '<li>You can cancel any time before your order ships, on <a href="#">Track your order</a> (order number and mobile number) or by messaging us.</li>' +
+      "<li>Once an order has shipped it can’t be cancelled; handlooms can still be returned as below.</li>" +
+      "<li>An order not paid within 24 hours is cancelled automatically, at no cost to you.</li>" +
+      "<li>If we cancel an order (for example, an item is out of stock), anything you paid for it is refunded in full.</li></ul>" +
+      '<h2 class="h-panel">Returns</h2><ul>' +
+      '<li><strong>Handlooms</strong> (sarees, dupattas, fabric) can be returned unused, with their tags and packing, within ' + gap("Return window (currently 7 days)") + ' of delivery. Request it on <a href="#">Track your order</a>; our team approves the request and arranges pickup.</li>' +
+      "<li><strong>Food</strong> (masalas, pindi vantalu) and <strong>gift boxes</strong> can’t be returned, for hygiene and freshness, except when they arrive damaged or wrong (see below).</li>" +
+      '<li>Damaged or wrong items: see <a href="#">shipping and delivery</a> for how to report them.</li>' +
+      "<li><strong>Orders outside India:</strong> a handloom can be returned within the same window, but the customer arranges and pays for the return shipping to Hyderabad; delivery charges, import duties and customs fees are not refunded. Food can’t be returned.</li></ul>" +
+      '<h2 class="h-panel">Refunds</h2><ul><li>Refunds go back to the account you paid from.</li><li>A cancelled paid order is refunded after cancellation; a returned handloom is refunded once we receive and check it.</li><li>Refund time: ' + gap("Refund time") + ".</li></ul>" +
+      '<h2 class="h-panel">Catering, festivals and artists</h2><p>Cancellation terms for confirmed event bookings: ' + gap("Event booking cancellation terms") + ".</p>",
+      "The template for all four policy pages (PolicyPage). Text capped at 48ch at 17px, 66–71 characters a line (audit #21, UI-B2-4); h2 in DM Sans 20px (serif only from 28px). Gaps are CN-2 markers: accent tint, calm, clearly unfinished.");
+  }
+
+  /* ---------- 404, error, offline ---------- */
+  function notFound() {
+    return '<div class="container-page gone"><p class="eyebrow">404</p><h1 class="type-editorial-xl">We couldn’t find that page</h1>' +
+      '<p class="body">The link may be old, or the product may have moved. Everything we make is still in the shop.</p>' +
+      '<div class="row"><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Browse the shop</a><a class="ui-btn ui-btn--secondary ui-btn--md" href="#">Back to home</a></div>' +
+      '<p class="more">Planning an occasion? <a href="#">Send us an enquiry</a></p>' +
+      '<nav aria-label="Shop sections" class="more" style="margin-top:16px"><p>Or go to:</p><ul class="secs"><li><a class="ui-btn ui-btn--quiet" href="#">Events</a></li><li><a class="ui-btn ui-btn--quiet" href="#">Telanganam Kitchen</a></li><li><a class="ui-btn ui-btn--quiet" href="#">Handlooms</a></li><li><a class="ui-btn ui-btn--quiet" href="#">Gifts</a></li></ul></nav>' +
+      annot("GL-1 adds the four sections as quiet links in the fixed order. Text lines stay at 46ch (today).") + "</div>";
+  }
+  function errorPage() {
+    return '<div class="container-page gone"><h1 class="type-editorial-xl">Something went wrong on this page</h1>' +
+      '<p class="body">It’s on our side, not yours. Your bag is safe. Try again, or carry on from the shop.</p>' +
+      '<div class="row"><button type="button" class="ui-btn ui-btn--primary ui-btn--md">Try again</button><a class="ui-btn ui-btn--secondary ui-btn--md" href="#">Browse the shop</a></div>' +
+      '<p class="ref">Reference: <span class="mono">2841736051</span></p>' + annot("GL-2, unchanged words. The reference is an example of a Next.js error digest.") + "</div>";
+  }
+  function offline() {
+    return '<div class="container-page gone"><div class="icon-tile" aria-hidden="true">' + I.alert + '</div><h1 class="type-editorial-xl" style="margin-top:20px">You’re offline</h1>' +
+      '<p class="body">Check your connection and try again. Your bag is saved on this device.</p>' +
+      '<div class="row"><button type="button" class="ui-btn ui-btn--primary ui-btn--md">Try again</button></div>' +
+      annot("GL-3: only if the builder confirms it can be shown without a service worker; otherwise the browser’s own page stays and this row is dropped.") + "</div>";
+  }
+
+  function render(s) {
+    TG.closeOverlay();
+    var m = document.getElementById("main");
+    open = { "fa-0": true };
+    if (s === "faq-open") open["fa-3"] = true;
+    var active = s === "about" ? "" : "";
+    if (s === "about") m.innerHTML = about();
+    if (s === "faq" || s === "faq-open") m.innerHTML = faq(s);
+    if (s.indexOf("contact") === 0) m.innerHTML = contact();
+    if (s === "refund") m.innerHTML = refund();
+    if (s === "404") m.innerHTML = notFound();
+    if (s === "error") m.innerHTML = errorPage();
+    if (s === "offline") m.innerHTML = offline();
+    TG.initReveal();
+    if (s === "contact-dialog" || s === "contact-fail") openWA(document.querySelector("[data-wa-contact]"), s === "contact-fail");
+  }
+  function openWA(btn, fail) {
+    TG.wa.open({ message: "Namaste Telanganam. I have a question:", copyFailed: fail }, btn);
+    if (fail) { var c = document.querySelector("[data-wa-copy]"); if (c) c.dataset.forceFail = "1"; }
+  }
+  document.addEventListener("click", function (e) {
+    var q = e.target.closest("[data-faq]");
+    if (q) {
+      var on = q.getAttribute("aria-expanded") !== "true";
+      q.setAttribute("aria-expanded", String(on));
+      document.getElementById(q.dataset.faq).hidden = !on;
+      open[q.dataset.faq] = on;
+      return;
+    }
+    var w = e.target.closest("[data-wa-contact]");
+    if (w) openWA(w, false);
+  });
+
+  /* ---------- sheet ---------- */
+  var cell = function (cap, inner) { return '<div class="dz-cell"><span class="dz-cap">' + cap + '</span><div style="display:grid;gap:8px;justify-items:start;width:100%">' + inner + "</div></div>"; };
+  var fq = function (cls, exp) { return '<ul class="faq-list" style="width:100%"><li class="faq-item"><h3><button type="button" class="ui-btn ui-btn--quiet faq-btn ' + cls + '" aria-expanded="' + exp + '"><span class="q">How much is delivery?</span>' + I.chevDown + "</button></h3></li></ul>"; };
+  var wa = function (cls) { return '<button type="button" class="ui-btn ui-btn--whatsapp-solid ui-btn--md ' + cls + '">' + I.message + "Message us on WhatsApp</button>"; };
+  document.getElementById("sheet").innerHTML =
+    cell("FAQ question: closed", fq("", false)) + cell("FAQ question: hover (underline darkens)", fq("is-hover", false)) + cell("FAQ question: keyboard focus", fq("is-focus", false)) + cell("FAQ question: open (chevron turned)", fq("", true)) +
+    cell("WhatsApp solid md: default / hover / pressed / focus", wa("") + wa("is-hover") + wa("is-pressed") + wa("is-focus")) +
+    cell("gap marker (CN-2): accent tint, accent text", '<p style="font-size:17px">Refund time: <span class="gap-fill">[Refund time to be confirmed]</span>.</p>') +
+    cell("text link in a sentence: default / hover / focus", '<p style="font-size:17px">Request it on <a class="text-link" href="#">Track your order</a>.</p><p style="font-size:17px">Request it on <a class="text-link" href="#" style="color:var(--accent-text)">Track your order</a>.</p><p style="font-size:17px">Request it on <a class="text-link" href="#" style="outline:2px solid var(--focus-ring);outline-offset:2px">Track your order</a>.</p>') +
+    cell("404 section links (quiet): default / hover / focus", '<div style="display:flex;flex-wrap:wrap;gap:4px"><a class="ui-btn ui-btn--quiet" href="#">Events</a><a class="ui-btn ui-btn--quiet is-hover" href="#">Telanganam Kitchen</a><a class="ui-btn ui-btn--quiet is-focus" href="#">Handlooms</a></div>');
+
+  document.getElementById("hdr").innerHTML = TG.header({});
+  document.getElementById("ftr").innerHTML = TG.footer();
+  TG.initViewer({
+    title: "Content pages",
+    states: [
+      { id: "about", label: "Our story (/about)", group: "Pages" },
+      { id: "faq", label: "FAQ: first question open", group: "Pages" },
+      { id: "faq-open", label: "FAQ: two questions open", group: "Pages" },
+      { id: "contact", label: "Contact (number blank)", group: "Pages" },
+      { id: "contact-dialog", label: "Contact: WhatsApp dialog open", group: "Pages" },
+      { id: "contact-fail", label: "Contact: dialog, copy failed (WA-4)", group: "Pages" },
+      { id: "refund", label: "Refund policy (policy template)", group: "Pages" },
+      { id: "404", label: "404 (GL-1)", group: "Errors" },
+      { id: "error", label: "Page error (GL-2)", group: "Errors" },
+      { id: "offline", label: "Offline (GL-3)", group: "Errors" }
+    ],
+    onState: render
+  });
+})();
+</script>
+</body>
+</html>

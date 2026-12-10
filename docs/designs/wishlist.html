@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wishlist (design) · Telanganam redesign</title>
+<link rel="stylesheet" href="assets/telanganam.css">
+<style>
+  .wl-page { padding-block: 8px var(--section-y); }
+  .wl-page h1 { font-variant-numeric: tabular-nums; }
+  .wl-page .lede { margin-top: 12px; max-width: 65ch; }
+  .wl-body { margin-top: 32px; }
+  .wl-status { min-height: 44px; margin-bottom: 16px; }
+  .wl-status .status-line { color: var(--text-primary); flex-wrap: wrap; }
+  .wl-status .ui-btn--quiet { margin-block: -8px; }
+  .wl-body .notice { margin-bottom: 24px; max-width: 65ch; }
+  .grp + .grp { margin-top: 48px; }
+  .grp h2 { margin-bottom: 16px; }
+  .grp h2 small { font-family: var(--font-sans); font-size: 14px; font-weight: 400; color: var(--text-muted); }
+  .wl-loading { min-height: 50vh; display: grid; align-content: start; gap: 24px; }
+  .empty-panel h2:focus { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 2px; }
+  .sheet-hover::before { background: var(--beige-soft) !important; }
+  .sheet-heart { position: relative; width: 120px; height: 96px; border-radius: var(--radius-card); background: var(--surface-subtle); }
+</style>
+</head>
+<body>
+<div class="dz-page">
+  <div id="hdr"></div>
+  <main id="main" tabindex="-1"></main>
+  <div id="ftr"></div>
+
+  <section class="dz-sheet" aria-label="State sheet (design reference)">
+    <div class="container-page">
+      <h2 class="dz-h">State sheet: the wishlist heart (every card and the wishlist)</h2>
+      <p class="dz-sub">44px target on a white 36px disc with the float shadow. One name, "Save {name} to wishlist" (WL-6); <code>aria-pressed</code> carries the state, and the filled shape means colour is never the only cue.</p>
+      <div class="dz-cells" id="sheet"></div>
+    </div>
+  </section>
+
+  <section class="dz-notes" aria-label="Designer notes">
+    <div class="container-page">
+      <h2>Notes: /wishlist</h2>
+      <p>ui-designer (batch 2), 10 December 2026. Tap any heart on this page to remove the item, then Undo. Hearts on other pages save and remove with no Undo (tap again to restore).</p>
+
+      <h3>Sources</h3>
+      <ul>
+        <li>Spec §12 (status line with Undo, empty panel, info notice), §16 (Wishlist states), P19 (card leaving: fade only), P8 (loading). Batch 1 product card and heart, unchanged.</li>
+        <li>Copy: WL-1 to WL-7. Breadcrumb, heading and empty-state words are today's (<code>wishlist/page.tsx</code>). Groups and their order from <code>SHOP_SECTIONS</code>; products and prices from <code>src/data/</code>.</li>
+        <li>interaction-patterns.md line 39 and DESIGN.md Cart: remove acts at once with Undo for 5 seconds (the bag's pattern, <code>useUndoableRemove</code>).</li>
+      </ul>
+
+      <h3>Decisions and why</h3>
+      <ul>
+        <li><b>Group headings</b> use <code>.type-editorial-m</code> with the count in small sans, as on the collection pages (batch 1), so the heading scale matches the shop (audit #12).</li>
+        <li><b>Remove on this page.</b> The card fades out (opacity only, 200ms; none under reduced motion) and the grid closes up. A status line above the groups reads WL-5 with a quiet Undo for 5 seconds. It sits in a reserved 44px row, so nothing jumps when it appears. Focus goes to the next card's heart, or the previous one if it was the last; after the last item, to the empty heading (states.md).</li>
+        <li><b>Undo</b> puts the card back in its place, announces WL-7 and puts focus on its heart. The header count goes back up.</li>
+        <li><b>Withdrawn items</b> (WL-2): a neutral info notice above the groups; the count in the heading is what is shown.</li>
+        <li><b>Storage blocked</b>: the info notice with states.md's words over the empty panel. Low priority.</li>
+      </ul>
+
+      <h3>New proposals</h3>
+      <ul><li>None. P19 (fade-only leave) is used as proposed.</li></ul>
+
+      <h3>Copy gaps flagged (not invented)</h3>
+      <ul>
+        <li>"We can't save items in this browser." is from states.md, not copy.md. No next step is given (for example, "turn off private browsing"). ux-designer to add a row.</li>
+        <li>Batch 1 flagged the bag's Undo announcement; WL-7 covers the wishlist and is used here word for word.</li>
+      </ul>
+
+      <h3>Open questions</h3>
+      <ul>
+        <li>design-systems: should the status line stay visible after the 5 seconds with the Undo gone ("Removed … from your wishlist.") or clear completely? Shown: it clears.</li>
+        <li>ux-designer: when the last item is removed, focus goes to the empty heading, but Undo is still there for 5 seconds above it. Shown that way; is that the order you want?</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="assets/telanganam.js"></script>
+<script>
+(function () {
+  var I = TG.icon, esc = TG.esc;
+  var GROUPS = [["kitchen", "Telanganam Kitchen", ["masalas", "pindi-vantalu"]], ["handlooms", "Handlooms", ["handlooms"]], ["gifts", "Gifts", ["combos"]]];
+  var SAVED = ["mutton-masala", "sakinalu", "ikat-silk-saree", "ikat-dupatta", "panduga-pindi-box"];
+  var W = { items: [], removed: null, timer: 0, mode: "list", withdrawn: 0, blocked: false };
+
+  function groupsHTML() {
+    return GROUPS.map(function (g) {
+      var items = W.items.filter(function (s) { return g[2].indexOf(TG.P[s].cat) > -1; });
+      if (!items.length) return "";
+      return '<section class="grp" aria-labelledby="wish-' + g[0] + '"><h2 id="wish-' + g[0] + '" class="type-editorial-m">' + g[1] + " <small>(" + items.length + ")</small></h2>" +
+        '<ul class="grid-products">' + items.map(function (s) { return "<li>" + TG.card(s, { saved: true }) + "</li>"; }).join("") + "</ul></section>";
+    }).join("");
+  }
+  function statusHTML() {
+    if (!W.removed) return "";
+    return '<p class="status-line"><span>Removed ' + esc(TG.P[W.removed.slug].name) + ' from your wishlist.</span><button type="button" class="ui-btn ui-btn--quiet" data-undo>Undo</button></p>';
+  }
+  function emptyHTML() {
+    return '<div class="empty-panel"><div class="icon-tile">' + I.heart + '</div><h2 id="wl-empty" tabindex="-1">Nothing saved yet</h2><p>Tap the heart on any product to keep it here for later.</p>' +
+      '<div class="actions"><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Shop Telanganam Kitchen</a><a class="ui-btn ui-btn--quiet ui-btn--md" href="#">Browse handlooms</a><a class="ui-btn ui-btn--quiet ui-btn--md" href="#">Browse gifts</a></div></div>';
+  }
+  function page(note) {
+    var loading = W.mode === "loading";
+    var body;
+    if (loading) body = '<div class="wl-loading"><p class="status-line" role="status">' + I.spinner + 'Loading your wishlist…</p><div class="sk-bar" style="width:220px;height:28px"></div><ul class="grid-products">' + [1, 2, 3, 4].map(function () { return "<li>" + TG.skeletonCard("1-1") + "</li>"; }).join("") + "</ul></div>";
+    else body = '<div class="wl-status" role="status" data-wl-status>' + statusHTML() + "</div>" +
+      (W.blocked ? '<div class="notice">' + I.info + "<p>We can’t save items in this browser.</p></div>" : "") +
+      (W.withdrawn ? '<div class="notice">' + I.info + "<p>" + W.withdrawn + " saved item" + (W.withdrawn === 1 ? " is" : "s are") + " no longer available.</p></div>" : "") +
+      '<div data-wl-groups>' + (W.items.length ? groupsHTML() : emptyHTML()) + "</div>";
+    return '<div class="container-page wl-page">' + TG.crumbs([["Home", 1], ["Wishlist"]]) +
+      '<h1 class="h-commerce">Your wishlist' + (loading ? "" : " (" + W.items.length + ")") + "</h1>" +
+      '<p class="lede">Things you’ve saved with the heart. They’re kept in this browser only, so they won’t show on another phone or computer.</p>' +
+      (note ? '<p class="dz-annot" style="margin-top:16px">' + note + "</p>" : "") +
+      '<div class="wl-body">' + body + "</div></div>";
+  }
+  function redraw(note) {
+    document.getElementById("main").innerHTML = page(note);
+    TG.count.wish = W.items.length; TG.setBadge("wish", W.items.length, false);
+  }
+  function refreshBody() {
+    document.querySelector("[data-wl-status]").innerHTML = statusHTML();
+    document.querySelector("[data-wl-groups]").innerHTML = W.items.length ? groupsHTML() : emptyHTML();
+    document.querySelector(".wl-page h1").textContent = "Your wishlist (" + W.items.length + ")";
+    TG.count.wish = W.items.length; TG.setBadge("wish", W.items.length, false);
+  }
+  function remove(slug, opts) {
+    opts = opts || {};
+    var i = W.items.indexOf(slug);
+    if (i < 0) return;
+    clearTimeout(W.timer);
+    W.items.splice(i, 1);
+    W.removed = { slug: slug, index: i };
+    var heartFocus = function () {
+      if (!W.items.length) { var h = document.getElementById("wl-empty"); if (h) h.focus(); return; }
+      var next = W.items[Math.min(i, W.items.length - 1)];
+      var btn = document.querySelector('.product-card[data-slug="' + next + '"] .heart-btn'); if (btn) btn.focus();
+    };
+    var done = function () { refreshBody(); if (!opts.quiet) heartFocus(); };
+    var card = document.querySelector('[data-wl-groups] .product-card[data-slug="' + slug + '"]');
+    var rm = document.documentElement.classList.contains("rm") || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (card && !rm && !opts.quiet) { card.classList.add("is-leaving"); setTimeout(done, 200); } else done();
+    if (!opts.keep) W.timer = setTimeout(function () { W.removed = null; var s = document.querySelector("[data-wl-status]"); if (s) s.innerHTML = ""; }, 5000);
+  }
+  function undo() {
+    if (!W.removed) return;
+    clearTimeout(W.timer);
+    var r = W.removed; W.removed = null;
+    W.items.splice(r.index, 0, r.slug);
+    refreshBody();
+    TG.announce(TG.P[r.slug].name + " is back in your wishlist.");
+    var b = document.querySelector('.product-card[data-slug="' + r.slug + '"] .heart-btn'); if (b) b.focus();
+  }
+  /* hearts on this page remove the card (capture phase, before the shared handler) */
+  document.getElementById("main").addEventListener("click", function (e) {
+    var h = e.target.closest('.heart-btn[data-act="heart"]');
+    if (h) { e.stopPropagation(); e.preventDefault(); remove(h.closest(".product-card").dataset.slug); return; }
+    if (e.target.closest("[data-undo]")) undo();
+  }, true);
+
+  var NOTES = {
+    list: "Saved items, grouped in the shop’s section order. Tap a heart to remove.",
+    removed: "Removed with Undo (WL-5): the Sakinalu card faded out; focus is on the next heart (Pochampally Ikat Silk Saree). Undo lasts 5 seconds (held open in this state).",
+    withdrawn: "A saved item was withdrawn from sale (WL-2): a neutral notice; the heading counts what is shown.",
+    last: "Last item removed: the empty state; focus on its heading. Undo is still offered for 5 seconds (held open here).",
+    empty: "Empty (WL-3, today’s words): one primary to the kitchen, quiet links to the other sections.",
+    blocked: "Storage blocked (private browsing): states.md’s words over the empty state. Low priority.",
+    loading: "Loading: status line and skeleton cards (P8) while the browser list is read."
+  };
+  function render(s) {
+    clearTimeout(W.timer);
+    W = { items: SAVED.slice(), removed: null, timer: 0, mode: "list", withdrawn: 0, blocked: false };
+    if (s === "loading") W.mode = "loading";
+    if (s === "withdrawn") { W.items = SAVED.filter(function (x) { return x !== "ikat-dupatta"; }); W.withdrawn = 1; }
+    if (s === "empty") W.items = [];
+    if (s === "blocked") { W.items = []; W.blocked = true; }
+    if (s === "last") W.items = ["ikat-silk-saree"];
+    document.getElementById("hdr").innerHTML = TG.header({ wish: W.mode === "loading" ? 0 : W.items.length });
+    redraw(NOTES[s]);
+    if (s === "removed") { remove("sakinalu", { keep: true, quiet: true }); if (!TG.embed) { var b = document.querySelector('.product-card[data-slug="ikat-silk-saree"] .heart-btn'); if (b) b.focus({ preventScroll: true }); } }
+    if (s === "last") { remove("ikat-silk-saree", { keep: true, quiet: true }); if (!TG.embed) document.getElementById("wl-empty").focus({ preventScroll: true }); }
+  }
+
+  /* heart sheet */
+  var heart = function (cls, on) { return '<div class="sheet-heart"><button type="button" class="heart-btn ' + cls + '" aria-label="Save Mutton Masala to wishlist" aria-pressed="' + on + '">' + I.heart + "</button></div>"; };
+  var cell = function (cap, inner) { return '<div class="dz-cell"><span class="dz-cap">' + cap + "</span><div>" + inner + "</div></div>"; };
+  document.getElementById("sheet").innerHTML =
+    cell("not saved (outline heart, ink)", heart("", false)) +
+    cell("not saved: hover (disc turns beige)", heart("sheet-hover", false)) +
+    cell("keyboard focus (ring inside the 44px target)", heart("", false).replace('class="heart-btn ', 'style="outline:2px solid var(--focus-ring);outline-offset:-2px" class="heart-btn ')) +
+    cell("saved (filled, accent; aria-pressed=true)", heart("", true)) +
+    cell("saving: pop once (juice-pop, not under reduced motion); on a card the photo flies to the header heart", heart("juice-pop", true)) +
+    cell("status lines (polite): WL-4 / WL-5 / WL-7", '<p class="status-line" style="color:var(--text-primary)">Saved Mutton Masala to your wishlist.</p><p class="status-line" style="color:var(--text-primary);margin-top:8px;flex-wrap:wrap">Removed Mutton Masala from your wishlist. <button type="button" class="ui-btn ui-btn--quiet" style="margin-block:-8px">Undo</button></p><p class="status-line" style="color:var(--text-primary);margin-top:8px">Mutton Masala is back in your wishlist.</p>') +
+    cell("Undo: hover / focus", '<button type="button" class="ui-btn ui-btn--quiet is-hover">Undo</button> <button type="button" class="ui-btn ui-btn--quiet is-focus">Undo</button>');
+
+  document.getElementById("ftr").innerHTML = TG.footer();
+  TG.initViewer({
+    title: "/wishlist",
+    states: [
+      { id: "list", label: "Saved items, grouped", group: "Wishlist" },
+      { id: "removed", label: "Removed, with Undo (WL-5)", group: "Wishlist" },
+      { id: "withdrawn", label: "A saved item withdrawn (WL-2)", group: "Wishlist" },
+      { id: "last", label: "Last item removed", group: "Wishlist" },
+      { id: "empty", label: "Empty (WL-3)", group: "Wishlist" },
+      { id: "blocked", label: "Storage blocked", group: "Wishlist" },
+      { id: "loading", label: "Loading", group: "Wishlist" }
+    ],
+    onState: render
+  });
+})();
+</script>
+</body>
+</html>

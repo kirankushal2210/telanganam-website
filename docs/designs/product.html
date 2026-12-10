@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product page (design) · Telanganam redesign</title>
+<link rel="stylesheet" href="assets/telanganam.css">
+<style>
+  .pd { padding-top: 16px; padding-bottom: var(--section-y); }
+  @media (min-width: 640px) { .pd { padding-top: 24px; } }
+  @media (max-width: 1023.98px) { .pd { padding-bottom: calc(var(--section-y) + 88px); } }
+  /* #14: one-line breadcrumb on phones; the product crumb is the h1 anyway */
+  @media (max-width: 639.98px) {
+    .pd .breadcrumb ol { flex-wrap: nowrap; overflow: hidden; }
+    .pd .breadcrumb li:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  .pd-grid { margin-top: 16px; display: grid; gap: 24px; align-items: start; }
+  @media (min-width: 1024px) { .pd-grid { margin-top: 24px; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 56px; } .pd-gallery { grid-column: span 7; position: sticky; top: calc(var(--header-h, 0px) + 24px); } .pd-buy { grid-column: span 5; } }
+  .pd-gallery figcaption { margin-top: 8px; text-align: center; font-size: 12px; color: var(--text-muted); }
+  /* M2: ProductGallery.tsx:21-24 frame: shorter on phones so the name and price reach the first screen */
+  .pd-gallery .card-media { border-radius: var(--radius-card); margin-inline: auto; }
+  .pd-gallery .frame-food { aspect-ratio: 4 / 3; max-width: 720px; }
+  .pd-gallery .frame-textile { aspect-ratio: 1 / 1; max-width: 640px; }
+  @media (min-width: 640px) { .pd-gallery .frame-food { aspect-ratio: 1 / 1; } .pd-gallery .frame-textile { aspect-ratio: 4 / 5; } }
+  .pd-gallery .card-media img { transition: opacity var(--dur-base) var(--ease-out); }
+  .pd-buy { display: grid; gap: 24px; min-width: 0; }
+  .pd-title .short { margin-top: 8px; font-size: 16px; color: var(--text-primary); }
+  .pd-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+  .pd-price b { font-size: 36px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pd-price small { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .pd-mrp { margin-top: 4px; font-size: 14px; color: var(--text-muted); }
+  .pd-size legend { margin-bottom: 8px; font-size: 16px; font-weight: 600; }
+  .pd-size legend span { font-weight: 400; color: var(--text-muted); }
+  .pd-size .chips { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 640px) { .pd-size .chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .pd-size .ui-btn--chip { min-height: 56px; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 8px 12px; text-align: left; white-space: normal; }
+  .pd-size .ui-btn--chip b { font-size: 16px; font-weight: 600; }
+  .pd-size .ui-btn--chip small { font-size: 14px; font-weight: 400; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .pd-size .ui-btn--chip.is-sold small { color: var(--semantic-error); font-weight: 500; }
+  .pd-stock { font-size: 14px; display: grid; gap: 4px; }
+  .pd-stock .ok { color: var(--semantic-positive); font-weight: 500; }
+  .pd-stock .low { color: var(--accent-text); font-weight: 500; }
+  .pd-stock .sold { color: var(--semantic-error); font-weight: 500; }
+  .pd-stock .wait { color: var(--text-muted); }
+  .pd-stock .inbag { font-size: 12px; color: var(--text-muted); }
+  .buy-row { display: flex; align-items: stretch; gap: 12px; }
+  .buy-row .ui-btn--primary { flex: 1; min-width: 0; white-space: normal; }
+  /* #15: on narrow phones the stepper gets its own row so the label never wraps */
+  @media (max-width: 479.98px) { .buy-row { flex-wrap: wrap; } .buy-row .ui-btn--primary { flex-basis: 100%; } }
+  .buy-btns { display: grid; gap: 12px; }
+  .pd-extra { display: grid; gap: 12px; justify-items: start; }
+  .pd-bulk { font-size: 15px; color: var(--text-muted); }
+  .pd-bulk .ui-btn svg { color: var(--whatsapp); }
+  .pd-story { font-size: 15px; line-height: 1.65; color: var(--text-secondary, var(--text-muted)); }
+  .pd-sec { border-top: 1px solid var(--border); padding-top: 20px; }
+  .pd-sec h2 { font-size: 16px; font-weight: 600; }
+  .pd-sec .dl-rows { margin-top: 12px; }
+  .help h2 { font-size: 15px; font-weight: 600; }
+  .help ul { margin-top: 4px; color: var(--text-muted); }
+  .reviews { margin-top: var(--section-y); }
+  .reviews .body { margin-top: 16px; min-height: 120px; }
+  .rv-summary { display: grid; gap: 24px; }
+  @media (min-width: 1024px) { .rv-summary { grid-template-columns: 320px 1fr; gap: 56px; } }
+  .ph { display: block; border-radius: 4px; background: var(--surface-subtle); color: var(--text-muted); font: 12px/1.4 var(--font-mono); padding: 6px 8px; border: 1px dashed var(--border-strong); }
+  .rv-example { border: 2px dashed #6d8bb8; border-radius: var(--radius-card); padding: 16px; }
+  .rv-example-label { margin-bottom: 16px; font: 600 13px/1.4 var(--font-mono); color: #1d3a63; }
+  .rv-list li { padding-block: 20px; border-bottom: 1px solid var(--border); display: grid; gap: 8px; }
+  .related { margin-top: var(--section-y); }
+  .pb-inner { display: flex; align-items: center; gap: 12px; }
+  .pb-inner .txt { flex: 1; min-width: 0; }
+  .pb-inner .txt p:first-child { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pb-inner .txt p + p { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .pb-inner .ui-btn { flex-shrink: 0; padding-inline: 20px; }
+</style>
+</head>
+<body>
+<div class="dz-page">
+  <div id="hdr"></div>
+  <main id="main" tabindex="-1"></main>
+  <div id="ftr"></div>
+  <div id="overlays"></div>
+
+  <section class="dz-sheet" aria-label="State sheet (design reference)">
+    <div class="container-page">
+      <h2 class="dz-h">State sheet: buy box</h2>
+      <p class="dz-sub">Size chips, the main button, the stepper and the text buttons in every state.</p>
+      <div class="dz-cells" id="sheet"></div>
+    </div>
+  </section>
+
+  <section class="dz-notes" aria-label="Designer notes">
+    <div class="container-page">
+      <h2>Notes: product page</h2>
+      <p>ui-designer, 10 December 2026. Two real products: Mutton Masala (pack sizes) and Pochampally Ikat Silk Saree (with the owner-approved WhatsApp question). Switch in the State menu.</p>
+
+      <h3>Sources</h3>
+      <ul>
+        <li>Spec §6 (product page), §3 (related cards), §7 (drawer on add), §12; proposals P1, P2 (option), P3, P4, P8, P15, P17.</li>
+        <li>Copy: PD-1 to PD-16, CD-2, WL-4, WL-5, BD-1 to BD-9. Stock lines, "For {unit} · MRP, inclusive of all taxes", the bulk line and PurchaseFacts are today's words (<code>ProductDetailClient.tsx:127–131, 170–178, 258–265, 302–345</code>). Product details and Pack information rows are from <code>shop/[slug]/page.tsx:137–210</code>; gaps show as today's "[… to be confirmed]" fills.</li>
+        <li>Data: names, lines, stories, sizes, prices, ingredients, care, origin from <code>catalog.ts</code>; FSSAI, company and contact are blank in <code>config.ts</code>, so they show as fills.</li>
+        <li>Tjori check (10 December 2026): full-width swipe photo on phones with name and price below the fold; thumbnail column at 1366. I kept the photo first but brought the buy box up (see UI-1).</li>
+      </ul>
+
+      <h3>Decisions and why</h3>
+      <ul>
+        <li><b>Audit #14, first phone screen</b>: the breadcrumb is one line on phones (the product crumb is hidden, it repeats the h1), and the pinned purchase bar appears whenever the main Add to bag is off screen, so price and Add to bag are visible on the first phone screen. See UI-1.</li>
+        <li><b>Audit #15, label wrap</b>: under 480px the stepper sits on its own row and "Add to bag · ₹12,500" gets the full width, so it never breaks across two lines.</li>
+        <li><b>One primary</b>: Add to bag is the only terracotta button; Buy now is secondary; Save and the bulk link are quiet; the saree question is the WhatsApp outline (secondary route, DESIGN.md).</li>
+        <li><b>Price is the biggest thing in the box</b> (36px); the total on the button rolls when the size or quantity changes (RollingNumber; off under reduced motion).</li>
+        <li><b>Size chips</b> 56px with the price on a second line; a sold-out size says "Sold out" in words (PD-3), not just grey. Handloom legend reads "Size or fabric" (PD-2).</li>
+        <li><b>Gallery</b>: one photo per product in the data, so no thumbnails are drawn (they appear only when a product has more). Sticky beside the buy box from 1024px at <code>--header-h</code>. Frames as ProductGallery.tsx: food 4:3 on phones and 1:1 from 640px; handlooms 1:1 on phones and 4:5 from 640px.</li>
+        <li><b>Title</b> stays DM Sans (spec §6); the serif is an owner option (P2).</li>
+        <li><b>On add</b>: photo flies to the bag, badge pops, CD-2 status, and the bag drawer opens (today's behaviour). Reduced motion: no flight, the drawer appears without sliding.</li>
+      </ul>
+
+      <h3>Changes after the design-systems review (10 December 2026)</h3>
+      <ul>
+        <li>M2: the gallery keeps ProductGallery's phone frame (food 4:3, handlooms 1:1 below 640px; 1:1 and 4:5 above, centred at 720 / 640px), with <code>--radius-card</code> (m6). The price is now on the first phone screen without the bar.</li>
+        <li>M5: the withdrawn notice's "See more in …" sits on its own line at 44px. S4: one Fill style (<code>.gap-fill</code>) and the help box is the P17 info notice; S5: its links are 44px rows.</li>
+        <li>S1 / D6: while the phone bar shows, the page gets <code>scroll-padding-bottom</code> = the bar's height, so tabbing never hides focus under it.</li>
+        <li>m3: the quantity is plain visible text; changes are announced once ("Quantity 2", today's words). m5: reviews loading and error lines are status lines. PD-17/PD-18 applied.</li>
+        <li>S3 / D2: the h1 uses <code>.type-commerce-h1</code>, shared with cart and checkout.</li>
+      </ul>
+
+      <h3>New proposals (PROPOSED, for design-systems to number)</h3>
+      <ul>
+        <li><b>UI-1 Pinned purchase bar whenever the main button is out of view</b> (owner choice; design-systems: fits, with M2 and D6 now applied), above or below (today only after scrolling past it, <code>ProductDetailClient.tsx:101</code>). Label PD-5 "Add {size} · ₹{total}". Fixes audit #14 without moving the photo.</li>
+      </ul>
+
+      <h3>Copy gaps flagged (not invented)</h3>
+      <ul>
+        <li>Reviews follow PD-17 / PD-18: the site shows only real approved reviews, else "No reviews of {name} yet." + PD-16. The "example of the layout" panel is labelled as such and is not a state the site shows.</li>
+        <li>"Only {n} left in this size" uses an example n of 3; real stock fills it.</li>
+        <li>PD-7's dispatch sentence is off because <code>policies.dispatchTime</code> is blank (⚑ Q3).</li>
+        <li>The Payment fact shows PD-8 (the online-off wording), as online payment is off.</li>
+      </ul>
+
+      <h3>Open questions</h3>
+      <ul>
+        <li>Owner: UI-1 (bar shown on load on phones) or keep today's "after scrolling past" rule?</li>
+        <li>Owner (P2): serif product title?</li>
+        <li>design-systems: a thumbnail rail for products with several photos is in ProductGallery today; Tjori's left thumbnail column at 1366 is not proposed until we have the photos.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="assets/telanganam.js"></script>
+<script>
+(function () {
+  var P = TG.P, I = TG.icon, esc = TG.esc, inr = TG.inr;
+  var EXTRA = {
+    "mutton-masala": {
+      section: "Telanganam Kitchen", catLabel: "Telangana masalas", legend: "Pack size", textile: false, units: ["100 g", "250 g", "500 g"], bulk: true, saree: false,
+      story: "Ground in small batches for Sunday curries and family dawaths. Whole green cardamom, cloves, cinnamon, star anise, red chillies, and fennel are slowly roasted before milling.",
+      details: [["Ingredients", "<ul><li>Guntur and Warangal red chillies</li><li>Coriander seeds and black peppercorns</li><li>Cinnamon, green cardamom, cloves, and star anise</li><li>Fennel, cumin, and stone flower (dagad phool)</li></ul>"], ["Net quantity", "100 g, 250 g, 500 g"], ["How to use", "Use two heaped tablespoons per kilogram of bone-in mutton with fresh ginger-garlic paste and braised onions. Serve with Bagara annam or Jonna rotte."], ["Origin &amp; shelf life", "Stone-ground in Hyderabad, 6 months airtight"]],
+      pack: [["Allergens", "None of the listed ingredients is a common allergen"], ["FSSAI licence", '<span class="gap-fill">[FSSAI licence number to be confirmed]</span>'], ["Price", "MRP shown above, inclusive of all taxes"], ["Manufactured and packed by", '<span class="gap-fill">[Company name to be confirmed]</span> <span class="gap-fill">[Address to be confirmed]</span>'], ["Country of origin", "India"], ["Delivery outside India", "Yes. Prices are in rupees; the delivery charge is confirmed on WhatsApp before dispatch."], ["Consumer care", '<span class="gap-fill">[Email to be confirmed]</span> · <span class="gap-fill">[Phone to be confirmed]</span> · <a href="#">Contact page</a>']],
+      related: ["chicken-masala", "boti-masala", "talakaya-masala"]
+    },
+    "ikat-silk-saree": {
+      section: "Handlooms", catLabel: "Telangana handlooms", legend: "Size or fabric", textile: true, units: ["saree", "saree + box"], bulk: false, saree: true,
+      story: "Woven by artisan households in Bhoodan Pochampally, recognized by the UNWTO as one of the world's best tourism villages. Warp and weft yarns are resist-dyed prior to weaving.",
+      details: [["Weave &amp; material", "<ul><li>100% mulberry silk warp and weft</li><li>Double-ikat resist-dyed diamond motifs</li><li>Gold-zari temple border and woven pallu</li></ul>"], ["Sizes", "6.2 m, 6.2 m + box"], ["Care", "Dry clean only. Store wrapped in unbleached muslin away from sunlight and refold quarterly."], ["Origin", "Bhoodan Pochampally, Yadadri Bhuvanagiri"]],
+      pack: [["Price", "MRP shown above, inclusive of all taxes"], ["Marketed by", '<span class="gap-fill">[Company name to be confirmed]</span> <span class="gap-fill">[Address to be confirmed]</span>'], ["Country of origin", "India"], ["Delivery outside India", "Yes. Prices are in rupees; the delivery charge is confirmed on WhatsApp before dispatch."], ["Consumer care", '<span class="gap-fill">[Email to be confirmed]</span> · <span class="gap-fill">[Phone to be confirmed]</span> · <a href="#">Contact page</a>']],
+      related: ["ikat-cotton-saree", "gadwal-saree", "ikat-dupatta", "ikat-fabric"]
+    }
+  };
+  var S = { slug: "mutton-masala", v: 0, qty: 1, stock: "ok", soldIdx: -1, reviews: "empty", saved: false, withdrawn: false, broken: false, inBag: 0, added: false };
+
+  function render() {
+    var p = P[S.slug], X = EXTRA[S.slug], v = p.variants[S.v];
+    var total = v.price * S.qty, per = TG.per100(v.price, v.w);
+    var sizeSold = S.v === S.soldIdx || S.stock === "sold";
+    var canBuy = !sizeSold && S.stock !== "checking";
+    var stockLine = S.stock === "checking" ? '<p class="wait">Checking stock…</p>' : sizeSold ? '<p class="sold">Sold out in this size. Try another size or check back soon.</p>' : S.stock === "low" ? '<p class="low">Only 3 left in this size <span class="tag-annot">example n</span></p>' : '<p class="ok">In stock</p>';
+    var h = '<div class="container-page pd"><nav aria-label="Breadcrumb" class="breadcrumb"><ol><li><a href="#">Home</a></li><li><a href="#">' + X.section + "</a></li>" + (X.textile ? "" : '<li><a href="#">' + X.catLabel + "</a></li>") + '<li><span aria-current="page">' + esc(p.name) + "</span></li></ol></nav>";
+    h += '<div class="pd-grid"><figure class="pd-gallery"><div class="card-media ' + (X.textile ? "frame-textile" : "frame-food") + (S.broken ? " is-broken" : "") + '">' + (S.broken ? "" : '<img src="' + TG.img(p.image) + '" alt="' + esc(p.name) + '" data-fly-src>') + "</div><figcaption>Illustrative photograph.</figcaption></figure>";
+    h += '<div class="pd-buy"><div class="pd-title"><h1 class="type-commerce-h1">' + esc(p.name) + '</h1><p class="short">' + esc(p.desc) + "</p></div>";
+    if (S.withdrawn) {
+      h += '<div class="notice">' + I.info + '<div><p>This product isn’t available right now.</p><a class="ui-btn ui-btn--quiet ui-btn--wrap next" href="#">See more in ' + X.section + "</a></div></div>";
+    } else {
+      h += '<div><p class="pd-price"><b aria-live="polite">' + inr(v.price) + "</b>" + (per ? "<small>(" + per + ")</small>" : "") + '</p><p class="pd-mrp">For ' + X.units[S.v] + " · MRP, inclusive of all taxes</p></div>";
+      h += '<fieldset class="pd-size"><legend>' + X.legend + ': <span>' + esc(v.w) + '</span></legend><div class="chips" role="radiogroup" aria-label="' + X.legend + '">' +
+        p.variants.map(function (x, i) {
+          var sold = i === S.soldIdx || S.stock === "sold";
+          return '<button type="button" class="ui-btn ui-btn--chip' + (sold ? " is-sold" : "") + '" role="radio" aria-checked="' + (i === S.v) + '" data-size="' + i + '"><b>' + esc(x.w) + "</b><small>" + (sold ? "Sold out" : inr(x.price)) + "</small></button>";
+        }).join("") + "</div></fieldset>";
+      h += '<div class="pd-stock" aria-live="polite">' + stockLine + (S.inBag ? '<p class="inbag">' + S.inBag + " already in your bag</p>" : "") + "</div>";
+      h += '<div class="buy-btns"><div class="buy-row"><div class="stepper stepper--lg"><button type="button" class="ui-btn ui-btn--icon" data-qty="-1" aria-label="Decrease quantity"' + (!canBuy || S.qty <= 1 ? ' aria-disabled="true"' : "") + ">" + I.minus + '</button><span>' + S.qty + '</span><button type="button" class="ui-btn ui-btn--icon" data-qty="1" aria-label="Increase quantity"' + (!canBuy || S.qty >= 25 ? ' aria-disabled="true"' : "") + ">" + I.plus + "</button></div>" +
+        '<button type="button" class="ui-btn ui-btn--primary ui-btn--lg" data-add' + (canBuy ? "" : ' aria-disabled="true"') + ">" + (canBuy ? 'Add to bag · <span data-total>' + inr(total) + "</span>" : sizeSold ? "Sold out" : "Checking stock…") + "</button></div>" +
+        '<button type="button" class="ui-btn ui-btn--secondary ui-btn--lg ui-btn--full"' + (canBuy ? "" : ' aria-disabled="true"') + ">Buy now</button></div>";
+      h += '<div class="pd-extra"><button type="button" class="ui-btn ui-btn--quiet" data-save style="margin-left:-4px">' + I.heart.replace("<svg ", '<svg style="width:20px;height:20px' + (S.saved ? ";fill:var(--accent);color:var(--accent)" : "") + '" ') + (S.saved ? "Saved to wishlist" : "Save to wishlist") + "</button>" +
+        (X.saree ? '<button type="button" class="ui-btn ui-btn--whatsapp ui-btn--md ui-btn--wrap">' + I.message + "Ask about this saree on WhatsApp</button><p class=\"dz-annot\" style=\"font-size:12px\">PD-10 message: “Namaste Telanganam. I have a question about " + esc(p.name) + " (" + esc(v.w) + "):”. Saree pages only (decision 9).</p>" : "") + "</div>";
+      h += '<ul class="facts-list"><li>' + I.truck + '<p><b>Delivery.</b> Free over ₹999 in Hyderabad city and over ₹1,999 across India. The charge for your PIN code is shown at checkout.</p></li><li>' + I.returns + "<p><b>Returns.</b> " + (X.textile ? 'Unused, with tags. <a href="#">Returns policy</a>' : 'Food can’t be returned, for freshness. Damaged or wrong item? <a href="#">How to report it</a>') + "</p></li><li>" + I.lock + "<p><b>Payment.</b> Place your order now. Our team confirms it and sends a UPI payment link on WhatsApp.</p></li></ul>";
+      if (X.bulk) h += '<div class="pd-bulk"><p>Ordering 10+ packs for an event?</p><button type="button" class="ui-btn ui-btn--quiet" style="margin-left:-4px">' + I.message + "Ask for bulk pricing on WhatsApp</button></div>";
+    }
+    h += '<p class="pd-story">' + X.story + "</p>";
+    h += '<section class="pd-sec" aria-labelledby="details-heading"><h2 id="details-heading">Product details</h2><dl class="dl-rows">' + X.details.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl></section>";
+    h += '<section class="pd-sec" aria-labelledby="pack-heading"><h2 id="pack-heading">Pack information</h2><dl class="dl-rows">' + X.pack.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + r[1] + "</dd></div>"; }).join("") + "</dl></section>";
+    /* S4: the help box is the P17 info notice; S5: standalone links are 44px rows */
+    h += '<section class="notice help" aria-labelledby="help-heading">' + I.info + '<div><h2 id="help-heading">Questions?</h2><ul><li>Questions about freshness or care? <a class="link-row" href="#">Read the FAQ</a></li><li>Ask us: <a class="link-row" href="#">Contact us</a></li><li><a class="link-row" href="#">Track an order</a> · <a class="link-row" href="#">Privacy policy</a></li></ul></div></section>';
+    h += "</div></div>";
+
+    /* reviews */
+    h += '<section class="reviews" id="reviews" aria-labelledby="reviews-heading"><h2 id="reviews-heading" class="type-editorial-l">Customer reviews</h2><div class="body">';
+    if (S.reviews === "loading") h += '<p class="status-line" role="status" style="font-size:14px">Loading reviews…</p>';
+    else if (S.reviews === "error") h += '<p class="status-line" role="status" style="font-size:15px;color:var(--text-primary);flex-wrap:wrap">Reviews couldn’t load just now. <button type="button" class="ui-btn ui-btn--quiet">Try again</button></p>';
+    else if (S.reviews === "empty") h += '<div style="font-size:15px;color:var(--text-muted);max-width:60ch"><p style="color:var(--text-primary)">No reviews of ' + esc(p.name) + ' yet.</p><p style="margin-top:4px">Bought it? Open your order’s tracking link and choose Review ' + esc(p.name) + '. Reviews come only from buyers and are checked before they appear. <a class="ui-btn ui-btn--quiet" href="#" style="display:inline-flex">Track an order</a></p></div>';
+    else h += '<p class="dz-annot" style="margin-bottom:16px">PD-17: only real, approved reviews ever show; with none the page shows the empty state (PD-18). The panel below is not a state the site shows: it is an <b>example of the layout</b> for when real reviews exist, built from the existing ProductReviews parts.</p>' +
+      '<div class="rv-example"><p class="rv-example-label">Example of the layout · not real reviews</p><div class="rv-summary"><div><span class="ph">[average] out of 5 stars · [n] verified reviews</span><div class="chip-row" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:16px">' + [5, 4, 3, 2, 1].map(function (n) { return '<button type="button" class="ui-btn ui-btn--chip ui-btn--sm" aria-pressed="false">' + n + " star" + (n > 1 ? "s" : "") + "</button>"; }).join("") + "</div></div>" +
+      '<div><div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);padding-bottom:12px"><span class="ph">[n] reviews</span><label style="display:flex;align-items:center;gap:8px;font-weight:500;font-size:15px">Sort<select class="ui-field" style="width:auto"><option>Newest first</option><option>Highest rated</option><option>Lowest rated</option></select></label></div>' +
+      '<ul class="rv-list">' + [0, 1].map(function () { return '<li><span class="ph">[stars] · [first name] · Verified buyer · [date]</span><span class="ph">[review text from a verified buyer]</span></li>'; }).join("") + "</ul></div></div></div>";
+    h += "</div></section>";
+
+    /* related */
+    h += '<section class="related" aria-labelledby="related-heading"><div class="section-head"><div><h2 id="related-heading" class="type-editorial-l">More in ' + X.catLabel + '</h2></div><a class="ui-btn ui-btn--quiet" href="#" style="margin-right:-4px">View all ' + X.catLabel + "</a></div>" +
+      '<div class="reveal">' + TG.grid(X.related) + "</div></section></div>";
+
+    /* phone bar (UI-1) */
+    if (!S.withdrawn) h += '<div class="pinned-bar" id="pbar" aria-hidden="true"><div class="pb-inner"><div class="txt"><p>' + esc(p.name) + "</p><p>" + esc(v.w) + " · " + inr(v.price) + '</p></div><button type="button" class="ui-btn ui-btn--primary ui-btn--lg" data-add tabindex="-1"' + (canBuy ? "" : ' aria-disabled="true"') + ">" + (canBuy ? "Add " + esc(v.w) + " · " + inr(total) : sizeSold ? "Sold out" : "Checking stock…") + "</button></div></div>";
+
+    document.getElementById("main").innerHTML = h;
+    TG.initReveal();
+    watchBar();
+  }
+
+  /* UI-1: show the bar whenever the main Add to bag is out of view (phones) */
+  var io;
+  function watchBar() {
+    if (io) io.disconnect();
+    var main = document.querySelector(".buy-row [data-add]"), bar = document.getElementById("pbar");
+    if (!bar) return;
+    if (!main) return;
+    io = new IntersectionObserver(function (en) {
+      var on = !en[0].isIntersecting && window.innerWidth < 1024;
+      bar.classList.toggle("is-on", on); bar.setAttribute("aria-hidden", String(!on));
+      bar.querySelector("[data-add]").tabIndex = on ? 0 : -1;
+      TG.barSpace(bar, on);
+    });
+    io.observe(main);
+  }
+
+  document.addEventListener("click", function (e) {
+    var t;
+    if ((t = e.target.closest("[data-size]"))) { S.v = +t.dataset.size; S.qty = 1; render(); document.querySelector('[data-size="' + t.dataset.size + '"]').focus(); }
+    else if ((t = e.target.closest("[data-qty]"))) {
+      if (t.getAttribute("aria-disabled") === "true") return;
+      var p = P[S.slug], v = p.variants[S.v], before = inr(v.price * S.qty);
+      S.qty += +t.dataset.qty; render(); TG.announce("Quantity " + S.qty); // today's words (ProductDetailClient.tsx:214)
+      var tot = document.querySelector(".buy-row [data-total]"); if (tot) { tot.dataset.prev = before; TG.roll(tot, inr(v.price * S.qty)); }
+      document.querySelector('[data-qty="' + t.dataset.qty + '"]').focus();
+    }
+    else if ((t = e.target.closest("[data-add]"))) {
+      if (t.getAttribute("aria-disabled") === "true") return;
+      var p2 = P[S.slug], v2 = p2.variants[S.v], q = S.qty;
+      TG.fly(document.querySelector(".pd-gallery .card-media"), "bag");
+      S.inBag += q;
+      var lines = TG.bag.lines.slice(); var ex = lines.filter(function (l) { return l.slug === S.slug && l.v === S.v; })[0];
+      if (ex) ex.qty += q; else lines.push({ slug: S.slug, v: S.v, qty: q });
+      TG.bag.init({ lines: lines });
+      TG.setBadge("bag", TG.bag.count(), true);
+      render();
+      TG.announce("Added " + q + " × " + p2.name + ", " + v2.w + ", to your bag.");
+      setTimeout(function () { TG.openOverlay(document.getElementById("bag-drawer"), document.querySelector(".buy-row [data-add]")); }, html().classList.contains("rm") ? 0 : 420);
+    }
+    else if ((t = e.target.closest("[data-save]"))) {
+      S.saved = !S.saved; render(); var b = document.querySelector("[data-save]"); b.focus();
+      if (S.saved) { TG.fly(b, "wish"); TG.count.wish = 1; } else TG.count.wish = 0;
+      TG.setBadge("wish", TG.count.wish, S.saved);
+      TG.announce(S.saved ? "Saved " + P[S.slug].name + " to your wishlist." : "Removed " + P[S.slug].name + " from your wishlist.");
+    }
+  });
+  function html() { return document.documentElement; }
+
+  /* state sheet */
+  var cell = function (cap, inner) { return '<div class="dz-cell"><span class="dz-cap">' + cap + "</span><div>" + inner + "</div></div>"; };
+  var chip = function (cls, checked, a, b) { return '<div class="pd-size"><button type="button" class="ui-btn ui-btn--chip ' + cls + '" role="radio" aria-checked="' + checked + '"><b>' + a + "</b><small>" + b + "</small></button></div>"; };
+  document.getElementById("sheet").innerHTML =
+    cell("size chip: default", chip("", false, "250 g", "₹330")) +
+    cell("size chip: hover (ink border)", chip("is-hover", false, "250 g", "₹330")) +
+    cell("size chip: selected (aria-checked)", chip("", true, "100 g", "₹145")) +
+    cell("size chip: focus", chip("is-focus", false, "250 g", "₹330")) +
+    cell("size chip: sold out (PD-3, words not grey)", chip("is-sold", false, "500 g", "Sold out")) +
+    cell("Add to bag: default", '<button type="button" class="ui-btn ui-btn--primary ui-btn--lg">Add to bag · ₹145</button>') +
+    cell("Add to bag: hover", '<button type="button" class="ui-btn ui-btn--primary ui-btn--lg is-hover">Add to bag · ₹145</button>') +
+    cell("Add to bag: pressed (1px down)", '<button type="button" class="ui-btn ui-btn--primary ui-btn--lg is-pressed">Add to bag · ₹145</button>') +
+    cell("Add to bag: focus", '<button type="button" class="ui-btn ui-btn--primary ui-btn--lg is-focus">Add to bag · ₹145</button>') +
+    cell("Add to bag: disabled (sold out)", '<button type="button" class="ui-btn ui-btn--primary ui-btn--lg" aria-disabled="true">Sold out</button>') +
+    cell("Add to bag: checking stock", '<button type="button" class="ui-btn ui-btn--primary ui-btn--lg" aria-disabled="true">Checking stock…</button>') +
+    cell("stepper 52px: − disabled at 1", '<div class="stepper stepper--lg"><button type="button" class="ui-btn ui-btn--icon" aria-label="Decrease quantity" aria-disabled="true">' + I.minus + '</button><span>1</span><button type="button" class="ui-btn ui-btn--icon" aria-label="Increase quantity">' + I.plus + "</button></div>") +
+    cell("Buy now: secondary lg, hover", '<button type="button" class="ui-btn ui-btn--secondary ui-btn--lg is-hover">Buy now</button>') +
+    cell("Save (quiet) / saved (PD-6, no aria-pressed)", '<button type="button" class="ui-btn ui-btn--quiet">' + I.heart.replace("<svg ", '<svg style="width:20px;height:20px" ') + 'Save to wishlist</button><br><button type="button" class="ui-btn ui-btn--quiet">' + I.heart.replace("<svg ", '<svg style="width:20px;height:20px;fill:var(--accent);color:var(--accent)" ') + "Saved to wishlist</button>") +
+    cell("Ask about this saree (whatsapp md): default / hover", '<button type="button" class="ui-btn ui-btn--whatsapp ui-btn--md ui-btn--wrap">' + I.message + 'Ask about this saree on WhatsApp</button><br><br><button type="button" class="ui-btn ui-btn--whatsapp ui-btn--md ui-btn--wrap is-hover">' + I.message + "Ask about this saree on WhatsApp</button>") +
+    cell("Added status (polite, CD-2 pattern)", '<p class="success-box" role="status">' + I.check + "Added 1 × Mutton Masala, 100 g, to your bag.</p>");
+
+  document.getElementById("ftr").innerHTML = TG.footer();
+  TG.initViewer({
+    title: "Product page",
+    states: [
+      { id: "mutton", label: "Mutton Masala: in stock", group: "Mutton Masala (pack sizes)" },
+      { id: "mutton-checking", label: "Checking stock…", group: "Mutton Masala (pack sizes)" },
+      { id: "mutton-low", label: "Low stock (Only {n} left)", group: "Mutton Masala (pack sizes)" },
+      { id: "mutton-sizesold", label: "One size sold out (PD-3), selected", group: "Mutton Masala (pack sizes)" },
+      { id: "mutton-inbag", label: "Already in bag + saved to wishlist", group: "Mutton Masala (pack sizes)" },
+      { id: "mutton-added", label: "Just added: drawer open", group: "Mutton Masala (pack sizes)" },
+      { id: "mutton-withdrawn", label: "Withdrawn (PD-1)", group: "Mutton Masala (pack sizes)" },
+      { id: "mutton-imgfail", label: "Photo failed to load", group: "Mutton Masala (pack sizes)" },
+      { id: "saree", label: "Ikat Silk Saree: default (PD-9)", group: "Pochampally Ikat Silk Saree" },
+      { id: "saree-cedar", label: "Cedar box size selected, qty 2", group: "Pochampally Ikat Silk Saree" },
+      { id: "rev-loading", label: "Reviews: loading (120px reserved)", group: "Reviews" },
+      { id: "rev-error", label: "Reviews: error (PD-15)", group: "Reviews" },
+      { id: "rev-empty", label: "Reviews: none yet (PD-16)", group: "Reviews" },
+      { id: "rev-some", label: "Reviews: example of the layout (not a site state)", group: "Reviews" }
+    ],
+    onState: function (s) {
+      S = { slug: s.indexOf("saree") === 0 ? "ikat-silk-saree" : "mutton-masala", v: 0, qty: 1, stock: "ok", soldIdx: -1, reviews: "empty", saved: false, withdrawn: false, broken: false, inBag: 0 };
+      if (s === "mutton-checking") S.stock = "checking";
+      if (s === "mutton-low") S.stock = "low";
+      if (s === "mutton-sizesold") { S.soldIdx = 2; S.v = 2; }
+      if (s === "mutton-inbag") { S.inBag = 2; S.saved = true; }
+      if (s === "mutton-withdrawn") S.withdrawn = true;
+      if (s === "mutton-imgfail") S.broken = true;
+      if (s === "saree-cedar") { S.v = 1; S.qty = 2; }
+      if (s.indexOf("rev-") === 0) S.reviews = s.slice(4);
+      var bagLines = s === "mutton-inbag" ? [{ slug: "mutton-masala", v: 0, qty: 2 }] : s === "mutton-added" ? [{ slug: "mutton-masala", v: 0, qty: 1 }] : [];
+      document.getElementById("hdr").innerHTML = TG.header({ active: S.slug === "mutton-masala" ? "food" : "handlooms", wish: S.saved ? 1 : 0 });
+      TG.count.wish = S.saved ? 1 : 0;
+      TG.bag.init({ lines: bagLines });
+      if (TG.closeOverlay) TG.closeOverlay();
+      render();
+      if (s === "mutton-added") {
+        S.inBag = 1; render();
+        TG.openOverlay(document.getElementById("bag-drawer"), document.querySelector(".buy-row [data-add]"));
+        TG.announce("Added 1 × Mutton Masala, 100 g, to your bag.");
+      }
+      if (s.indexOf("rev-") === 0) setTimeout(function () { var r = document.getElementById("reviews"); if (r) r.scrollIntoView(); }, 60);
+    }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events, catering, festivals and artists (design) · Telanganam redesign</title>
+<link rel="stylesheet" href="assets/telanganam.css">
+<style>
+  /* Page-only layout. Shared pieces are in assets/telanganam.css (batch 2 = section 16) */
+  .ev-tiles { padding-block: 32px var(--section-y); }
+  @media (min-width: 1024px) { .ev-tiles { padding-top: 48px; } }
+  .ev-sec-head { margin-bottom: 32px; max-width: 46rem; }
+  .ev-sec-head .lede { margin-top: 12px; }
+  .cq { padding-bottom: var(--section-y); scroll-margin-top: calc(var(--header-h) + 16px); }
+  .cq-note { margin-bottom: 16px; max-width: 65ch; }
+  .cq-note:focus { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+  .cq-note[hidden] { display: none; }
+  .cq-grid { display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 1024px) { .cq-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 48px; } .cq-panel { grid-column: span 5; } .cq-form { grid-column: span 7; } }
+  .cq-panel { padding: 20px; min-width: 0; }
+  @media (min-width: 640px) { .cq-panel { padding: 24px; } }
+  .cq-panel h2 { font-size: 22px; line-height: 1.2; font-weight: 600; letter-spacing: 0; }
+  .cq-panel .hint { margin-top: 8px; font-size: 15px; color: var(--text-muted); }
+  .cq-panel .diet { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .cq-panel .dish-list { margin-top: 16px; }
+  .grid-artists { display: grid; gap: 24px 16px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 640px) { .grid-artists { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1280px) { .grid-artists { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; } }
+  .service-card .art { margin-top: 4px; font-size: 14px; font-weight: 500; }
+  .service-card .suits { margin-top: 12px; font-size: 14px; }
+  .service-card h2 { font-size: 22px; line-height: 1.2; letter-spacing: 0; }
+  .artists-note { margin-top: 24px; max-width: 65ch; }
+  .fest-sec { padding-block: var(--section-y); }
+  .fest-sec .ui-btn--secondary { align-self: flex-start; }
+  .band-deep .ev-sec-head .lede { color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="dz-page">
+  <div id="hdr"></div>
+  <main id="main" tabindex="-1"></main>
+  <div id="ftr"></div>
+  <div id="overlays"></div>
+
+  <section class="dz-sheet" aria-label="State sheet (design reference)">
+    <div class="container-page">
+      <h2 class="dz-h">State sheet: events controls</h2>
+      <p class="dz-sub">Every interactive state, drawn statically. Hover only applies on devices that hover; every hover has the same look on keyboard focus. Buttons: colour-only hover, 1px press (motion.md).</p>
+      <h3 class="dz-h">The one enquiry button per view (audit #16)</h3>
+      <div class="dz-cells" id="sheet-primary"></div>
+      <h3 class="dz-h">Catering: package chip, dish rows, diet filter (decisions 9 and 13)</h3>
+      <div class="dz-cells" id="sheet-catering"></div>
+      <h3 class="dz-h">Festival and artist cards</h3>
+      <div class="dz-cells" id="sheet-cards"></div>
+      <h3 class="dz-h">Enquiry form pieces (BK rows)</h3>
+      <div class="dz-cells dz-cells--wide" id="sheet-form"></div>
+    </div>
+  </section>
+
+  <section class="dz-notes" aria-label="Designer notes">
+    <div class="container-page">
+      <h2>Notes: events pages and the enquiry form</h2>
+      <p>ui-designer (batch 2), 10 December 2026. Design only; nothing here is built. Pick a page and state in the State menu. Everything works: choose a package, tap dishes, send the form empty, then fill it in and send it.</p>
+
+      <h3>Sources</h3>
+      <ul>
+        <li>Spec <code>docs/design-system/spec-redesign.md</code> §0, §4 (P5 cards), §5 (two-up hero), §10 (booking form, decision 9 and 13 rules), §10.1 (WhatsApp dialog), §12 (patterns), §14 (events pages), §16 (state map). Proposals P1, P3, P4, P5, P6, P7, P8, P9, P12, P16, P17.</li>
+        <li>Copy by row: EV-1 to EV-9, BK-4 to BK-17, WA-1 to WA-6. Words not covered by a row are today's, word for word: <code>events/page.tsx:24–37</code>, <code>EventTiles.tsx:49</code>, <code>catering/page.tsx:25–39</code>, <code>CateringConfigurator.tsx:103–128</code>, <code>festivals/page.tsx:32–203</code>, <code>artists/page.tsx:27–64</code>, <code>BookingForm.tsx</code>, <code>enquiry-rules.ts:53–98</code>.</li>
+        <li>Data: <code>src/data/sections.ts</code> (EVENT_PAGES, EVENTS_SECTION), <code>src/data/services.ts</code> (CATERING_TIERS, CATERING_DISHES, EVENT_PACKAGES, ARTISTS, BOOKING_SERVICES). Photos from <code>public/images/</code>.</li>
+        <li>Site audit #16 (buried enquiry), #12 (heading scale), #19 (motion), #22 (heading order on /events/catering).</li>
+      </ul>
+
+      <h3>Decisions and why</h3>
+      <ul>
+        <li><b>Enquiry on the first screen (audit #16).</b> /events: the "Not sure what you need?" line and the primary "Send an enquiry" move from the foot of the page to just under the heading. /events/catering: a primary "Send an enquiry" in the hero jumps to the form. /events/festivals: "Book a festival" stays the hero primary. /events/artists: "Send an enquiry" added under the intro (it had no primary). All are existing labels (EV-9). One primary per view: the catering hero button and the form's "Send enquiry" are never on screen together.</li>
+        <li><b>One type scale (audit #12).</b> Page h1 <code>.type-editorial-xl</code>; section h2 <code>.type-editorial-l</code>; card and package names DM Sans 22px/600; panel text 15px. Package names are now <b>h2</b> on catering, which fixes the h1 → h3 jump (audit #22) without new words.</li>
+        <li><b>Decision 13, dishes once.</b> The shortlist panel keeps the only picker (full-width chip rows with <code>aria-pressed</code>, diet filter above). In the form, under BK-9, the chosen dishes show as a read-only line on sand; with none chosen it shows EV-3. Tapping a dish updates the line at once.</li>
+        <li><b>Decisions 9 and 13, package picked.</b> The service always changes to the package's; guests fill in only when empty; serving style only when none is chosen ("Not sure yet" counts as none). The chip says "Chosen" with a check and an ink outline on the card, the page scrolls to the form, and focus moves to a notice above the shortlist that reads EV-2, so keyboard and screen reader users land where the page went. States "Package chosen" and "typed values kept" show both cases.</li>
+        <li><b>Success (decision 9).</b> The form is replaced by the success box (positive tint, <code>role="status"</code>), focus moves to its heading (BK-14, BK-15 with the number they typed), then "Also send it on WhatsApp" and the quiet "Start a new enquiry" (BK-16), which clears the form, the dishes and the package, and puts focus on the first field.</li>
+        <li><b>Errors.</b> Each under its field with the icon and <code>aria-invalid</code> (FieldError), shown when the person leaves a field or presses Send. On Send, focus goes to the first field with a problem (states.md "Move focus to the first error"). No error summary: the form is short and no summary heading exists in copy.md. A server rejection adds the form alert ("Please check the highlighted fields.") above the button.</li>
+        <li><b>Festivals rhythm.</b> Canvas, then the deep earth band (P16, the Events colour from the home page) for the folk-artist section, then canvas: one idea per band. Package cards are white with a check list; their buttons are secondary (EV-6, EV-7).</li>
+        <li><b>Artists.</b> White cards as on the home Events band; the "Sample" tag uses the stock-badge style (13px/600, white fill, 12.9:1), per spec §12. The sample note is a P17 info notice.</li>
+        <li><b>Motion.</b> Card photos zoom to 1.04 over 700ms on hover and keyboard focus (P4); card grids fade up 12px once below the fold (P9); the package scroll is smooth unless reduced motion; the WhatsApp dialog fades and rises 6px over 200ms. Reduced motion (toolbar or OS) removes all movement.</li>
+      </ul>
+
+      <h3>New proposals (PROPOSED, for design-systems to number)</h3>
+      <ul>
+        <li><b>UI-B2-1 Catering form starts with guests and style empty.</b> Today it starts at 150 guests and "Traditional istharaku floor seating". With decisions 9 and 13 those defaults would stop every package from filling in its numbers. Shown here empty (placeholder "e.g. 150"); the four preselected dishes stay as today.</li>
+        <li><b>UI-B2-2 Choice card</b> (<code>.pick-card</code>, section 16.4): white card whose chosen state is the chip's ink outline. Built only from existing tokens; replaces the 2px top rule.</li>
+        <li><b>UI-B2-3 Dish summary</b> (<code>.dish-summary</code>, 16.5): read-only list on sand inside the form (decision 13).</li>
+      </ul>
+
+      <h3>Copy gaps flagged (not invented)</h3>
+      <ul>
+        <li>EV-1 gives the chosen button the name "Choose {package name}" while its visible text is "Chosen". That fails WCAG 2.5.3 (label in name). ux-designer: a name for the chosen state, e.g. "Chosen: {package name}"? Shown here as EV-1 says, with <code>aria-pressed</code>.</li>
+        <li>EV-8 is one string; I used its first sentence as the empty-state heading and the second as the line (as batch 1 did for HM-16). ux-designer to confirm.</li>
+        <li>BK-14 "Enquiry sent" also heads the saved-on-this-device-only state, where the enquiry did not reach the server. ux-designer: a heading for that case?</li>
+        <li>The form's dish line has no words of its own for "none chosen"; I reused EV-3 there.</li>
+        <li>The enquiry reference ENQ-261210-K7Q2 is an example of the real format (<code>enquiry-rules.ts:124</code>).</li>
+      </ul>
+
+      <h3>Open questions</h3>
+      <ul>
+        <li>design-systems: is the deep earth band (P16) acceptable on /events/festivals, or home only?</li>
+        <li>Owner (Q8): a starting price for events would sit on the package cards' range line; none is shown.</li>
+        <li>Owner (audit #20): artists 2 and 4 share <code>events.jpg</code>; the Festivals tile reuses the Bonalu photo on the artists card.</li>
+        <li>Builder: "Also send it on WhatsApp" opens the message dialog while the number is blank (Q1).</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="assets/telanganam.js"></script>
+<script>
+(function () {
+  var I = TG.icon, esc = TG.esc, img = TG.img;
+
+  /* --- data (sections.ts, services.ts) --- */
+  var TILES = [
+    { title: "Catering", line: "Home dawaths, weddings, functions & office lunches", cue: "Explore catering", image: "service-catering-thali.jpg" },
+    { title: "Festivals", line: "Maisamma, Yellamma, Bonalu & live stations", cue: "Explore festivals", image: "service-pandugas-bonalu.jpg" },
+    { title: "Book an artist", line: "Dappu, folk singers & storytellers", cue: "See the artists", image: "service-folk.jpg" }
+  ];
+  var TIERS = [
+    { id: "dawath-home", name: "Dawath at home", range: "25–80 guests", sum: "Family lunches, housewarmings, and home dawaths cooked with Pakka Telangana kitchen standards.",
+      hi: ["Cooks at your home or hot delivery from SR Nagar and Kompally", "Istharaku leaf-plate service available on request", "Custom veg and non-veg menu pairing"], service: "Dawath at home", guests: "40", style: "Traditional istharaku floor seating" },
+    { id: "family-function", name: "Weddings & functions", range: "100–1,500+ guests", sum: "Wedding feasts, engagements, and colony events run by a dedicated kitchen and hospitality crew.",
+      hi: ["Floor-seated istharaku pangati or buffet setup", "Optional Neera and Padi live counters", "Bulk sakinalu and pindi vantalu return-gift boxes"], service: "Telangana catering", guests: "250", style: "Traditional istharaku floor seating" },
+    { id: "corporate-thali", name: "Corporate events & thalis", range: "30–500+ guests", sum: "Telangana Formation Day, Sankranti, Bathukamma, and team lunches delivered across Hyderabad.",
+      hi: ["Individual Bagara-Mutton, Natukodi, or Veg Telangana thalis", "Optional folk music and dappu ensemble for campus events", "Direct dispatch from our Hyderabad kitchens"], service: "Telangana catering", guests: "100", style: "Packed corporate or home thalis" }
+  ];
+  var PKG = {
+    festival: [
+      { t: "Maisamma festival", s: "End-to-end festival arrangements for a family or colony covering menu, cooks, serving, and dappu artists.", inc: ["Traditional festival menu and kitchen crew", "Istharaku service and ritual-aware event flow", "Dappu percussion and mango-marigold toranam decor"] },
+      { t: "Yellamma festival", s: "Traditional food and celebration arrangements planned in line with your family customs.", inc: ["Dedicated cooks following home-style standards", "Custom veg and non-veg family feast service", "Optional oggu katha, folk singers, and dappu"] }
+    ],
+    cultural: [
+      { t: "Dappu & folk nights", s: "Drawn from the roughly 300 folk artists who performed on the Telangana Dhaba stage in its first three months. Book dappu groups, singers, and manchalu seating.", inc: ["Folk singers, dappu drummers, and traditional dancers", "Manchalu seating, lanterns, and courtyard setup", "Sized for weddings, sangeets, and company days"] },
+      { t: "Bathukamma, Bonalu & Sankranti", s: "Community, apartment, and campus festival programs pairing folk music, pindi vantalu, and catering.", inc: ["Folk music and dappu welcome", "Fresh sakinalu, ariselu, and pindi vantalu counters", "Full catering or snack-stall staffing"] }
+    ],
+    stations: [
+      { t: "Neera station", s: "Chilled fresh neera poured live in earthen vessels at weddings, festivals, and morning gatherings.", inc: ["Hygienic chilled serving in traditional vessels", "Dedicated counter and uniformed server", "Sized for 100 to 1,000+ pours"] },
+      { t: "Padi station", s: "Live traditional counter cooked and served fresh on site by our hospitality team.", inc: ["Fresh preparation and live plating", "Earthen and brass counter presentation", "Standalone counter or catering add-on"] }
+    ]
+  };
+  var ARTISTS = [
+    { name: "Dappu ensemble", art: "Dappu percussion", sum: "A troupe of dappu drummers for processions, Bonalu and wedding baraats.", suits: ["Weddings", "Festivals", "Processions"], image: "service-folk.jpg" },
+    { name: "Oggu katha troupe", art: "Oggu katha storytelling", sum: "Traditional storytelling with the oggu drum, sung in Telangana Telugu.", suits: ["Festivals", "Cultural nights"], image: "events.jpg" },
+    { name: "Telangana folk singers", art: "Folk songs", sum: "Folk and Bathukamma songs with live dappu and dolak, for evenings and stage shows.", suits: ["Weddings", "Corporate events", "Cultural nights"], image: "service-pandugas-bonalu.jpg" },
+    { name: "Burra katha artists", art: "Burra katha", sum: "A three-artist narrative performance with tambura and burra drums.", suits: ["Cultural nights", "Schools and colleges"], image: "events.jpg" }
+  ];
+  var PRESET_DISHES = ["Bagara annam", "Mutton curry", "Natukodi pulusu", "Mutton dalcha"];
+  var FILLED = { service: "Dawath at home", date: "2027-01-16", guests: "60", area: "Kompally, Hyderabad", style: "Traditional istharaku floor seating", name: "Asha Reddy", phone: "9876543210", notes: "" };
+
+  var media = function (src, ratio, alt, o) {
+    o = o || {};
+    return '<div class="card-media ratio-' + ratio + (o.loading ? " ui-skeleton" : "") + (o.broken ? " is-broken" : "") + '"' + (o.style ? ' style="' + o.style + '"' : "") + ">" +
+      (o.loading || o.broken ? "" : '<img src="' + img(src) + '" alt="' + esc(alt) + '"' + (o.eager ? "" : ' loading="lazy"') + ">") + (o.extra || "") + "</div>";
+  };
+  var tile = function (c, o) {
+    return '<a class="media-card' + (o && o.hover ? " is-hover" : "") + '" href="#">' + media(c.image, "4-3", "", o) +
+      '<h2 class="mc-title">' + esc(c.title) + '</h2><p class="mc-line">' + esc(c.line) + '</p><span class="ui-btn ui-btn--quiet ui-btn--sm mc-cue">' + esc(c.cue) + "</span></a>";
+  };
+  var annot = function (t) { return '<p class="dz-annot" style="margin-block:12px">' + t + "</p>"; };
+
+  /* ---------- /events ---------- */
+  function eventsPage(s) {
+    var o = { loading: s === "events-loading", broken: s === "events-img" };
+    return '<div class="container-page page-head"><h1 class="type-editorial-xl">Events</h1>' +
+      '<p class="lede">Catering, festivals and folk artists for your occasion, anywhere in Hyderabad and Telangana.</p>' +
+      '<div class="head-cta"><p>Not sure what you need? Tell us the date and the number of guests, and we’ll put together catering, a festival or artists for you.</p><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Send an enquiry</a></div>' +
+      annot("<b>Audit #16:</b> the enquiry line and its primary button move from the foot of the page (y=1726 at 375 today) to just under the heading. They are today’s words (EV-9).") + "</div>" +
+      '<div class="container-page ev-tiles"><ul class="grid-cards-3' + (o.loading ? "" : " reveal") + '">' + TILES.map(function (t, i) { return "<li>" + tile(t, { loading: o.loading, broken: o.broken, eager: i === 0 }) + "</li>"; }).join("") + "</ul>" +
+      (o.loading ? annot("Loading: each tile keeps its 4:3 space on sand (P8), so nothing moves when photos arrive. The first photo loads first (today’s <code>firstOnScreen</code>).") : "") +
+      (o.broken ? annot("Photo failed: sand at 4:3; the name, line and cue sit below the photo, so nothing is lost (states.md Events, Error).") : "") +
+      '<div class="ikat-rule" aria-hidden="true" style="margin-top:var(--section-y)"></div></div>';
+  }
+
+  /* ---------- /events/catering ---------- */
+  var cat = { chosen: null, diet: "All", bk: null, note: "" };
+  function tierCard(t) {
+    var active = cat.chosen === t.id && cat.bk && cat.bk.S.v.service === t.service;
+    return '<li class="pick-card' + (active ? " is-chosen" : "") + '"><h2>' + esc(t.name) + '</h2><p class="range">' + esc(t.range) + '</p><p class="sum">' + esc(t.sum) + "</p>" +
+      '<ul class="check-list">' + t.hi.map(function (h) { return "<li>" + I.check + "<span>" + esc(h) + "</span></li>"; }).join("") + "</ul>" +
+      '<div class="pc-act"><button type="button" class="ui-btn ui-btn--chip ui-btn--md ui-btn--full" data-pkg="' + t.id + '" aria-pressed="' + active + '" aria-label="Choose ' + esc(t.name) + '">' + (active ? I.check + "Chosen" : "Choose this package") + "</button></div></li>";
+  }
+  function dishRows() {
+    var sel = cat.bk ? cat.bk.S.v.dishes : PRESET_DISHES;
+    return TG.BK.DISHES.filter(function (d) { return cat.diet === "All" || d[1] === cat.diet; }).map(function (d) {
+      var on = sel.indexOf(d[0]) > -1;
+      return '<li><button type="button" class="ui-btn ui-btn--chip ui-btn--md" aria-pressed="' + on + '" data-dish="' + esc(d[0]) + '"><span>' + esc(d[0]) + '</span><span class="meta">' + d[1] + (on ? I.check : I.plus) + "</span></button></li>";
+    }).join("");
+  }
+  function cateringPage(s) {
+    var loading = s === "catering-loading";
+    return '<div class="container-page">' + TG.crumbs([["Events", 1], ["Catering"]]) +
+      '<div class="ev-hero" style="padding-top:8px"><div class="ev-hero-text"><h1 class="type-editorial-xl">Telangana catering &amp; dawath at home</h1>' +
+      '<p class="lede">Every wedding pangati, office lunch, and home dawath follows the kitchen standards of <strong style="color:var(--text-primary);font-weight:600">Pakka Telangana</strong>: stone-ground masalas, fresh morning mutton, in-house ginger-garlic paste, and traditional istharaku or buffet service.</p>' +
+      '<p class="fact">Home dawaths from 25 guests, served on istharaku or as a buffet, across Hyderabad and Telangana</p>' +
+      '<div class="head-cta"><a class="ui-btn ui-btn--primary ui-btn--md" href="#catering-quote-form">Send an enquiry</a></div></div>' +
+      media("catering.jpg", "4-3", "Telangana catering spread on istharaku leaf plate", { eager: true, style: "border-radius:var(--radius-editorial)" }).replace('class="card-media', 'class="ev-hero-media card-media') + "</div></div>" +
+      '<section class="container-page section-y" aria-label="Catering packages"><ul class="grid-pick reveal" data-tiers>' + TIERS.map(tierCard).join("") + "</ul></section>" +
+      '<section id="catering-quote-form" class="container-page cq" tabindex="-1" aria-label="Your menu and enquiry">' +
+      '<div class="notice cq-note" data-cq-note tabindex="-1"' + (cat.note ? "" : " hidden") + ">" + I.info + "<p>" + esc(cat.note) + "</p></div>" +
+      '<div class="cq-grid"><div class="cq-panel surface-card"><h2>Shortlist your menu</h2><p class="hint">Tap dishes to add them to your enquiry.</p>' +
+      '<div class="diet" role="group" aria-label="Show dishes">' + ["All", "Non-Veg", "Veg"].map(function (d) { return '<button type="button" class="ui-btn ui-btn--chip ui-btn--sm" aria-pressed="' + (cat.diet === d) + '" data-diet="' + d + '">' + (d === "Non-Veg" ? "Non-veg" : d) + "</button>"; }).join("") + "</div>" +
+      '<ul class="dish-list" data-dishes>' + dishRows() + "</ul></div>" +
+      '<div class="cq-form" id="bk-root"></div></div></section>';
+  }
+  /* Update the chips in place: rebuilding them on a field's change event
+     (fired on blur, i.e. on mousedown on a chip) would swallow the click. */
+  function refreshTiers() {
+    TIERS.forEach(function (t) {
+      var b = document.querySelector('[data-pkg="' + t.id + '"]'); if (!b) return;
+      var active = cat.chosen === t.id && !!cat.bk && cat.bk.S.v.service === t.service;
+      if (b.getAttribute("aria-pressed") === String(active)) return;
+      b.setAttribute("aria-pressed", String(active));
+      b.innerHTML = active ? I.check + "Chosen" : "Choose this package";
+      b.closest(".pick-card").classList.toggle("is-chosen", active);
+    });
+  }
+  function refreshDishes() { var u = document.querySelector("[data-dishes]"); if (u) u.innerHTML = dishRows(); }
+  function choose(id, opts) {
+    opts = opts || {};
+    var t = TIERS.filter(function (x) { return x.id === id; })[0], v = cat.bk.S.v, patch = { service: t.service };
+    if (!String(v.guests).trim()) patch.guests = t.guests;      // decision 9
+    if (!v.style) patch.style = t.style;                          // decision 13
+    cat.chosen = id;
+    cat.bk.setValues(patch, true); if (cat.bk.S.mode === "form") cat.bk.render();
+    refreshTiers();
+    cat.note = t.name + " chosen. It’s added to the enquiry form below.";       // EV-2
+    var n = document.querySelector("[data-cq-note]"); n.hidden = false; n.querySelector("p").textContent = cat.note;
+    if (opts.quiet) return;
+    var rm = document.documentElement.classList.contains("rm");
+    document.getElementById("catering-quote-form").scrollIntoView({ behavior: rm ? "auto" : "smooth", block: "start" });
+    n.focus({ preventScroll: true });
+  }
+
+  /* ---------- /events/festivals ---------- */
+  function pkgCard(p, label) {
+    return '<li class="pick-card" data-page-theme="light"><h3>' + esc(p.t) + '</h3><p class="sum" style="margin-top:8px">' + esc(p.s) + "</p>" +
+      '<ul class="check-list">' + p.inc.map(function (x) { return "<li>" + I.check + "<span>" + esc(x) + "</span></li>"; }).join("") + "</ul>" +
+      '<div class="pc-act"><a class="ui-btn ui-btn--secondary ui-btn--md ui-btn--wrap" href="#">' + esc(label) + "</a></div></li>";
+  }
+  function festivalsPage(s) {
+    var loading = s === "festivals-loading";
+    var sec = function (cls, h, lede, list, lab) {
+      return '<section class="fest-sec ' + cls + '" aria-labelledby="fh-' + h.length + '"><div class="container-page"><div class="ev-sec-head"><h2 id="fh-' + h.length + '" class="type-editorial-l">' + h + '</h2><p class="lede">' + lede + "</p></div>" +
+        '<ul class="grid-pick--2 reveal">' + list.map(function (p) { return pkgCard(p, lab(p)); }).join("") + "</ul></div></section>";
+    };
+    return '<div class="container-page">' + TG.crumbs([["Events", 1], ["Festivals"]]) +
+      '<div class="ev-hero" style="padding-top:8px;padding-bottom:var(--section-y)"><div class="ev-hero-text"><h1 class="type-editorial-xl">Festivals, cultural nights &amp; live stations</h1>' +
+      '<p class="lede">From family Maisamma &amp; Yellamma festivals to wedding dappu ensembles and chilled Neera &amp; Padi counters, drawn from the roughly 300 folk artists of the Telangana Dhaba stage.</p>' +
+      '<div class="head-cta"><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Book a festival</a><a class="ui-btn ui-btn--secondary ui-btn--md" href="#">See the folk artists</a></div></div>' +
+      media("events.jpg", "4-3", "Telangana dappu performers and courtyard cultural night", { loading: loading, eager: true, style: "border-radius:var(--radius-editorial)" }).replace('class="card-media', 'class="ev-hero-media card-media') + "</div>" +
+      (loading ? annot("Loading: the photo keeps its 4:3 space on sand (states.md Festivals). Every action leads to /book with the service chosen.") : "") + "</div>" +
+      sec("band-white", "Family &amp; colony festivals", "Kitchen prep, serving, dappu and setup, planned around your family’s customs.", PKG.festival, function (p) { return "Enquire about " + p.t; }) +
+      sec("band-deep", "Folk artists, dappu &amp; festival nights", "Roughly 300 folk singers, dappu performers, and artists have performed on our Telangana Dhaba stage. Bring that troupe to weddings, communities, and company days.", PKG.cultural, function (p) { return "Enquire about " + p.t; }) +
+      sec("", "Neera &amp; Padi live stations", "Standalone village-jatara counters or add-ons to your wedding and festival catering.", PKG.stations, function (p) { return "Enquire about a " + p.t; });
+  }
+
+  /* ---------- /events/artists ---------- */
+  function artistCard(a, o) {
+    o = o || {};
+    return '<li class="service-card' + (o.hover ? " is-hover" : "") + '">' + media(a.image, "4-3", "", { loading: o.loading, extra: '<span class="stock-badge stock-badge--low">Sample</span>' }) +
+      '<div class="sc-body"><h2>' + esc(a.name) + '</h2><p class="art">' + esc(a.art) + '</p><p>' + esc(a.sum) + '</p><p class="suits">Good for: ' + esc(a.suits.join(", ")) + "</p>" +
+      '<div class="sc-actions"><a class="ui-btn ui-btn--secondary ui-btn--sm ui-btn--full" href="#">Book ' + esc(a.name) + "</a></div></div></li>";
+  }
+  function artistsPage(s) {
+    var empty = s === "artists-empty", loading = s === "artists-loading";
+    var h = '<div class="container-page page-head">' + TG.crumbs([["Events", 1], ["Book an artist"]]) + '<h1 class="type-editorial-xl">Book an artist</h1>' +
+      '<p class="lede">Roughly 300 folk singers, dappu performers and storytellers have played the Telangana Dhaba stage. Pick one and we’ll confirm the date and fee.</p>';
+    if (empty) {
+      return h + "</div>" + '<div class="container-page" style="padding-block:32px var(--section-y)">' + annot("Empty (EV-8): shown if ARTISTS is empty. The intro’s button is hidden here, so this panel’s button is the one primary.") +
+        '<div class="empty-panel"><div class="icon-tile">' + I.user + '</div><h2>Artist listings are coming soon.</h2><p>Tell us the occasion and we’ll suggest performers.</p><div class="actions"><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Send an enquiry</a></div></div></div>';
+    }
+    return h + '<div class="head-cta"><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Send an enquiry</a></div>' +
+      '<div class="notice artists-note">' + I.info + "<p>Sample listings: the kinds of artists we arrange. Named artists and photos are coming soon.</p></div>" +
+      annot("<b>Audit #16:</b> this page had no primary. “Send an enquiry” (EV-9) sits under the intro; each card’s “Book {artist}” stays secondary and opens /book with “Artist: {name}” in the notes (today).") + "</div>" +
+      '<div class="container-page" style="padding-block:32px var(--section-y)"><ul class="grid-artists' + (loading ? "" : " reveal") + '">' + ARTISTS.map(function (a) { return artistCard(a, { loading: loading }); }).join("") + "</ul>" +
+      (loading ? annot("Loading: photos keep 4:3 on sand; the Sample tag and all text are already there.") : "") + "</div>";
+  }
+
+  /* ---------- render ---------- */
+  function render(s) {
+    TG.closeOverlay();
+    var main = document.getElementById("main"), page = s.split("-")[0];
+    if (s.indexOf("form-") === 0) page = "catering";
+    cat = { chosen: null, diet: "All", bk: null, note: "" };
+    if (page === "events") main.innerHTML = eventsPage(s);
+    if (page === "festivals") main.innerHTML = festivalsPage(s);
+    if (page === "artists") main.innerHTML = artistsPage(s);
+    if (page === "catering") {
+      main.innerHTML = cateringPage(s);
+      var res = s === "form-server" ? "server" : s === "form-device" ? "device" : "ok";
+      cat.bk = TG.booking(document.getElementById("bk-root"), {
+        idp: "bk", dishMode: "summary", sendResult: res,
+        onReset: function () { cat.chosen = null; cat.note = ""; var n = document.querySelector("[data-cq-note]"); if (n) n.hidden = true; setTimeout(function () { refreshTiers(); refreshDishes(); }, 0); },
+        onChange: function () { refreshTiers(); }
+      });
+      cat.bk.S.v.service = "Telangana catering";
+      cat.bk.S.v.dishes = PRESET_DISHES.slice();
+      if (s === "catering-chosen") { cat.bk.render(); choose("dawath-home", { quiet: true }); }
+      else if (s === "catering-kept") { cat.bk.S.v.guests = "60"; cat.bk.S.v.style = "Buffet setup"; cat.bk.render(); choose("family-function", { quiet: true }); }
+      else if (s === "catering-nodish") { cat.bk.S.v.dishes = []; cat.bk.render(); refreshDishes(); }
+      else if (s.indexOf("form-") === 0) {
+        for (var k in FILLED) cat.bk.S.v[k] = FILLED[k];
+        cat.chosen = "dawath-home";
+        if (s === "form-errors") { cat.bk.S.v.name = ""; cat.bk.S.v.phone = "98765"; cat.bk.S.v.date = "2026-12-01"; cat.bk.S.show = true; }
+        if (s === "form-sending") cat.bk.S.mode = "sending";
+        if (s === "form-server") { cat.bk.S.server = true; cat.bk.S.srv = { phone: "Enter a 10-digit Indian mobile number." }; cat.bk.S.show = true; }
+        if (s === "form-device") { cat.bk.S.mode = "done"; cat.bk.S.deviceOnly = true; }
+        if (s === "form-success") cat.bk.S.mode = "done";
+        cat.bk.render(); refreshTiers();
+      } else cat.bk.render();
+      var A = {
+        "catering-chosen": "Package chosen with empty fields: service becomes “Dawath at home”, guests fill in as 40 and style as istharaku (they were empty). Focus is on the EV-2 notice above the shortlist.",
+        "catering-kept": "Typed values kept (decisions 9 and 13): the person typed 60 guests and chose Buffet, then picked “Weddings & functions”. Service changes; 60 and Buffet stay.",
+        "catering-nodish": "No dishes chosen: the panel shows the EV-3 hint and every dish with a plus; the form’s dish line says the same.",
+        "form-errors": "Send pressed with gaps: date in the past (BK-13), name empty, mobile too short. Focus went to the first problem (the date). What was typed is kept.",
+        "form-sending": "Sending: the button keeps its width with a spinner and “Sending your enquiry…”; more presses are ignored.",
+        "form-server": "Server rejected it: the form alert (role=alert) above the button and the server’s field error; everything typed is kept.",
+        "form-device": "Saved on this device only: success box plus the P17 info notice and the WhatsApp button (states.md, Partial).",
+        "form-success": "Success (decision 9): the form is replaced; focus on “Enquiry sent”. “Start a new enquiry” clears it."
+      };
+      if (A[s]) document.getElementById("catering-quote-form").insertAdjacentHTML("afterbegin", annot(A[s]));
+      if (s !== "catering") setTimeout(function () { document.getElementById("catering-quote-form").scrollIntoView({ block: "start" }); if (s === "form-errors" && !TG.embed) cat.bk.focusFirstError(); if ((s === "form-success" || s === "form-device") && !TG.embed) { var h = document.getElementById("bk-done-h"); if (h) h.focus({ preventScroll: true }); } }, 60);
+    }
+    TG.initReveal();
+  }
+
+  /* catering interactions */
+  document.addEventListener("click", function (e) {
+    var p = e.target.closest("[data-pkg]"); if (p && cat.bk) { choose(p.dataset.pkg); return; }
+    var d = e.target.closest("[data-diet]"); if (d && cat.bk) { cat.diet = d.dataset.diet; document.querySelectorAll("[data-diet]").forEach(function (b) { b.setAttribute("aria-pressed", String(b === d)); }); refreshDishes(); return; }
+    var x = e.target.closest("[data-dish]");
+    if (x && cat.bk) {
+      var list = cat.bk.S.v.dishes.slice(), n = x.dataset.dish, i = list.indexOf(n);
+      if (i > -1) list.splice(i, 1); else list.push(n);
+      cat.bk.updateDishes(list);
+      x.setAttribute("aria-pressed", String(i === -1));
+      x.querySelector(".meta").innerHTML = x.querySelector(".meta").textContent + (i === -1 ? I.check : I.plus);
+    }
+  });
+
+  /* ---------- state sheet ---------- */
+  var cell = function (cap, inner, cls) { return '<div class="dz-cell' + (cls ? " " + cls : "") + '"><span class="dz-cap">' + cap + "</span><div>" + inner + "</div></div>"; };
+  var a = function (cls, label) { return '<a href="#" class="ui-btn ' + cls + '">' + label + "</a>"; };
+  document.getElementById("sheet-primary").innerHTML =
+    cell("primary md: default", a("ui-btn--primary ui-btn--md", "Send an enquiry")) +
+    cell("primary: hover (accent-hover)", a("ui-btn--primary ui-btn--md is-hover", "Send an enquiry")) +
+    cell("primary: pressed (darker, 1px down)", a("ui-btn--primary ui-btn--md is-pressed", "Send an enquiry")) +
+    cell("primary: keyboard focus", a("ui-btn--primary ui-btn--md is-focus", "Send an enquiry")) +
+    cell("Send enquiry: sending (busy = disabled, width kept)", '<button type="button" class="ui-btn ui-btn--primary ui-btn--lg ui-btn--full" aria-busy="true" aria-disabled="true"><span class="ui-btn__stack"><span data-on="false">Send enquiry</span><span data-on="true">' + I.spinner + "Sending your enquiry…</span></span></button>") +
+    cell("secondary md (EV-4): default / hover / pressed / focus", '<div style="display:grid;gap:8px;justify-items:start">' + a("ui-btn--secondary ui-btn--md", "See the folk artists") + a("ui-btn--secondary ui-btn--md is-hover", "See the folk artists") + a("ui-btn--secondary ui-btn--md is-pressed", "See the folk artists") + a("ui-btn--secondary ui-btn--md is-focus", "See the folk artists") + "</div>");
+  var chip = function (cls, on, label) { return '<button type="button" class="ui-btn ui-btn--chip ui-btn--md ui-btn--full ' + cls + '" aria-pressed="' + on + '">' + label + "</button>"; };
+  var drow = function (cls, on) { return '<ul class="dish-list"><li><button type="button" class="ui-btn ui-btn--chip ui-btn--md ' + cls + '" aria-pressed="' + on + '"><span>Mutton curry</span><span class="meta">Non-Veg' + (on ? I.check : I.plus) + "</span></button></li></ul>"; };
+  document.getElementById("sheet-catering").innerHTML =
+    cell("package chip: default (EV-1 name “Choose Dawath at home”)", chip("", false, "Choose this package")) +
+    cell("package chip: hover (ink border)", chip("is-hover", false, "Choose this package")) +
+    cell("package chip: focus", chip("is-focus", false, "Choose this package")) +
+    cell("package chip: chosen (aria-pressed, check, ink outline)", chip("", true, I.check + "Chosen")) +
+    cell("dish row: not chosen", drow("", false)) + cell("dish row: hover", drow("is-hover", false)) + cell("dish row: chosen", drow("", true)) + cell("dish row: focus", drow("is-focus", true)) +
+    cell("diet filter: All on", '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="ui-btn ui-btn--chip ui-btn--sm" aria-pressed="true">All</button><button class="ui-btn ui-btn--chip ui-btn--sm" aria-pressed="false">Non-veg</button><button class="ui-btn ui-btn--chip ui-btn--sm" aria-pressed="false">Veg</button></div>') +
+    cell("EV-2 notice (focused after a package)", '<div class="notice" style="outline:2px solid var(--focus-ring);outline-offset:2px">' + I.info + "<p>Dawath at home chosen. It’s added to the enquiry form below.</p></div>") +
+    cell("form dish line: chosen / none", '<div class="dish-summary"><ul><li>Bagara annam</li><li>Mutton curry</li></ul></div><div class="dish-summary" style="margin-top:8px"><p class="muted">Tap dishes to add them to your enquiry.</p></div>');
+  document.getElementById("sheet-cards").innerHTML =
+    cell("event tile: default", tile(TILES[0])) +
+    cell("event tile: hover / focus (zoom 1.04, cue underline)", tile(TILES[0], { hover: true })) +
+    cell("event tile: photo failed", tile(TILES[1], { broken: true })) +
+    cell("artist card: Sample tag (4.5:1+), hover zoom", '<ul style="display:grid">' + artistCard(ARTISTS[0], { hover: true }) + "</ul>") +
+    cell("festival card (white, secondary EV-7)", '<ul style="display:grid">' + pkgCard(PKG.stations[0], "Enquire about a Neera station") + "</ul>");
+  var fe = function (lab, val, msg, extra) { return '<div class="field"><label>' + lab + '</label><input class="ui-field" value="' + val + '" aria-invalid="true"' + (extra || "") + '><p class="field-error">' + I.alert + msg + "</p></div>"; };
+  document.getElementById("sheet-form").innerHTML =
+    cell("service missing (BK-12)", '<div class="field"><label>What do you need? *</label><select class="ui-field" aria-invalid="true"><option>Choose a service</option></select><p class="field-error">' + I.alert + "Choose what you need from the list.</p></div>") +
+    cell("date in the past (BK-13)", fe("Event date (if you know it)", "01/12/2026", "Choose today or a later date.")) +
+    cell("mobile (enquiry-rules)", fe("Mobile number (WhatsApp) *", "98765", "Enter a 10-digit Indian mobile number.")) +
+    cell("field: focus (ink border + ring)", '<div class="field"><label>Your name *</label><input class="ui-field" value="Asha" style="border-color:var(--ink);outline:2px solid var(--focus-ring);outline-offset:2px"></div>') +
+    cell("server rejected (form alert, role=alert)", '<div class="form-alert">' + I.alert + "<div><p>Please check the highlighted fields.</p></div></div>") +
+    cell("success (BK-14, BK-15, BK-16)", '<div class="success-box">' + I.check + '<div><h3>Enquiry sent</h3><p>Your reference is <span class="mono">ENQ-261210-K7Q2</span>. Our team will call you on 9876543210 to plan the details.</p></div></div><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px"><button class="ui-btn ui-btn--whatsapp ui-btn--md">' + I.message + 'Also send it on WhatsApp</button><button class="ui-btn ui-btn--quiet">Start a new enquiry</button></div>') +
+    cell("WhatsApp md: hover / focus; quiet: hover / focus", '<div style="display:grid;gap:8px;justify-items:start"><button class="ui-btn ui-btn--whatsapp ui-btn--md is-hover">' + I.message + 'Also send it on WhatsApp</button><button class="ui-btn ui-btn--whatsapp ui-btn--md is-focus">' + I.message + 'Also send it on WhatsApp</button><button class="ui-btn ui-btn--quiet is-hover">Start a new enquiry</button><button class="ui-btn ui-btn--quiet is-focus">Start a new enquiry</button></div>') +
+    cell("WhatsApp dialog (number blank, §10.1)", '<div style="display:grid;gap:8px;justify-items:start"><button type="button" class="ui-btn ui-btn--secondary ui-btn--md" data-open-wa>Open the dialog</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--md" data-open-wa-fail>Open it with copy failed (WA-4)</button></div>');
+  document.addEventListener("click", function (e) {
+    var w = e.target.closest("[data-open-wa], [data-open-wa-fail]");
+    if (w) TG.wa.open({ message: TG.waBookingMessage(FILLED.dishes ? FILLED : Object.assign({ dishes: PRESET_DISHES }, FILLED), "ENQ-261210-K7Q2"), copyFailed: w.hasAttribute("data-open-wa-fail") }, w);
+  });
+
+  document.getElementById("hdr").innerHTML = TG.header({ active: "events" });
+  document.getElementById("ftr").innerHTML = TG.footer();
+  TG.initViewer({
+    title: "Events pages",
+    states: [
+      { id: "events", label: "/events: default", group: "/events" },
+      { id: "events-loading", label: "/events: loading (4:3 reserved)", group: "/events" },
+      { id: "events-img", label: "/events: photo failed", group: "/events" },
+      { id: "catering", label: "Catering: default", group: "/events/catering" },
+      { id: "catering-chosen", label: "Catering: package chosen, empty fields filled (EV-2)", group: "/events/catering" },
+      { id: "catering-kept", label: "Catering: package chosen, typed guests and style kept", group: "/events/catering" },
+      { id: "catering-nodish", label: "Catering: no dishes chosen (EV-3)", group: "/events/catering" },
+      { id: "form-errors", label: "Form: field errors (BK-12, BK-13)", group: "Enquiry form (catering)" },
+      { id: "form-sending", label: "Form: sending", group: "Enquiry form (catering)" },
+      { id: "form-server", label: "Form: server rejected it", group: "Enquiry form (catering)" },
+      { id: "form-device", label: "Form: saved on this device only", group: "Enquiry form (catering)" },
+      { id: "form-success", label: "Form: sent (BK-14 to BK-16)", group: "Enquiry form (catering)" },
+      { id: "festivals", label: "Festivals: default", group: "/events/festivals" },
+      { id: "festivals-loading", label: "Festivals: loading", group: "/events/festivals" },
+      { id: "artists", label: "Artists: sample listings", group: "/events/artists" },
+      { id: "artists-loading", label: "Artists: loading", group: "/events/artists" },
+      { id: "artists-empty", label: "Artists: none listed (EV-8)", group: "/events/artists" }
+    ],
+    onState: render
+  });
+})();
+</script>
+</body>
+</html>
