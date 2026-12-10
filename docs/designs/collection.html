@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collection pages (design) · Telanganam redesign</title>
+<link rel="stylesheet" href="assets/telanganam.css">
+<style>
+  .col-head { padding-top: 16px; }
+  @media (min-width: 1024px) { .col-head { padding-top: 24px; } }
+  .col-head h1 { margin-top: 8px; }
+  .col-head .lede { margin-top: 16px; max-width: 60ch; }
+  .col-body { padding-top: 32px; padding-bottom: var(--section-y); }
+  .controls { display: none; }
+  @media (min-width: 1024px) { .controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 40px; margin-bottom: 24px; } }
+  fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+  legend { font-size: 15px; font-weight: 600; color: var(--text-primary); padding: 0; }
+  .chip-row { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .search-ctl label { display: block; font-size: 15px; font-weight: 500; }
+  .search-ctl form { position: relative; margin-top: 8px; }
+  .search-ctl svg { position: absolute; left: 14px; top: 50%; translate: 0 -50%; width: 16px; height: 16px; color: var(--text-muted); pointer-events: none; }
+  .search-ctl input { padding-left: 38px; width: 100%; }
+  @media (min-width: 640px) { .search-ctl input { width: 18rem; } }
+  .count-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+  @media (max-width: 1023.98px) { .count-row { position: sticky; top: var(--header-h, 64px); z-index: 20; margin-inline: calc(-1 * var(--gutter)); padding: 12px var(--gutter) 12px; background: var(--bg); } }
+  .count-row .count { font-size: 15px; color: var(--text-muted); }
+  .count-row .right { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; max-width: 100%; min-width: 0; }
+  .sort { display: flex; align-items: center; gap: 8px; }
+  .sort label { font-size: 15px; font-weight: 500; }
+  .sort { min-width: 0; max-width: 100%; }
+  .sort select { width: auto; min-width: 0; max-width: 100%; }
+  .filter-btn { padding-inline: 16px; }
+  @media (min-width: 1024px) { .filter-btn { display: none; } }
+  .active-chips { margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .active-chips .ui-btn--chip svg { width: 16px; height: 16px; }
+  .results { margin-top: 24px; }
+  .grp + .grp { margin-top: 48px; }
+  .grp h2 { margin-bottom: 16px; }
+  .grp h2 small { font-family: var(--font-sans); font-size: 14px; font-weight: 400; color: var(--text-muted); }
+  .no-match { padding-block: 48px; text-align: center; }
+  .no-match .t { font-weight: 500; font-size: 17px; }
+  .no-match .h { margin: 4px auto 0; max-width: 52ch; font-size: 15px; color: var(--text-muted); }
+  .no-match .try { margin-top: 24px; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0 8px; font-size: 15px; }
+  .no-match .secs { margin-top: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .no-match .ui-btn--secondary { margin-top: 24px; }
+  .bulk-row { margin-top: 64px; padding-top: 32px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 16px; }
+  @media (min-width: 640px) { .bulk-row { flex-direction: row; align-items: center; justify-content: space-between; } }
+  .bulk-row h2 { font-size: 18px; font-weight: 600; }
+  .bulk-row p { margin-top: 4px; font-size: 14px; color: var(--text-muted); }
+  .bulk-row .ui-btn { flex-shrink: 0; }
+  .sec-banner { margin-top: var(--section-y); }
+  .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 16px var(--gutter) 8px; }
+  .sheet-body { padding: 8px var(--gutter) 24px; display: grid; gap: 24px; }
+  .sheet-foot { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--border); background: var(--surface); }
+  .sheet-foot .ui-btn--primary { flex: 1; }
+</style>
+</head>
+<body>
+<div class="dz-page">
+  <div id="hdr"></div>
+  <main id="main" tabindex="-1"></main>
+  <div id="ftr"></div>
+  <div id="overlays"></div>
+
+  <section class="dz-sheet" aria-label="State sheet (design reference)">
+    <div class="container-page">
+      <h2 class="dz-h">State sheet: collection controls</h2>
+      <p class="dz-sub">Filter chips, the sort field, the Filter button and the active-filter chips in each state.</p>
+      <div class="dz-cells" id="sheet"></div>
+    </div>
+  </section>
+
+  <section class="dz-notes" aria-label="Designer notes">
+    <div class="container-page">
+      <h2>Notes: collection pages</h2>
+      <p>ui-designer, 10 December 2026. One design shows <code>/food</code>, <code>/handlooms</code>, <code>/gifts</code>, <code>/shop</code> and <code>/shop?q=</code>; pick them in the State menu.</p>
+
+      <h3>Sources</h3>
+      <ul>
+        <li>Spec §2 (collection page), §3 (card), §4 (P5 card), §12 (empty, loading), §16; proposals P1, P3, P4, P5, P7, P8, P9, P10, P12, P18.</li>
+        <li>Copy: SC-1 to SC-15, CD-1 to CD-4; titles and lines from <code>sections.ts</code> and <code>ShopCatalogView.tsx:209–232</code>; the non-veg message and "No products match" are today's (test strings).</li>
+        <li>Data: every product, size and price from <code>catalog.ts</code>; filters from <code>ShopCatalogView.tsx:39–91</code>.</li>
+        <li>Tjori check (10 December 2026): collection pages open on a centred serif title and breadcrumb, no banner; sort at the right; 2 columns on phones. Borrowed: title first, quiet controls.</li>
+      </ul>
+
+      <h3>Decisions and why</h3>
+      <ul>
+        <li><b>Title first</b> (audit #6, SC-14, decision 11): breadcrumb, h1 in the editorial serif, the section line, then products. At 1366 the first products now start well inside the first screen instead of at 1147px.</li>
+        <li><b>Section banners are the owner's choice (P21)</b>, all below the grid at container width in their own 2:1 shape, so the printed border and button positions in <code>banners.ts</code> stay correct. The State menu's "Section banner" group shows: option 1, no banner; option 2, one still picture with its button (no autoplay, no pause button, no carousel roles; the default view on every section page); option 3, the moving banner with the P10 pause button (not recommended: decision 4 covers the home banner only). <code>/handlooms</code> has one picture, so it is always still. <code>/gifts</code> has none (SC-15).</li>
+        <li><b>No sub-collection row</b> (spec §2 says optional). I tried Masalas / Pindi Vantalu P5 cards under the title: at 1366 they pushed the first products below the first screen again, which is the problem audit #6 asks us to fix. The Category chips already link to the same <code>?category=</code> views.</li>
+        <li><b>Filters</b> stay a chip row above the grid from 1024px (as today) and a bottom sheet on phones; I didn't copy Tjori's left column because the kitchen has only four small groups and a column would push the grid to 3-up at 1366.</li>
+        <li><b>Count / Filter / Sort row</b> pins under the header on phones (as today). Sort now has a visible "Sort" label (SC-7) and is 48px.</li>
+        <li><b>Grid</b>: 1 column under 360px, 2 on phones, 3 from 768, 4 from 1280. Food and gifts 1:1, handlooms 4:5. More space between rows (40px) than columns (24px), so each product reads as a unit.</li>
+        <li><b>Motion</b>: cards fade up once as rows scroll in; the sheet slides up over 400ms and down over 240ms; filtering re-renders without movement (no layout animation), so nothing jumps under the pointer.</li>
+      </ul>
+
+      <h3>Changes after the design-systems review (10 December 2026)</h3>
+      <ul>
+        <li>D8: active-filter chips are plain buttons with the selected look (<code>.is-selected</code>) and "Remove filter: X"; no <code>aria-pressed</code>.</li>
+        <li>m8: the search and sort labels are 500, like every field label; group legends stay 600.</li>
+        <li>D7 / m2: card chips stay 15px; the Ikat Dupatta card uses the 48px size select because "2.5 m silk-cotton" won't fit on 2 lines.</li>
+        <li>P21: banner options added (see above).</li>
+      </ul>
+
+      <h3>New proposals (PROPOSED)</h3>
+      <ul>
+        <li>UI-4 is now <b>P21</b> (owner choice), shown as three options.</li>
+      </ul>
+
+      <h3>Copy gaps flagged (not invented)</h3>
+      <ul>
+        <li>SC-11's "Try:" row: I used the first three featured products (Mutton, Chicken, Boti Masala), as SC-11 specifies.</li>
+        <li>The search example "pickle" and the example stock numbers are reviewer examples, not copy.</li>
+      </ul>
+
+      <h3>Open questions</h3>
+      <ul>
+        <li>Owner (P21): no banner, one still picture, or the moving banner? If a still picture, which one for /food (shown: masalas) and /shop (shown: the main picture)?</li>
+        <li>Builders (states.md): can <code>useVariantStock</code> time out after about 5s so cards stop saying "Checking stock…" offline?</li>
+        <li>ux-designer: the phone Filter button on <code>/shop</code> says "Search and filter" today (SC-6 "Keep"); confirm that stays.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="assets/telanganam.js"></script>
+<script>
+(function () {
+  var P = TG.P, I = TG.icon, esc = TG.esc;
+  var PAGES = {
+    food: { label: "Telanganam Kitchen", title: "Telanganam Kitchen", line: "Stone-ground masalas and handmade pindi vantalu from our Hyderabad kitchens.", cats: ["masalas", "pindi-vantalu"], banner: ["pindi", "masalas"], active: "food",
+      groups: [
+        { key: "category", label: "Category", options: [["masalas", "Masalas"], ["pindi-vantalu", "Pindi Vantalu"]] },
+        { key: "diet", label: "Veg or non-veg", options: [["veg", "Veg"], ["non-veg", "Non-veg"]] },
+        { key: "taste", label: "Sweet or savoury", options: [["savoury", "Savoury"], ["sweet", "Sweet"]] },
+        { key: "size", label: "Pack size", options: [["100 g", "100 g"], ["250 g", "250 g"], ["500 g", "500 g"], ["1 kg", "1 kg"]] }
+      ] },
+    handlooms: { label: "Handlooms", title: "Handlooms", line: "Pochampally ikat and Gadwal sarees, dupattas and fabric from Telangana weavers.", cats: ["handlooms"], banner: ["handlooms"], active: "handlooms",
+      groups: [{ key: "fabric", label: "Fabric", options: [["silk", "Silk"], ["cotton", "Cotton"], ["fabric", "Fabric by the metre"]] }] },
+    gifts: { label: "Gifts", title: "Gifts", line: "Gift boxes pairing our masalas, pindi vantalu and ikat for weddings and festivals.", cats: ["combos"], banner: null, active: "gifts", groups: [] },
+    shop: { label: "All products", title: "All products", line: "Everything from our kitchen and our weavers, in one place.", cats: ["masalas", "pindi-vantalu", "handlooms", "combos"], banner: ["original", "pindi", "masalas", "handlooms"], active: null, search: true,
+      groups: [{ key: "section", label: "Section", options: [["food", "Telanganam Kitchen"], ["handlooms", "Handlooms"], ["gifts", "Gifts"]] }] }
+  };
+  var SECTION_CATS = { food: ["masalas", "pindi-vantalu"], handlooms: ["handlooms"], gifts: ["combos"] };
+  var cur = { page: "food", f: {}, q: "", sort: "featured", st: null, loading: false };
+
+  function applies(p, k, v) {
+    if (k === "category") return p.cat === v;
+    if (k === "taste" || k === "fabric") return p.sub === v;
+    if (k === "size") return p.variants.some(function (x) { return x.w === v; });
+    if (k === "diet") return v === "veg";
+    if (k === "section") return SECTION_CATS[v].indexOf(p.cat) > -1;
+    return true;
+  }
+  function results() {
+    var pg = PAGES[cur.page];
+    var list = TG.byCat(pg.cats);
+    Object.keys(cur.f).forEach(function (k) { list = list.filter(function (s) { return applies(P[s], k, cur.f[k]); }); });
+    if (cur.q) { var q = cur.q.toLowerCase(); list = list.filter(function (s) { return (P[s].name + " " + P[s].desc).toLowerCase().indexOf(q) > -1; }); }
+    if (cur.sort !== "featured") list = list.slice().sort(function (a, b) { var d = P[a].variants[0].price - P[b].variants[0].price; return cur.sort === "price-asc" ? d : -d; });
+    return list;
+  }
+  function optLabel(k, v) { var g = PAGES[cur.page].groups.filter(function (x) { return x.key === k; })[0]; var o = g && g.options.filter(function (x) { return x[0] === v; })[0]; return o ? o[1] : v; }
+
+  function controlsHTML(idp) {
+    var pg = PAGES[cur.page], h = "";
+    if (pg.search) h += '<div class="search-ctl"><label for="' + idp + 'search">Search products</label><form role="search" aria-label="Products" data-search>' + I.search + '<input id="' + idp + 'search" class="ui-field" type="search" name="q" placeholder="Search products" value="' + esc(cur.q) + '"></form></div>';
+    pg.groups.forEach(function (g) {
+      h += "<fieldset><legend>" + g.label + '</legend><div class="chip-row">' + g.options.map(function (o) {
+        return '<button type="button" class="ui-btn ui-btn--chip ui-btn--sm" data-filter="' + g.key + '" data-v="' + esc(o[0]) + '" aria-pressed="' + (cur.f[g.key] === o[0]) + '">' + esc(o[1]) + "</button>";
+      }).join("") + "</div></fieldset>";
+    });
+    return h;
+  }
+  function gridHTML(list) {
+    var states = cur.st === "stock" ? [{ state: "checking" }, { state: "low", n: 3 }, { state: "soldout" }, { state: "inbag", qty: 2 }] : [];
+    if (cur.loading) return '<ul class="grid-products" aria-hidden="true">' + list.map(function (s) { return "<li>" + TG.card(s, { state: "checking", skeleton: true }) + "</li>"; }).join("") + "</ul>";
+    return TG.grid(list, { states: states });
+  }
+
+  function render() {
+    var pg = PAGES[cur.page], list = results(), n = list.length;
+    var activeCount = Object.keys(cur.f).length;
+    var catOn = cur.page === "food" && cur.f.category;
+    var crumbs = cur.q ? [["Home"], ["All products"], ["Search"]] : catOn ? [["Home"], [pg.title], [optLabel("category", cur.f.category)]] : [["Home"], [pg.title]];
+    var title = cur.q ? "Search results" : (cur.f.category && cur.page === "food" ? optLabel("category", cur.f.category) : pg.title);
+    var line = cur.q ? "Products matching “" + esc(cur.q) + "” across the kitchen, handlooms and gifts." : pg.line;
+    if (catOn) line = cur.f.category === "masalas" ? "Small-batch spice blends roasted and ground following Pakka Telangana kitchen rules, with whole spices and no fillers." : "Hand-piped sakinalu, crisp chekkalu, jaggery ariselu, and ghee sunnundalu prepared for everyday kitchens, Sankranti, and weddings.";
+    var h = '<div class="container-page col-head"><nav aria-label="Breadcrumb" class="breadcrumb"><ol>' + crumbs.map(function (c, i) {
+      return "<li>" + (i < crumbs.length - 1 ? '<a href="#">' + c[0] + "</a>" : '<span aria-current="page">' + esc(c[0]) + "</span>") + "</li>";
+    }).join("") + "</ol></nav>" +
+      '<h1 class="type-editorial-xl">' + esc(title) + '</h1><p class="lede">' + line + "</p>" +
+      (cur.f.category === "masalas" && cur.page === "food" && Object.keys(cur.f).length === 1 ? '<p class="dz-annot" style="margin-top:8px">With ?category=masalas the header follows the URL: title "Masalas" and the category line from catalog.ts (today’s behaviour, <code>ShopCatalogView.tsx:222</code>). The line shown is the tagline; the full description is longer and comes from data.</p>' : "");
+    h += "</div>";
+
+    h += '<div class="container-page col-body">';
+    if (pg.groups.length || pg.search) h += '<div class="controls">' + controlsHTML("d-") + "</div>";
+    h += '<div class="count-row"><p class="count" aria-live="polite">' + n + (n === 1 ? " product" : " products") + "</p><div class=\"right\">" +
+      (pg.groups.length || pg.search ? '<button type="button" class="ui-btn ui-btn--secondary ui-btn--sm filter-btn" aria-haspopup="dialog" data-open-filter>' + (pg.search ? "Search and filter" : "Filter") + (activeCount + (cur.q ? 1 : 0) ? " (" + (activeCount + (cur.q ? 1 : 0)) + ")" : "") + "</button>" : "") +
+      '<div class="sort"><label for="sort"><span aria-hidden="true">Sort</span><span class="sr-only">Sort products</span></label><select id="sort" class="ui-field" data-sort>' +
+      [["featured", "Featured"], ["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"]].map(function (o) { return '<option value="' + o[0] + '"' + (cur.sort === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join("") + "</select></div></div></div>";
+
+    if (activeCount || cur.q) {
+      h += '<div class="active-chips">' + (cur.q ? '<button type="button" class="ui-btn ui-btn--chip ui-btn--sm is-selected" data-clear-q aria-label="Remove search: ' + esc(cur.q) + '">“' + esc(cur.q) + "”" + I.close + "</button>" : "") +
+        Object.keys(cur.f).map(function (k) { var l = optLabel(k, cur.f[k]); return '<button type="button" class="ui-btn ui-btn--chip ui-btn--sm is-selected" data-filter="' + k + '" data-v="' + esc(cur.f[k]) + '" aria-label="Remove filter: ' + esc(l) + '">' + esc(l) + I.close + "</button>"; }).join("") +
+        '<button type="button" class="ui-btn ui-btn--quiet" data-clear-all>Clear all</button></div>';
+    }
+
+    h += '<div class="results">';
+    if (n === 0) {
+      if (cur.f.diet === "non-veg" && !cur.q) {
+        h += '<div class="no-match"><p class="t">Everything in our kitchen is vegetarian.</p><p class="h">Mutton, Chicken, Boti and Talakaya masalas are spice blends for cooking those dishes; they contain no meat.</p><button type="button" class="ui-btn ui-btn--secondary ui-btn--md" data-clear-all>Clear filters</button></div>';
+      } else if (cur.q && !activeCount) {
+        var feat = TG.ORDER.filter(function (s) { return P[s].featured; }).slice(0, 3);
+        h += '<div class="no-match"><p class="t">No products match “' + esc(cur.q) + '”.</p><p class="h">Remove a filter, or try another word, like sakinalu or saree.</p>' +
+          '<p class="try"><span>Try:</span>' + feat.map(function (s) { return '<a class="ui-btn ui-btn--quiet" href="#">' + esc(P[s].name) + "</a>"; }).join("") + "</p>" +
+          '<ul class="secs" aria-label="Shop sections">' + ["Events", "Telanganam Kitchen", "Handlooms", "Gifts"].map(function (s) { return '<li><a class="ui-btn ui-btn--chip ui-btn--sm" href="#">' + s + "</a></li>"; }).join("") + "</ul>" +
+          '<button type="button" class="ui-btn ui-btn--secondary ui-btn--md" data-clear-q>Clear search</button>' +
+          '<p class="dz-annot" style="margin-top:16px;text-align:left">P18 NoMatchSuggestions: the same content as the header search panel (SC-11), built in the shop view; the header file stays frozen.</p></div>';
+      } else {
+        h += '<div class="no-match"><p class="t">No products match ' + (cur.q ? "“" + esc(cur.q) + "”" : "these filters") + '.</p><p class="h">Remove a filter, or try another word, like sakinalu or saree.</p><button type="button" class="ui-btn ui-btn--secondary ui-btn--md" data-clear-all>Clear filters</button></div>';
+      }
+    } else if (cur.page === "shop" && !cur.q && !activeCount) {
+      [["food", "Telanganam Kitchen"], ["handlooms", "Handlooms"], ["gifts", "Gifts"]].forEach(function (g) {
+        var items = list.filter(function (s) { return SECTION_CATS[g[0]].indexOf(P[s].cat) > -1; });
+        h += '<section class="grp reveal" aria-labelledby="grp-' + g[0] + '"><h2 id="grp-' + g[0] + '" class="type-editorial-m">' + g[1] + " <small>(" + items.length + ")</small></h2>" + gridHTML(items) + "</section>";
+      });
+    } else {
+      h += '<section aria-labelledby="products-heading"><h2 id="products-heading" class="sr-only">Products</h2>' + gridHTML(list) + "</section>";
+    }
+    if (cur.loading) h += '<p class="dz-annot" style="margin-top:12px">Loading: the server sends the full grid (no filters yet), so photos and names are there at once; the skeleton here stands for photos still arriving. Buttons say “Checking stock…” and keep their width. No layout jump when the URL’s filters apply.</p>';
+    if (cur.st === "stock") h += '<p class="dz-annot" style="margin-top:12px">Stock states in the grid: checking, “Only {n} left” (example n), sold out, in bag. Real stock only.</p>';
+    h += "</div>";
+
+    h += '<div class="bulk-row"><div><h2>Wedding favours &amp; bulk hampers</h2><p>Pindi vantalu tins, masala boxes and ikat trunks for weddings and corporate gifting.</p></div><a class="ui-btn ui-btn--secondary ui-btn--md" href="#">Request bulk quote</a></div>';
+    var bm = pg.banner && pg.banner.length === 1 && cur.bm === "carousel" ? "still" : cur.bm;
+    if (!pg.banner) h += '<p class="dz-annot" style="margin-top:24px">/gifts: no banner (SC-15, owner decision 11) and no filters (three boxes).</p>';
+    else if (bm === "none") h += '<p class="dz-annot" style="margin-top:24px"><b>P21 option 1: no banner.</b> The page is title, filters, products and the bulk row, as /gifts already is.</p>';
+    else if (bm === "still") {
+      var key = cur.page === "food" ? "masalas" : cur.page === "shop" ? "original" : pg.banner[0];
+      h += '<div class="sec-banner"><p class="dz-annot" style="margin-bottom:8px"><b>P21 option 2: one still picture below the products</b>: its own button, no autoplay, so no pause button and no carousel roles.' + (pg.banner.length > 1 ? " Which picture is the owner\u2019s pick; shown: " + (key === "masalas" ? "the masalas picture." : "the main picture.") : " /handlooms has one picture already.") + "</p>" + stillBanner(key) + "</div>";
+    } else h += '<div class="sec-banner"><p class="dz-annot" style="margin-bottom:8px"><b>P21 option 3 (not recommended): the moving banner below the products</b>, with the pause button (P10). Owner decision 4 covers the home banner only, so DESIGN.md\u2019s \u201Cno auto-playing carousel\u201D applies here.</p>' + TG.heroHTML(pg.banner, { loading: cur.loading }).replace('aria-label="Highlights"', 'aria-label="' + esc(pg.title) + ' highlights"') + "</div>";
+    h += "</div>";
+
+    var main = document.getElementById("main");
+    main.innerHTML = h;
+    document.getElementById("hdr").innerHTML = TG.header({ active: pg.active });
+    document.getElementById("overlays").innerHTML = sheetHTML(n);
+    TG.initHero(main.querySelector("[data-hero]"));
+    TG.initReveal();
+  }
+
+  /* P21 option 2: one picture, its one button, no carousel */
+  function stillBanner(key) {
+    var b = TG.BANNERS[key], c = b.cta;
+    var style = "--cta-x:" + c[1] + "%;--cta-y:" + c[2] + "%;--cta-shift:" + (c[3] === "center" ? "-50%" : "0%") + ";--cta-x-phone:" + c[4] + "%;--cta-y-phone:" + c[5] + "%;--cta-shift-phone:" + (c[6] === "center" ? "-50%" : "0%");
+    return '<div class="hero"><div class="hero-box"><div class="hero-slide is-current"><a href="#">' + (cur.loading ? "" : '<img src="' + TG.img(b.src) + '" alt="' + esc(b.alt) + '" loading="lazy"><span class="banner-cta" aria-hidden="true" style="' + style + '">' + c[0] + "</span>") + "</a></div></div></div>";
+  }
+
+  function sheetHTML(n) {
+    var pg = PAGES[cur.page];
+    if (!pg.groups.length && !pg.search) return "";
+    return '<div class="overlay" id="filter-sheet" aria-hidden="true"><button type="button" class="scrim" data-close-overlay tabindex="-1" aria-label="Close filters"></button>' +
+      '<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title"><div class="sheet-head"><h2 id="sheet-title" class="h-sub">Filter products</h2>' +
+      '<button type="button" class="ui-btn ui-btn--icon" data-close-overlay aria-label="Close" style="margin-right:-8px">' + I.close + "</button></div>" +
+      '<div class="sheet-body">' + controlsHTML("m-") + "</div>" +
+      '<div class="sheet-foot"><button type="button" class="ui-btn ui-btn--quiet" data-clear-all>Clear all</button><button type="button" class="ui-btn ui-btn--primary ui-btn--lg" data-close-overlay>Show ' + n + (n === 1 ? " product" : " products") + "</button></div></div></div>";
+  }
+
+  /* interactions */
+  function refresh(focusSel) {
+    var sheetOpen = document.querySelector("#filter-sheet.is-open");
+    render();
+    if (sheetOpen) { var s = document.getElementById("filter-sheet"); s.classList.add("is-open"); s.removeAttribute("aria-hidden"); }
+    if (focusSel) { var el = document.querySelector((sheetOpen ? "#filter-sheet " : ".col-body ") + focusSel) || document.querySelector(focusSel); if (el) el.focus(); }
+  }
+  document.addEventListener("click", function (e) {
+    var t;
+    if ((t = e.target.closest("[data-filter]"))) {
+      var k = t.dataset.filter, v = t.dataset.v;
+      if (cur.f[k] === v) delete cur.f[k]; else cur.f[k] = v;
+      refresh('[data-filter="' + k + '"][data-v="' + v + '"]');
+    } else if ((t = e.target.closest("[data-clear-all]"))) { cur.f = {}; cur.q = cur.page === "shop" && !document.querySelector("#filter-sheet.is-open") ? "" : cur.q; refresh(".count-row .count"); }
+    else if ((t = e.target.closest("[data-clear-q]"))) { cur.q = ""; refresh("[data-search] input"); }
+    else if ((t = e.target.closest("[data-open-filter]"))) { TG.openOverlay(document.getElementById("filter-sheet"), t); }
+      });
+  document.addEventListener("change", function (e) { if (e.target.matches("[data-sort]")) { cur.sort = e.target.value; refresh("[data-sort]"); } });
+  document.addEventListener("submit", function (e) { var f = e.target.closest("[data-search]"); if (!f) return; e.preventDefault(); cur.q = f.querySelector("input").value.trim(); refresh("[data-search] input"); });
+
+  /* state sheet */
+  var cell = function (cap, html, cls) { return '<div class="dz-cell ' + (cls || "") + '"><span class="dz-cap">' + cap + "</span><div>" + html + "</div></div>"; };
+  document.getElementById("sheet").innerHTML =
+    cell("filter chip: off", '<button class="ui-btn ui-btn--chip ui-btn--sm" type="button" aria-pressed="false">Masalas</button>') +
+    cell("filter chip: hover (ink border)", '<button class="ui-btn ui-btn--chip ui-btn--sm is-hover" type="button" aria-pressed="false">Masalas</button>') +
+    cell("filter chip: on (aria-pressed, ink ring, beige-soft)", '<button class="ui-btn ui-btn--chip ui-btn--sm" type="button" aria-pressed="true">Masalas</button>') +
+    cell("filter chip: focus", '<button class="ui-btn ui-btn--chip ui-btn--sm is-focus" type="button" aria-pressed="false">Masalas</button>') +
+    cell("active filter chip: “Remove filter: Masalas”", '<button class="ui-btn ui-btn--chip ui-btn--sm" type="button" aria-pressed="true" aria-label="Remove filter: Masalas">Masalas' + I.close.replace("<svg ", '<svg style="width:16px;height:16px" ') + "</button>") +
+    cell("Filter button with count (SC-6)", '<button class="ui-btn ui-btn--secondary ui-btn--sm" type="button" style="padding-inline:16px">Filter (2)</button>') +
+    cell("Filter button: pressed", '<button class="ui-btn ui-btn--secondary ui-btn--sm is-pressed" type="button" style="padding-inline:16px">Filter</button>') +
+    cell("sort: label SC-7, 48px field, focus", '<div class="sort" style="display:flex;gap:8px;align-items:center"><label for="s-sort" style="font-weight:600">Sort</label><select id="s-sort" class="ui-field is-focus" style="width:auto;outline:2px solid var(--focus-ring);outline-offset:2px"><option>Featured</option></select></div>') +
+    cell("search field (SC-1), 48px, 16px text", '<label for="s-q" style="font-weight:600;font-size:15px">Search products</label><input id="s-q" class="ui-field" type="search" placeholder="Search products" style="margin-top:8px">') +
+    cell("sheet: Show N products / Clear all (SC-8)", '<div style="display:flex;gap:12px;align-items:center"><button class="ui-btn ui-btn--quiet" type="button">Clear all</button><button class="ui-btn ui-btn--primary ui-btn--lg" type="button" style="flex:1">Show 4 products</button></div>') +
+    cell("bulk row action (SC-13)", '<a class="ui-btn ui-btn--secondary ui-btn--md" href="#">Request bulk quote</a>') +
+    cell("bulk row action: hover", '<a class="ui-btn ui-btn--secondary ui-btn--md is-hover" href="#">Request bulk quote</a>');
+
+  document.getElementById("ftr").innerHTML = TG.footer();
+  TG.initViewer({
+    title: "Collection pages",
+    states: [
+      { id: "food", label: "/food: default", group: "Telanganam Kitchen /food" },
+      { id: "food-loading", label: "/food: loading (Checking stock…)", group: "Telanganam Kitchen /food" },
+      { id: "food-filtered", label: "/food: filters on (Pindi Vantalu + Sweet)", group: "Telanganam Kitchen /food" },
+      { id: "food-category", label: "/food?category=masalas (header follows URL)", group: "Telanganam Kitchen /food" },
+      { id: "food-sheet", label: "/food: phone filter sheet open", group: "Telanganam Kitchen /food" },
+      { id: "food-nomatch", label: "/food: no match (Masalas + 1 kg)", group: "Telanganam Kitchen /food" },
+      { id: "food-nonveg", label: "/food: Non-veg filter message", group: "Telanganam Kitchen /food" },
+      { id: "food-stock", label: "/food: stock states in the grid", group: "Telanganam Kitchen /food" },
+      { id: "handlooms", label: "/handlooms: default (4:5)", group: "Handlooms /handlooms" },
+      { id: "handlooms-silk", label: "/handlooms: Fabric = Silk", group: "Handlooms /handlooms" },
+      { id: "gifts", label: "/gifts: no banner, no filters", group: "Gifts /gifts" },
+      { id: "shop", label: "/shop: grouped by section", group: "All products /shop" },
+      { id: "search", label: "/shop?q=ikat: results", group: "All products /shop" },
+      { id: "search-nomatch", label: "/shop?q=pickle: no match (P18)", group: "All products /shop" },
+      { id: "food-banner-none", label: "/food: option 1, no banner", group: "Section banner: owner choice (P21)" },
+      { id: "food-banner-still", label: "/food: option 2, one still picture", group: "Section banner: owner choice (P21)" },
+      { id: "shop-banner-still", label: "/shop: option 2, one still picture", group: "Section banner: owner choice (P21)" },
+      { id: "food-banner-moving", label: "/food: option 3, moving banner + pause", group: "Section banner: owner choice (P21)" }
+    ],
+    onState: function (s) {
+      var map = {
+        food: ["food"], "food-loading": ["food", {}, "", true], "food-filtered": ["food", { category: "pindi-vantalu", taste: "sweet" }], "food-category": ["food", { category: "masalas" }],
+        "food-sheet": ["food", { category: "pindi-vantalu" }], "food-nomatch": ["food", { category: "masalas", size: "1 kg" }], "food-nonveg": ["food", { diet: "non-veg" }], "food-stock": ["food", {}, "", false, "stock"],
+        handlooms: ["handlooms"], "handlooms-silk": ["handlooms", { fabric: "silk" }], gifts: ["gifts"], shop: ["shop"], search: ["shop", {}, "ikat"], "search-nomatch": ["shop", {}, "pickle"],
+        "food-banner-none": ["food", {}, "", false, null, "none"], "food-banner-still": ["food", {}, "", false, null, "still"], "shop-banner-still": ["shop", {}, "", false, null, "still"], "food-banner-moving": ["food", {}, "", false, null, "carousel"]
+      }[s];
+      // Default view shows option 2 (the recommended picture option); the other options are in the P21 group
+      cur = { page: map[0], f: map[1] || {}, q: map[2] || "", sort: "featured", loading: !!map[3], st: map[4] || null, bm: map[5] || "still" };
+      if (TG.overlayOpen) TG.closeOverlay();
+      render();
+      if (s === "food-sheet") setTimeout(function () { TG.openOverlay(document.getElementById("filter-sheet"), document.querySelector("[data-open-filter]")); }, 50);
+    }
+  });
+})();
+</script>
+</body>
+</html>

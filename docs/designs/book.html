@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book an event: enquiry planner (design) · Telanganam redesign</title>
+<link rel="stylesheet" href="assets/telanganam.css">
+<style>
+  .bk-page { padding-block: 32px var(--section-y); }
+  .bk-grid { display: grid; gap: 40px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+  @media (min-width: 1024px) { .bk-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 48px; } .bk-main { grid-column: span 7; } .bk-how { grid-column: span 5; position: sticky; top: calc(var(--header-h) + 24px); } }
+  .bk-main { min-width: 0; scroll-margin-top: calc(var(--header-h) + 16px); }
+  .bk-how h2 { margin-bottom: 16px; }
+  .bk-how ol { border-top: 1px solid var(--border); }
+  .bk-how li { padding-block: 16px; border-bottom: 1px solid var(--border); font-size: 15px; line-height: 1.6; color: var(--text-muted); }
+  .bk-how li strong { display: block; color: var(--text-primary); font-weight: 600; font-size: 16px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div class="dz-page">
+  <div id="hdr"></div>
+  <main id="main" tabindex="-1"></main>
+  <div id="ftr"></div>
+
+  <section class="dz-sheet" aria-label="State sheet (design reference)">
+    <div class="container-page">
+      <h2 class="dz-h">State sheet: enquiry form</h2>
+      <p class="dz-sub">48px fields with 16px text and the P12 border (3:1); labels above, errors under the field with an icon. Dish chips are toggles (aria-pressed).</p>
+      <div class="dz-cells dz-cells--wide" id="sheet"></div>
+    </div>
+  </section>
+
+  <section class="dz-notes" aria-label="Designer notes">
+    <div class="container-page">
+      <h2>Notes: /book</h2>
+      <p>ui-designer (batch 2), 10 December 2026. Try it: press Send enquiry empty, fill it in, send it, then Start a new enquiry. The same form sits on /events/catering with the dish picker in the side panel instead (see events.html).</p>
+
+      <h3>Sources</h3>
+      <ul>
+        <li>Spec §10 (booking form, decision 9), §12 (status line, success box, form alert, info notice), §14 (/book: loading BK-3 with reserved height, panel radius 8), §16 (Book states). P8 skeleton, P12 field border, P17 info notice.</li>
+        <li>Copy: BK-1 to BK-17 (BK-2 ⚑ "on schedule" left out until the owner says). Step titles and the other two step texts are today's (<code>book/page.tsx:36–60</code>). Field errors other than BK-12 and BK-13 are today's (<code>enquiry-rules.ts:53–84</code>). Services and serving styles from <code>services.ts:341</code> and <code>BookingForm.tsx:279–289</code>.</li>
+        <li>Links into /book carry the service, guests, style, dishes and notes (<code>BookPageClient.tsx</code>): see the two "Arrived from…" states.</li>
+      </ul>
+
+      <h3>Decisions and why</h3>
+      <ul>
+        <li><b>Form first on phones.</b> The form comes straight after the intro; "How booking works" follows it. From 1024px it is a sticky side column on the right, so the form is the first thing read at every width (one primary per view: Send enquiry).</li>
+        <li><b>Loading</b> (BK-3): status line with a spinner and a skeleton of the form's height (P8), so the page doesn't jump when the form arrives.</li>
+        <li><b>Errors</b>: under each field with icon and <code>aria-invalid</code>; on Send, focus goes to the first problem (states.md). Typed values are always kept.</li>
+        <li><b>Success (decision 9)</b>: the form is replaced by the success box; focus moves to "Enquiry sent"; "Start a new enquiry" clears everything and focuses the first field, so the same enquiry can't be sent twice.</li>
+        <li><b>Saved on this device only</b>: the success box plus the P17 info notice and the WhatsApp button (which opens the message dialog while the number is blank).</li>
+      </ul>
+
+      <h3>New proposals</h3>
+      <ul><li>None beyond events.html (UI-B2-1 to UI-B2-3).</li></ul>
+
+      <h3>Copy gaps flagged (not invented)</h3>
+      <ul>
+        <li>BK-14 "Enquiry sent" also heads the device-only case; see events.html.</li>
+        <li>ENQ-261210-K7Q2 is an example reference in the real format.</li>
+      </ul>
+
+      <h3>Open questions</h3>
+      <ul>
+        <li>Owner (BK-2 ⚑): restore "on schedule" in step 3?</li>
+        <li>ux-designer: should "How booking works" stay after the form on phones (shown), or before it as today?</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="assets/telanganam.js"></script>
+<script>
+(function () {
+  var I = TG.icon;
+  var bk;
+  var FILLED = { service: "Cultural event", date: "2027-01-16", guests: "120", area: "Kompally, Hyderabad", style: "Buffet setup", dishes: ["Bagara annam", "Mutton curry", "Sakinalu & Ariselu"], name: "Asha Reddy", phone: "9876543210", notes: "" };
+
+  function page() {
+    return '<div class="container-page page-head"><h1 class="type-editorial-xl">Tell us about your occasion</h1>' +
+      '<p class="lede">Tell us the date, roughly how many guests, and what you’d like. Our Hyderabad team replies on WhatsApp or calls you with a quote.</p><div id="annot"></div></div>' +
+      '<div class="container-page bk-page"><div class="bk-grid"><div class="bk-main" id="bk-root"></div>' +
+      '<aside class="bk-how" aria-labelledby="how-h"><h2 id="how-h" class="type-editorial-m">How booking works</h2><ol>' +
+      "<li><strong>1. Send your enquiry</strong>You get a reference number straight away, and can send the summary to us on WhatsApp in one tap. No advance payment is needed to enquire.</li>" +
+      "<li><strong>2. Menu &amp; artist plan</strong>We call you to confirm veg/non-veg counts, istharaku or buffet service, folk artists, or live stations.</li>" +
+      "<li><strong>3. Served Telangana style</strong>Our cooks, serving crew and artists arrive and run the celebration end to end.</li></ol></aside></div></div>";
+  }
+  var A = {
+    "from-festival": "Arrived from “Book a festival” (/book?service=Maisamma+%2F+Yellamma+festival): the service is already chosen.",
+    "from-artist": "Arrived from “Book Dappu ensemble” on /events/artists: service “Folk performance” and “Artist: Dappu ensemble” in the notes (today’s link).",
+    loading: "Loading (BK-3): status line plus a skeleton the height of the form (P8).",
+    errors: "Send pressed with gaps: service missing (BK-12), date in the past (BK-13), mobile too short. Focus moved to the first problem; typed values kept.",
+    sending: "Sending: spinner and “Sending your enquiry…”, width kept, presses ignored.",
+    server: "Server rejected it: form alert above the button plus the server’s field message; nothing typed is lost.",
+    device: "Server not reached: saved on this device only (BookingForm.tsx:419). Info notice + WhatsApp button.",
+    success: "Sent (decision 9): the form is replaced; focus on the heading; “Start a new enquiry” clears it.",
+    cleared: "After “Start a new enquiry”: an empty form, focus on “What do you need?”. Nothing from the last enquiry is left to resend."
+  };
+
+  function render(s) {
+    TG.closeOverlay();
+    document.getElementById("main").innerHTML = page();
+    if (A[s]) document.getElementById("annot").innerHTML = '<p class="dz-annot" style="margin-top:16px">' + A[s] + "</p>";
+    bk = TG.booking(document.getElementById("bk-root"), { idp: "bk", dishMode: "chips", sendResult: s === "server" ? "server" : s === "device" ? "device" : "ok" });
+    var v = bk.S.v;
+    if (s === "from-festival") v.service = "Maisamma / Yellamma festival";
+    if (s === "from-artist") { v.service = "Folk performance"; v.notes = "Artist: Dappu ensemble"; }
+    if (["errors", "sending", "server", "device", "success"].indexOf(s) > -1) { for (var k in FILLED) v[k] = Array.isArray(FILLED[k]) ? FILLED[k].slice() : FILLED[k]; }
+    if (s === "errors") { v.service = ""; v.date = "2026-12-01"; v.phone = "98765"; bk.S.show = true; }
+    if (s === "sending") bk.S.mode = "sending";
+    if (s === "server") { bk.S.server = true; bk.S.srv = { phone: "Enter a 10-digit Indian mobile number." }; bk.S.show = true; }
+    if (s === "device") { bk.S.mode = "done"; bk.S.deviceOnly = true; }
+    if (s === "success") bk.S.mode = "done";
+    if (s === "loading") bk.S.mode = "loading";
+    bk.render();
+    if (!TG.embed) {
+      if (s === "errors") bk.focusFirstError();
+      if (s === "success" || s === "device") { var h = document.getElementById("bk-done-h"); if (h) h.focus({ preventScroll: true }); }
+      if (s === "cleared") { var f = document.getElementById("bk-service"); if (f) f.focus({ preventScroll: true }); }
+    }
+  }
+
+  /* state sheet */
+  var cell = function (cap, inner) { return '<div class="dz-cell"><span class="dz-cap">' + cap + '</span><div class="field" style="gap:8px">' + inner + "</div></div>"; };
+  var chips = function (cls) { return '<div style="display:flex;flex-wrap:wrap;gap:8px"><button class="ui-btn ui-btn--chip ui-btn--sm" aria-pressed="true">Bagara annam</button><button class="ui-btn ui-btn--chip ui-btn--sm ' + cls + '" aria-pressed="false">Jonna rotte</button></div>'; };
+  document.getElementById("sheet").innerHTML =
+    cell("select: default (48px, 16px text, P12 border)", '<label for="s1">What do you need? *</label><select id="s1" class="ui-field"><option>Choose a service</option></select>') +
+    cell("select: focus", '<label for="s2">Serving style</label><select id="s2" class="ui-field" style="border-color:var(--ink);outline:2px solid var(--focus-ring);outline-offset:2px"><option>Not sure yet: decide on the call</option></select>') +
+    cell("number: error (guests)", '<label for="s3">Number of guests (roughly)</label><input id="s3" class="ui-field" value="12.5" aria-invalid="true"><p class="field-error">' + I.alert + "Enter the number of guests as a whole number.</p>") +
+    cell("name: error", '<label for="s4">Your name *</label><input id="s4" class="ui-field" aria-invalid="true"><p class="field-error">' + I.alert + "Enter your name.</p>") +
+    cell("dish chips (BK-9): on / off+hover", chips("is-hover")) +
+    cell("dish chips: on / off+focus", chips("is-focus")) +
+    cell("checkbox row (44px target)", '<label class="check-row"><input type="checkbox" checked><span>Send me offers and festival updates on WhatsApp or email. You can stop any time.</span></label>') +
+    cell("Send enquiry: default / hover / pressed / focus", '<button class="ui-btn ui-btn--primary ui-btn--lg ui-btn--full">Send enquiry</button><button class="ui-btn ui-btn--primary ui-btn--lg ui-btn--full is-hover">Send enquiry</button><button class="ui-btn ui-btn--primary ui-btn--lg ui-btn--full is-pressed">Send enquiry</button><button class="ui-btn ui-btn--primary ui-btn--lg ui-btn--full is-focus">Send enquiry</button>') +
+    cell("Send enquiry: sending (disabled while busy)", '<button class="ui-btn ui-btn--primary ui-btn--lg ui-btn--full" aria-busy="true" aria-disabled="true"><span class="ui-btn__stack"><span data-on="false">Send enquiry</span><span data-on="true">' + I.spinner + "Sending your enquiry…</span></span></button>") +
+    cell("device-only notice (P17)", '<div class="notice">' + I.info + "<p>Our server could not be reached, so this enquiry is saved on this device only. Please also send it on WhatsApp below so it reaches us.</p></div>");
+
+  document.getElementById("hdr").innerHTML = TG.header({ active: "events" });
+  document.getElementById("ftr").innerHTML = TG.footer();
+  TG.initViewer({
+    title: "/book enquiry planner",
+    states: [
+      { id: "default", label: "Empty form", group: "Form" },
+      { id: "from-festival", label: "Arrived from Book a festival", group: "Form" },
+      { id: "from-artist", label: "Arrived from Book an artist", group: "Form" },
+      { id: "loading", label: "Loading the form (BK-3)", group: "Form" },
+      { id: "errors", label: "Field errors (BK-12, BK-13)", group: "Send" },
+      { id: "sending", label: "Sending your enquiry…", group: "Send" },
+      { id: "server", label: "Server rejected it", group: "Send" },
+      { id: "device", label: "Saved on this device only", group: "Send" },
+      { id: "success", label: "Sent (BK-14, BK-15)", group: "Send" },
+      { id: "cleared", label: "After Start a new enquiry (BK-16)", group: "Send" }
+    ],
+    onState: render
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bag drawer and cart (design) · Telanganam redesign</title>
+<link rel="stylesheet" href="assets/telanganam.css">
+<style>
+  .cart { padding-top: 24px; padding-bottom: var(--section-y); }
+  @media (max-width: 1023.98px) { .cart.has-bar { padding-bottom: calc(var(--section-y) + 88px); } }
+  .cart-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+  .cart-title h1 span { font-weight: 400; color: var(--text-muted); }
+  .cart .steps { margin-top: 16px; }
+  .confirm { margin-top: 16px; max-width: 520px; padding: 20px; }
+  .confirm h2 { font-size: 18px; font-weight: 600; width: fit-content; }
+  .confirm h2:focus { outline: 2px solid var(--focus-ring); outline-offset: 4px; border-radius: 2px; }
+  .confirm p { margin-top: 4px; color: var(--text-muted); }
+  .confirm .row { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 12px; }
+  .cart-grid { margin-top: 24px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
+  @media (min-width: 1024px) { .cart-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 48px; } .cart-lines { grid-column: span 8; } .cart-sum { grid-column: span 4; position: sticky; top: calc(var(--header-h, 0px) + 24px); } }
+  .cart-lines { border-top: 1px solid var(--border); }
+  @media (min-width: 640px) { .cart-lines .bag-thumb { width: 112px; height: 112px; } }
+  .cart-sum { padding: 20px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .cart-sum .ui-btn { white-space: normal; text-align: center; }
+  @media (min-width: 640px) { .cart-sum { padding: 24px; } }
+  .cart-sum h2 { font-size: 18px; font-weight: 600; }
+  .cart-sum dl { font-size: 15px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+  .cart-sum dl div { display: flex; justify-content: space-between; gap: 16px; color: var(--text-muted); }
+  .cart-sum dd { text-align: right; }
+  .sum-total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+  .sum-total span:first-child { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sum-total span:last-child { font-size: 28px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .cart-sum .note { font-size: 14px; color: var(--text-muted); line-height: 1.55; }
+  .more { margin-top: var(--section-y); }
+  .more h2 { margin-bottom: 24px; }
+  .behind { padding-block: 48px; }
+</style>
+</head>
+<body>
+<div class="dz-page">
+  <div id="hdr"></div>
+  <main id="main" tabindex="-1"></main>
+  <div id="ftr"></div>
+  <div id="overlays"></div>
+
+  <section class="dz-sheet" aria-label="State sheet (design reference)">
+    <div class="container-page">
+      <h2 class="dz-h">State sheet: bag controls</h2>
+      <p class="dz-sub">Line controls, notices and the confirm buttons in every state.</p>
+      <div class="dz-cells" id="sheet"></div>
+    </div>
+  </section>
+
+  <section class="dz-notes" aria-label="Designer notes">
+    <div class="container-page">
+      <h2>Notes: bag drawer and /cart</h2>
+      <p>ui-designer, 10 December 2026. Drawer states open the drawer over the cart page; cart states show the page itself. Every button works: change quantities, remove and Undo, Clear bag.</p>
+
+      <h3>Sources</h3>
+      <ul>
+        <li>Spec §7 (drawer), §8 (cart, inline Clear bag confirm), §12; proposals P1 (drawer 400ms in / 240ms out, C3), P3 (white summary card), P8 (loading skeleton), P11 (scrim).</li>
+        <li>Copy: BD-1 to BD-9, BN-1, BN-2, CT-1 to CT-7. The cart's payment note and the summary rows are today's words (<code>cart/page.tsx:208–236</code>).</li>
+        <li>Example bag (real products and prices): Mutton Masala 250 g pack ₹330 + Sakinalu 500 g tin ₹370 = ₹700. Thresholds ₹999 / ₹1,999 from <code>config.ts</code>.</li>
+      </ul>
+
+      <h3>Decisions and why</h3>
+      <ul>
+        <li><b>Free-delivery meter</b> fills with a transform (no layout work) and its words change in a polite live region; amounts roll (RollingNumber) when the subtotal changes. Under reduced motion the bar and numbers just change.</li>
+        <li><b>Remove acts at once, with Undo for 5 seconds</b> (DESIGN.md Cart). Focus moves to Undo; after the last line, to the empty heading.</li>
+        <li><b>Clear bag</b> uses the inline confirm (spec §8): a white panel replaces the button, its heading takes focus, "Yes, clear bag" (danger) and "Keep my bag" (secondary). Escape or Keep returns focus to Clear bag. After clearing, focus goes to the empty heading and CT-6 is announced.</li>
+        <li><b>One primary</b> per view: "Go to checkout · ₹700". View full bag is secondary, WhatsApp is the outline WhatsApp style.</li>
+        <li><b>Summary</b> is a white card on the canvas (P3) and sticks under the header from 1024px. On phones the checkout bar pins to the bottom once the summary's button is off screen (today's behaviour).</li>
+        <li><b>Quantity changes</b> are announced: "{name}, {size}: {qty} in your bag" (BD-8).</li>
+      </ul>
+
+      <h3>Changes after the design-systems review (10 December 2026)</h3>
+      <ul>
+        <li>M3: the phone checkout bar shows whenever the summary's checkout button is out of view, above or below (the summary sits below the lines on phones). S1 / D6: while the bar shows, the page gets <code>scroll-padding-bottom</code> = the bar's height.</li>
+        <li>S3: the h1 uses <code>.type-commerce-h1</code>. m1: Remove and the line-notice buttons are 16px. m9: the loading spinner appears after 400ms. m10: the stepper's outer box is 46px so each button is a full 44px.</li>
+        <li>BN-3 after Undo (see copy).</li>
+      </ul>
+
+      <h3>New proposals</h3>
+      <ul><li>None.</li></ul>
+
+      <h3>Copy gaps flagged (not invented)</h3>
+      <ul>
+        <li>After Undo the status line says BN-3 "{name} ({size}) is back in your bag." for 5 seconds, in the drawer and on /cart.</li>
+        <li>Notice examples ("Only 2 left", "₹145 to ₹150") are examples of BN-2's patterns; real values come from stock and price checks.</li>
+        <li>No product in the catalogue is unpriced today, so BD-5 / CT-2 "Price on WhatsApp" isn't shown in a line; the subtotal wording is ready in the component.</li>
+      </ul>
+
+      <h3>Open questions</h3>
+      <ul>
+        <li>design-systems (C3): confirm drawer timing 400ms in / 240ms out with the ease-out curve.</li>
+        <li>ux-designer: should the cart's old excluded-lines sentence (<code>cart/page.tsx:230</code>) also move to BD-6's new wording? I used BD-6 in both, as copy.md lists both files.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="assets/telanganam.js"></script>
+<script>
+(function () {
+  var P = TG.P, I = TG.icon, inr = TG.inr;
+  var BASE = [{ slug: "mutton-masala", v: 1, qty: 1 }, { slug: "sakinalu", v: 1, qty: 1 }];
+  var view = "cart", confirmOpen = false, loading = false, cleared = false;
+
+  function stepsHTML() {
+    return '<nav class="steps" aria-label="Checkout steps"><ol><li class="is-current" aria-current="step"><span class="dot">1</span>Bag</li><li><span class="dot">2</span>Delivery</li><li><span class="dot">3</span>Done</li></ol></nav>';
+  }
+  function cartHTML(bag) {
+    var lines = bag.lines, n = bag.count(), sub = TG.subtotal(lines);
+    var excluded = lines.some(function (l) { return !TG.counted(l); });
+    if (loading) {
+      return '<div class="container-page cart"><div class="cart-title"><h1 class="type-commerce-h1">Your bag</h1></div><p class="status-line" role="status" style="margin-top:16px">' + I.spinner + 'Loading your bag…</p>' +
+        '<div class="cart-grid" aria-hidden="true"><div class="cart-lines">' + [0, 1].map(function () { return '<div class="bag-line"><div class="bag-thumb ui-skeleton"></div><div class="bl-main"><div class="sk-bar" style="width:50%;height:16px"></div><div class="sk-bar" style="width:30%;height:12px;margin-top:8px"></div><div class="sk-bar" style="width:120px;height:44px;margin-top:16px"></div></div></div>'; }).join("") +
+        '</div><div class="cart-sum surface-card"><div class="sk-bar" style="width:60%;height:18px"></div><div class="sk-bar" style="height:8px"></div><div class="sk-bar" style="width:80%;height:28px"></div><div class="ui-skeleton" style="height:52px;border-radius:4px"></div></div></div>' +
+        '<p class="dz-annot" style="margin-top:12px">Loading (CT-7 + P8): the status line and a skeleton of 2 lines and the summary hold the space, so nothing jumps when the bag arrives.</p></div>';
+    }
+    if (!lines.length) {
+      return '<div class="container-page cart"><div class="cart-title"><h1 class="type-commerce-h1">Your bag</h1></div>' +
+        (cleared ? '<p class="dz-annot" style="margin-top:12px">After “Yes, clear bag”: focus is on the heading below and “Your bag is empty now.” (CT-6) is announced.</p>' : "") +
+        '<div class="empty-panel" style="margin-top:24px"><div class="icon-tile">' + I.bag + '</div><h2 tabindex="-1" data-cart-empty-h>Your bag is empty</h2><p>Add masalas, pindi vantalu, sarees or gift boxes to start an order.</p>' +
+        '<div class="actions"><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Shop Telanganam Kitchen</a><a class="ui-btn ui-btn--quiet" href="#">Browse handlooms</a></div></div>' + moreHTML() + "</div>";
+    }
+    var confirm = confirmOpen
+      ? '<div class="confirm surface-card" data-confirm><h2 id="confirm-h" tabindex="-1">Clear your bag?</h2><p>This removes all ' + n + ' items.</p><div class="row"><button type="button" class="ui-btn ui-btn--danger ui-btn--md" data-clear-yes>Yes, clear bag</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--md" data-clear-no>Keep my bag</button></div></div>'
+      : "";
+    return '<div class="container-page cart has-bar" data-cart-root><div class="cart-title"><h1 class="type-commerce-h1">Your bag <span>(' + n + ")</span></h1>" + (confirmOpen ? "" : '<button type="button" class="ui-btn ui-btn--danger" data-clear>Clear bag</button>') + "</div>" + confirm + stepsHTML() +
+      '<p class="status-line" data-undo style="color:var(--text-primary);margin-top:16px;flex-wrap:wrap">' + TG.undoLine(bag.removed, bag.restored) + "</p>" +
+      '<div class="cart-grid"><ul class="cart-lines" data-bag-lines>' + lines.map(function (l, i) { return TG.bagLine(l, i, "cart"); }).join("") + "</ul>" +
+      '<aside class="cart-sum surface-card" aria-labelledby="summary-heading"><h2 id="summary-heading">Order summary</h2><div>' + TG.meter(sub) + "</div>" +
+      "<dl><div><dt>Delivery</dt><dd>Added at checkout for your PIN code or country</dd></div></dl>" +
+      '<div class="sum-total"><span>Subtotal (' + n + (n === 1 ? " item" : " items") + ')</span><span data-subtotal>' + inr(sub) + "</span></div>" +
+      (excluded ? '<p class="note" style="color:var(--semantic-error);font-weight:500">Sold-out and withdrawn items, and anything above the stock left, are not in this total.</p>' : "") +
+      '<p class="note">Prices include GST. There is no online payment yet: after you place the order, our team confirms it and sends a UPI payment link.</p>' +
+      '<a class="ui-btn ui-btn--primary ui-btn--lg ui-btn--full" href="#" id="sum-checkout">Go to checkout · <span data-checkout-amt>' + inr(sub) + "</span></a>" +
+      '<button type="button" class="ui-btn ui-btn--whatsapp ui-btn--md ui-btn--full">' + I.message + "<span>Order on WhatsApp instead</span></button></aside></div>" + moreHTML() + "</div>" +
+      '<div class="pinned-bar" id="pbar" aria-hidden="true"><a class="ui-btn ui-btn--primary ui-btn--lg ui-btn--full" href="#" tabindex="-1">Go to checkout · ' + inr(sub) + "</a></div>";
+  }
+  function moreHTML() {
+    return '<section class="more" aria-labelledby="more-heading"><h2 id="more-heading" class="type-editorial-l">More from Telanganam Kitchen</h2>' + TG.grid(["chicken-masala", "boti-masala", "talakaya-masala", "chekkalu"]) + "</section>";
+  }
+  var io;
+  function renderCart(bag) {
+    document.getElementById("main").innerHTML = view === "drawer" ? cartHTML(bag) : cartHTML(bag);
+    if (io) io.disconnect();
+    var btn = document.getElementById("sum-checkout"), bar = document.getElementById("pbar");
+    if (btn && bar) {
+      io = new IntersectionObserver(function (en) { var on = !en[0].isIntersecting && window.innerWidth < 1024; /* M3: whenever the summary button is out of view, above or below */ bar.classList.toggle("is-on", on); bar.setAttribute("aria-hidden", String(!on)); bar.firstChild.tabIndex = on ? 0 : -1; TG.barSpace(bar, on); });
+      io.observe(btn);
+    }
+    if (confirmOpen) { var h = document.getElementById("confirm-h"); if (h) h.focus(); }
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.target.closest("[data-clear]")) { confirmOpen = true; renderCart(TG.bag); }
+    else if (e.target.closest("[data-clear-no]")) { closeConfirm(); }
+    else if (e.target.closest("[data-clear-yes]")) {
+      confirmOpen = false; cleared = true; TG.bag.lines = []; TG.bag.removed = null; TG.bag.render(false); TG.setBadge("bag", 0, false);
+      var h = document.querySelector("[data-cart-empty-h]"); if (h) h.focus();
+      TG.announce("Your bag is empty now.");
+    }
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && confirmOpen) closeConfirm(); });
+  function closeConfirm() { confirmOpen = false; renderCart(TG.bag); var c = document.querySelector("[data-clear]"); if (c) c.focus(); }
+
+  /* state sheet */
+  var cell = function (cap, inner) { return '<div class="dz-cell"><span class="dz-cap">' + cap + "</span><div>" + inner + "</div></div>"; };
+  var step = function (dis) { return '<div class="stepper"><button type="button" class="ui-btn ui-btn--icon" aria-label="Decrease quantity">' + I.minus + '</button><span>1</span><button type="button" class="ui-btn ui-btn--icon" aria-label="Increase quantity"' + (dis ? ' aria-disabled="true"' : "") + ">" + I.plus + "</button></div>"; };
+  document.getElementById("sheet").innerHTML =
+    cell("line stepper 44px: default", step(false)) +
+    cell("line stepper: + disabled at the stock limit", step(true)) +
+    cell("Remove (danger text): default / hover", '<button type="button" class="ui-btn ui-btn--danger">Remove</button> <button type="button" class="ui-btn ui-btn--danger is-hover">Remove</button>') +
+    cell("Remove: focus", '<button type="button" class="ui-btn ui-btn--danger is-focus">Remove</button>') +
+    cell("Undo status (BN-2, 5 seconds)", '<p class="status-line" style="color:var(--text-primary)">Removed Mutton Masala (250 g pack). <button type="button" class="ui-btn ui-btn--quiet">Undo</button></p>') +
+    cell("After Undo (BN-3, 5 seconds)", '<p class="status-line" style="color:var(--text-primary)">Mutton Masala (250 g pack) is back in your bag.</p>') +
+    cell("BN-1 over the limit", '<p class="bl-notice">You can order up to 25 of one size. For more, ask us for a bulk quote. <button type="button" class="ui-btn ui-btn--quiet">Change to 25</button></p>') +
+    cell("BN-2 sold out / withdrawn", '<p class="bl-notice" style="color:var(--semantic-error)">Sold out. <button type="button" class="ui-btn ui-btn--danger">Remove</button></p><p class="bl-notice" style="color:var(--semantic-error)">No longer available. <button type="button" class="ui-btn ui-btn--danger">Remove</button></p>') +
+    cell("Clear bag confirm: Yes (danger md) / Keep (secondary md)", '<div style="display:flex;flex-wrap:wrap;gap:12px"><button type="button" class="ui-btn ui-btn--danger ui-btn--md">Yes, clear bag</button><button type="button" class="ui-btn ui-btn--secondary ui-btn--md">Keep my bag</button></div>') +
+    cell("Yes, clear bag: hover / focus", '<div style="display:flex;flex-wrap:wrap;gap:12px"><button type="button" class="ui-btn ui-btn--danger ui-btn--md is-hover">Yes, clear bag</button><button type="button" class="ui-btn ui-btn--danger ui-btn--md is-focus">Yes, clear bag</button></div>') +
+    cell("checkout: default / hover / pressed", '<div style="display:grid;gap:8px"><a class="ui-btn ui-btn--primary ui-btn--lg" href="#">Go to checkout · ₹700</a><a class="ui-btn ui-btn--primary ui-btn--lg is-hover" href="#">Go to checkout · ₹700</a><a class="ui-btn ui-btn--primary ui-btn--lg is-pressed" href="#">Go to checkout · ₹700</a></div>') +
+    cell("meter: below ₹999", TG.meter(700)) +
+    cell("meter: free in Hyderabad", TG.meter(1030)) +
+    cell("meter: free across India", TG.meter(4230));
+
+  document.getElementById("ftr").innerHTML = TG.footer();
+  document.getElementById("hdr").innerHTML = TG.header({});
+  TG.initViewer({
+    title: "Bag drawer and cart",
+    states: [
+      { id: "drawer", label: "Drawer: 2 items, ₹299 to free delivery", group: "Bag drawer" },
+      { id: "drawer-hyd", label: "Drawer: free in Hyderabad, ₹969 to all India", group: "Bag drawer" },
+      { id: "drawer-all", label: "Drawer: free delivery across India", group: "Bag drawer" },
+      { id: "drawer-undo", label: "Drawer: line removed, Undo showing", group: "Bag drawer" },
+      { id: "drawer-notices", label: "Drawer: line notices (BN-1, BN-2)", group: "Bag drawer" },
+      { id: "drawer-empty", label: "Drawer: empty, with saved items (BD-4)", group: "Bag drawer" },
+      { id: "cart", label: "/cart: 2 items", group: "/cart page" },
+      { id: "cart-confirm", label: "/cart: Clear bag confirm open (CT-3)", group: "/cart page" },
+      { id: "cart-cleared", label: "/cart: just cleared (CT-6)", group: "/cart page" },
+      { id: "cart-loading", label: "/cart: loading (CT-7, P8)", group: "/cart page" },
+      { id: "cart-notices", label: "/cart: notices and excluded total (BD-6)", group: "/cart page" },
+      { id: "cart-empty", label: "/cart: empty (CT-1)", group: "/cart page" }
+    ],
+    onState: function (s) {
+      view = s.indexOf("drawer") === 0 ? "drawer" : "cart";
+      confirmOpen = s === "cart-confirm"; loading = s === "cart-loading"; cleared = s === "cart-cleared";
+      var lines = BASE.map(function (l) { return { slug: l.slug, v: l.v, qty: l.qty }; });
+      if (s === "drawer-hyd") lines[0].qty = 2;
+      if (s === "drawer-all") lines.push({ slug: "ikat-cotton-saree", v: 0, qty: 1 });
+      if (s === "drawer-notices" || s === "cart-notices") lines = [
+        { slug: "mutton-masala", v: 1, qty: 26, notice: "toomany" }, { slug: "sakinalu", v: 1, qty: 3, notice: "low" },
+        { slug: "mutton-masala", v: 0, qty: 1, notice: "price", price: 150 }, { slug: "ariselu", v: 0, qty: 1, notice: "sold" }, { slug: "murukulu", v: 0, qty: 1, notice: "unavail" }];
+      if (s === "drawer-empty" || s === "cart-empty" || s === "cart-cleared") lines = [];
+      TG.closeOverlay();
+      TG.bag.init({ lines: lines, wishHas: s === "drawer-empty", onChange: renderCart });
+      if (s === "drawer-undo") { TG.bag.removed = { name: "Sakinalu", label: "500 g tin", line: TG.bag.lines.pop(), at: 1 }; TG.bag.render(false); TG.setBadge("bag", TG.bag.count(), false); }
+      if (view === "drawer") setTimeout(function () { TG.openOverlay(document.getElementById("bag-drawer"), document.querySelector("[data-bag-target]")); }, 30);
+    }
+  });
+})();
+</script>
+</body>
+</html>

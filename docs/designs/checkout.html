@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkout (design) · Telanganam redesign</title>
+<link rel="stylesheet" href="assets/telanganam.css">
+<style>
+  .co { max-width: 1440px; padding-top: 24px; padding-bottom: var(--section-y); }
+  .areas-label { margin-top: -8px; font-size: 15px; font-weight: 500; }
+  .co .steps { margin-top: 12px; }
+  .co-top { display: grid; gap: 16px; margin-bottom: 24px; }
+  .phone-sum { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+  .phone-sum > summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; font-size: 15px; font-weight: 600; cursor: pointer; list-style: none; }
+  .phone-sum > summary::-webkit-details-marker { display: none; }
+  .phone-sum > summary svg { width: 18px; height: 18px; transition: rotate var(--dur-fast) var(--ease-out); }
+  .phone-sum[open] > summary svg { rotate: 180deg; }
+  .phone-sum ul { border-top: 1px solid var(--border); padding: 0 16px; }
+  .phone-sum li { display: flex; justify-content: space-between; gap: 12px; padding-block: 10px; font-size: 15px; }
+  .phone-sum li + li { border-top: 1px solid var(--border); }
+  @media (min-width: 1024px) { .phone-sum { display: none; } }
+  .co-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: start; }
+  @media (min-width: 1024px) { .co-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); } .co-form { grid-column: span 7; } .co-sum { grid-column: span 5; position: sticky; top: calc(var(--header-h, 0px) + 24px); } }
+  .co-form { padding: 20px; display: grid; gap: 16px; }
+  @media (min-width: 640px) { .co-form { padding: 32px; } }
+  .co-form h2 { font-size: 20px; font-weight: 600; }
+  .co-form .req { margin-top: -8px; font-size: 14px; color: var(--text-muted); }
+  .two { display: grid; gap: 16px; }
+  @media (min-width: 640px) { .two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .notice .notice-h { font-weight: 600; }
+  .notice .notice-h + p { margin-top: 2px; }
+  .privacy { margin-top: -8px; font-size: 14px; color: var(--text-muted); }
+  .privacy a { text-underline-offset: 2px; }
+  .areas { display: flex; flex-wrap: wrap; gap: 8px; }
+  .co-sum { padding: 20px; display: grid; gap: 16px; }
+  @media (min-width: 640px) { .co-sum { padding: 24px; } }
+  .co-sum .head { display: flex; align-items: center; justify-content: space-between; }
+  .co-sum h2 { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sum-lines li { display: flex; gap: 12px; align-items: center; padding-block: 12px; }
+  .sum-lines li + li { border-top: 1px solid var(--border); }
+  .sum-lines .th { width: 56px; height: 56px; border-radius: var(--radius-card); overflow: hidden; flex-shrink: 0; background: var(--surface-subtle); }
+  .sum-lines .th img { width: 100%; height: 100%; object-fit: cover; }
+  .sum-lines .t { flex: 1; min-width: 0; }
+  .sum-lines .t p:first-child { font-size: 15px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sum-lines .t p + p { font-size: 14px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .sum-lines .t .prob { color: var(--semantic-error); font-weight: 500; }
+  .sum-lines .amt { font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .coupon { border-top: 1px solid var(--border); padding-top: 16px; }
+  .coupon label { font-size: 15px; font-weight: 500; }
+  .coupon .row { margin-top: 8px; display: flex; gap: 8px; }
+  .coupon input { flex: 1; min-width: 0; text-transform: uppercase; }
+  .coupon input::placeholder { text-transform: none; }
+  .coupon .msg { margin-top: 8px; font-size: 14px; font-weight: 500; }
+  .totals { border-top: 1px solid var(--border); padding-top: 16px; display: grid; gap: 8px; font-size: 14px; }
+  .totals .r { display: flex; justify-content: space-between; gap: 12px; color: var(--text-muted); }
+  .totals .r b { font-weight: 500; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+  .totals .grand { display: flex; justify-content: space-between; align-items: baseline; padding-top: 8px; border-top: 1px solid var(--border); }
+  .totals .grand span:first-child { font-size: 16px; font-weight: 500; }
+  .totals .grand span:last-child { font-size: 28px; line-height: 1.15; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .totals .small { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+  .co-empty { max-width: 40rem; margin: 0 auto; padding-block: 64px; text-align: center; }
+  .co-empty h1 { margin-bottom: 12px; }
+  .co-empty p { margin-bottom: 24px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="dz-page">
+  <div id="hdr"></div>
+  <main id="main" tabindex="-1"></main>
+  <div id="ftr"></div>
+
+  <section class="dz-sheet" aria-label="State sheet (design reference)">
+    <div class="container-page">
+      <h2 class="dz-h">State sheet: fields and checkout controls</h2>
+      <p class="dz-sub">48px fields with 16px text, P12 border (3:1), labels above, hints and errors below.</p>
+      <div class="dz-cells dz-cells--wide" id="sheet"></div>
+    </div>
+  </section>
+
+  <section class="dz-notes" aria-label="Designer notes">
+    <div class="container-page">
+      <h2>Notes: checkout</h2>
+      <p>ui-designer, 10 December 2026. Try it: press Place order with the form empty, follow a link in the error summary, type a PIN starting with 5 (found) or another digit (not found), apply WELCOME10 or any other code.</p>
+
+      <h3>Sources</h3>
+      <ul>
+        <li>Spec §9 (checkout), §10 (forms), §12 (patterns); proposals P3 (white form and summary cards), P12 (field border), P17 (error summary, alerts, info notice), P1 (rolling total).</li>
+        <li>Copy: CO-1 to CO-22. Field labels, field errors, the PIN delivery line, totals and the abroad note are today's words (<code>checkout/page.tsx:258–280, 480–945</code>).</li>
+        <li>Numbers: bag ₹700 (Mutton Masala 250 g + Sakinalu 500 g tin), delivery ₹79 in Hyderabad city, free over ₹999; GST 5% inside every price and the delivery charge (<code>store/tax.ts</code>, <code>skus.ts</code>): ₹779 includes ₹37.09. WELCOME10 is the real 10% first-order code (<code>pricing.ts:52</code>): −₹70, total ₹709, GST ₹33.76.</li>
+      </ul>
+
+      <h3>Decisions and why</h3>
+      <ul>
+        <li><b>Error summary (audit #3)</b>: directly above Place order, on the same pale error tint as field errors, with a focusable heading (CO-15) that takes focus on a failed submit. No <code>role="alert"</code>, so it is read once. Each link (CO-22) focuses its field, which scrolls clear of the sticky header (<code>scroll-margin-top</code>). The button is never disabled. The list updates as fields are fixed.</li>
+        <li><b>Server problems</b> (bag changed, price changed, sweets abroad) use the form alert with <code>role="alert"</code>, with one way out each: Edit bag (CO-16) or Refresh prices (CO-17).</li>
+        <li><b>Form on white</b>, summary on white, page on the canvas (P3). One primary per screen: Place order. Apply is secondary; Edit bag is quiet.</li>
+        <li><b>Phones</b>: the order and total sit in a collapsed "Order summary (2 items) ₹779" above the form (today's behaviour), so the form starts on the first screen; the full summary with the coupon follows the form.</li>
+        <li><b>PIN lookup</b>: status words in a polite live region under the field ("Finding your area…", CO-10/11/12; when found, CO-24 "Found Hyderabad, Telangana. Check the city and pick your area."); the city and state fill in and the delivery charge appears. Area chips show only when India Post returns more than one area, under the visible label CO-25 "Your area (from India Post)".</li>
+        <li><b>Total</b> rolls when a coupon or the delivery charge changes; it stays DM Sans (spec §9).</li>
+        <li><b>Placing</b>: the button keeps its width and shows a spinner with "Placing order…"; on success the site goes to <code>/order</code> (batch 2).</li>
+      </ul>
+
+      <h3>Changes after the design-systems review (10 December 2026)</h3>
+      <ul>
+        <li>M4: "We don’t recognise that code" is a FieldError with the alert icon, tied to the field by <code>aria-describedby</code>, inside a polite status region.</li>
+        <li>S3: both h1s use <code>.type-commerce-h1</code>. S4: the Payment box and the abroad delivery note are P17 info notices. m7: summary thumbnails use <code>--radius-card</code>. m9: spinners appear only after 400ms; the words show at once.</li>
+        <li>S7 / D4: the phone summary stays a native <code>&lt;details&gt;</code>; the spec now allows it (48px row, chevron turns). Kept for today's behaviour and zero script.</li>
+        <li>The offers checkbox is terracotta when ticked, as the code (B15).</li>
+        <li>CO-23, CO-24 and CO-25 added word for word.</li>
+      </ul>
+
+      <h3>New proposals</h3>
+      <ul><li>None.</li></ul>
+
+      <h3>Copy gaps flagged (not invented)</h3>
+      <ul>
+        <li>Error summary links use CO-23 word for word (abroad: "Mobile with country code", "Postcode or ZIP").</li>
+        <li>Area chips need India Post area names, which come from the live lookup; shown as "[India Post area]" placeholders.</li>
+        <li>CO-9 replaces today's email error; the server-error text (<code>server.error</code>) comes from the API and is shown as a placeholder.</li>
+        <li>⚑ CO-5 (gift hint) waits on Q6; it is shown as the P17 info notice.</li>
+      </ul>
+
+      <h3>Open questions</h3>
+      <ul>
+        <li>Owner (Q6): keep the gift hint's line about the second number?</li>
+        <li>design-systems: the summary's line thumbnails keep today's 56px squares; should they follow the card ratios (4:5 for handlooms)?</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="assets/telanganam.js"></script>
+<script>
+(function () {
+  var P = TG.P, I = TG.icon, esc = TG.esc, inr = TG.inr;
+  var LINES = [{ slug: "mutton-masala", v: 1, qty: 1 }, { slug: "sakinalu", v: 1, qty: 1 }];
+  var FIELDS = [
+    ["name", "Full name"], ["phone", "Mobile number"], ["email", "Email"], ["pincode", "PIN code"], ["city", "City or town"], ["region", "State"], ["address", "House or flat and street"]
+  ]; // CO-23
+  function shortLabel(f) { var ab = S.v.country !== "IN"; return ab && f[0] === "phone" ? "Mobile with country code" : ab && f[0] === "pincode" ? "Postcode or ZIP" : f[1]; }
+  var S;
+  function fresh() {
+    return { v: { name: "", phone: "", email: "", country: "IN", pincode: "", city: "", region: "", area: "", address: "", note: "" }, touched: {}, showSummary: false,
+      pin: "", coupon: "", couponMsg: "", couponOk: false, alert: "", alertAct: "", placing: false, mode: "form", lines: LINES.map(function (l) { return { slug: l.slug, v: l.v, qty: l.qty }; }), problem: false, open: false };
+  }
+  function errors() {
+    var v = S.v, abroad = v.country !== "IN", e = {};
+    e.name = !v.name.trim() ? "Enter your name." : "";
+    e.phone = !/^\d{10}$/.test(v.phone.replace(/\s/g, "")) ? (abroad ? "Enter your number with the country code, e.g. +971 50 123 4567." : "Enter a 10-digit mobile number.") : "";
+    e.email = v.email.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email.trim()) ? "Enter an email like name@example.com, or leave it empty." : "";
+    e.address = !v.address.trim() ? "Enter your house or flat number and street." : "";
+    e.city = !v.city.trim() ? "Enter your city or town." : "";
+    e.region = !abroad && !v.region ? "Choose your state." : "";
+    e.pincode = abroad ? (!v.pincode.trim() ? "Enter your postcode or ZIP code." : "") : !/^\d{6}$/.test(v.pincode) ? "Enter a 6-digit PIN code." : S.pin === "notfound" ? "We couldn't find this PIN code. Check the 6 digits." : "";
+    return e;
+  }
+  function money() {
+    var sub = TG.subtotal(S.lines), abroad = S.v.country !== "IN";
+    var disc = S.couponOk ? Math.round(sub * 0.1) : 0;
+    var ship = abroad ? 0 : (sub - disc >= 999 ? 0 : (S.pin === "found" || S.pin === "down-guess" ? 79 : 79));
+    var total = sub - disc + ship;
+    // GST is inside each price (5% on every item and on delivery, store/tax.ts): rounded per line, as the site does
+    var r2 = function (x) { return Math.round(x * 100) / 100; };
+    var gst = abroad ? 0 : r2(S.lines.reduce(function (g, l) { var a = TG.lineTotal(l) * (sub ? (sub - disc) / sub : 1); return g + r2(a - a / 1.05); }, 0) + r2(ship - ship / 1.05));
+    return { sub: sub, disc: disc, ship: ship, total: total, gst: gst, abroad: abroad, n: S.lines.reduce(function (s, l) { return s + l.qty; }, 0) };
+  }
+  function fieldHTML(key, label, input, hint) {
+    var e = errors()[key], show = e && (S.touched[key] || S.showSummary);
+    var described = [hint ? "hint-" + key : "", show ? "err-" + key : ""].filter(Boolean).join(" ");
+    input = input.replace("<INPUT", '<input id="f-' + key + '" data-f="' + key + '"' + (show ? ' aria-invalid="true"' : "") + (described ? ' aria-describedby="' + described + '"' : ""))
+                 .replace("<SELECT", '<select id="f-' + key + '" data-f="' + key + '"' + (show ? ' aria-invalid="true"' : "") + (described ? ' aria-describedby="' + described + '"' : ""))
+                 .replace("<TEXTAREA", '<textarea id="f-' + key + '" data-f="' + key + '"' + (show ? ' aria-invalid="true"' : "") + (described ? ' aria-describedby="' + described + '"' : ""));
+    return '<div class="field"><label for="f-' + key + '">' + label + "</label>" + input + (hint ? '<p class="field-hint" id="hint-' + key + '">' + hint + "</p>" : "") + (show ? '<p class="field-error" id="err-' + key + '">' + I.alert + esc(e) + "</p>" : "") + "</div>";
+  }
+  function pinStatus() {
+    var m = { found: "Found Hyderabad, Telangana. Check the city and pick your area.", finding: "Finding your area…", "down-guess": "India Post isn’t answering, so we filled in the state from your PIN. Check your city.", down: "We couldn’t check this PIN right now. Type your city and choose your state." }[S.pin];
+    return '<p class="field-status" role="status" aria-live="polite" id="pin-status">' + (m ? (S.pin === "finding" ? '<span class="status-line">' + I.spinner + m + "</span>" : m) : "") + "</p>";
+  }
+
+  function render() {
+    var main = document.getElementById("main");
+    if (S.mode === "loading") { main.innerHTML = '<div class="container-page co"><h1 class="type-commerce-h1">Checkout</h1><p class="status-line" role="status" style="margin-top:16px">' + I.spinner + 'Loading your bag…</p><div class="co-grid" style="margin-top:24px" aria-hidden="true"><div class="co-form surface-card"><div class="sk-bar" style="width:40%;height:20px"></div>' + [0, 1, 2, 3, 4].map(function () { return '<div class="sk-bar" style="width:30%;height:14px"></div><div class="ui-skeleton" style="height:48px;border-radius:4px"></div>'; }).join("") + '</div><div class="co-sum surface-card"><div class="sk-bar" style="width:50%;height:20px"></div><div class="ui-skeleton" style="height:56px"></div><div class="ui-skeleton" style="height:56px"></div><div class="sk-bar" style="width:70%;height:28px"></div></div></div><p class="dz-annot" style="margin-top:12px">CO-1: the status line and the form’s height are held, so “Nothing to check out yet” never flashes while the bag loads.</p></div>'; return; }
+    if (S.mode === "empty") { main.innerHTML = '<div class="container-page co"><div class="co-empty"><h1 class="type-commerce-h1">Nothing to check out yet</h1><p>Add something to your bag first: masalas, pindi vantalu, sarees or gift boxes.</p><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Shop Telanganam Kitchen</a></div></div>'; return; }
+    var v = S.v, m = money(), abroad = m.abroad, e = errors();
+    var sweets = abroad ? S.lines.filter(function (l) { return P[l.slug].sub === "sweet"; }) : [];
+    var h = '<div class="container-page co"><div class="co-top"><div><h1 class="type-commerce-h1">Checkout</h1><nav class="steps" aria-label="Checkout steps"><ol><li class="is-done"><span class="dot">' + I.check.replace("<svg ", '<svg style="width:14px;height:14px" ') + '</span>Bag</li><li class="is-current" aria-current="step"><span class="dot">2</span>Delivery</li><li><span class="dot">3</span>Done</li></ol></nav></div>' +
+      '<details class="phone-sum"' + (S.open ? " open" : "") + '><summary><span>Order summary (' + m.n + " items)</span><span style=\"display:flex;align-items:center;gap:8px\" class=\"tabular-nums\">" + inr(m.total) + I.chevDown + "</span></summary><ul>" +
+      S.lines.map(function (l) { var p = P[l.slug], x = p.variants[l.v]; return '<li><span style="min-width:0">' + esc(p.name) + ' <span class="muted tabular-nums">· ' + esc(x.label) + " × " + l.qty + '</span></span><span class="tabular-nums">' + inr(x.price * l.qty) + "</span></li>"; }).join("") +
+      '</ul><div style="border-top:1px solid var(--border);padding:4px 12px"><a class="ui-btn ui-btn--quiet" href="#">Edit bag</a></div></details></div>';
+
+    /* form */
+    h += '<div class="co-grid"><form class="co-form surface-card" novalidate data-co-form><h2>Delivery details</h2><p class="req">Fields marked * are needed to deliver your order.</p>' +
+      '<div class="notice">' + I.info + "<p>Sending a gift? Enter the receiver’s name and address. The mobile number below gets our payment link and the courier’s call, so add any second number in the gift message.</p></div>" +
+      '<div class="two">' + fieldHTML("name", "Full name *", '<INPUT class="ui-field" type="text" autocomplete="name" value="' + esc(v.name) + '">') +
+      fieldHTML("phone", abroad ? "Mobile with country code (WhatsApp) *" : "Mobile number (WhatsApp) *", '<INPUT class="ui-field" type="tel" inputmode="tel" autocomplete="tel" placeholder="' + (abroad ? "+971 50 123 4567" : "98xxxxxxxx") + '" value="' + esc(v.phone) + '">', "We send order updates and the payment link here. The courier may call it.") + "</div>" +
+      '<div class="two">' + fieldHTML("country", "Country *", '<SELECT class="ui-field" autocomplete="country"><option value="IN"' + (v.country === "IN" ? " selected" : "") + '>India</option><option value="AE"' + (v.country === "AE" ? " selected" : "") + '>United Arab Emirates</option><option>Saudi Arabia</option><option>Qatar</option><option>Kuwait</option><option>Oman</option><option>Bahrain</option></select>') +
+      fieldHTML("email", "Email (optional)", '<INPUT class="ui-field" type="email" inputmode="email" autocomplete="email" value="' + esc(v.email) + '">') + "</div>";
+    if (abroad) {
+      h += '<div class="two">' + fieldHTML("pincode", "Postcode or ZIP *", '<INPUT class="ui-field" type="text" autocomplete="postal-code" placeholder="e.g. 00000 or SW1A 1AA" value="' + esc(v.pincode) + '">') + fieldHTML("city", "City or town *", '<INPUT class="ui-field" type="text" autocomplete="address-level2" value="' + esc(v.city) + '">') + "</div>" +
+        fieldHTML("regionx", "State, province or emirate (optional)", '<INPUT class="ui-field" type="text" value="Dubai">') +
+        '<div class="notice">' + I.info + '<p>Delivery to United Arab Emirates: the charge depends on the parcel’s weight, so our team confirms it with you on WhatsApp before dispatch. It is not in the total below. Import duties or taxes in United Arab Emirates, if any, are paid by the receiver. Prices are in Indian rupees; your bank converts them.</p></div>';
+    } else {
+      var pinE = e.pincode && (S.touched.pincode || S.showSummary);
+      h += '<div class="two"><div class="field"><label for="f-pincode">PIN code *</label><input id="f-pincode" data-f="pincode" class="ui-field" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="6-digit PIN" value="' + esc(v.pincode) + '" aria-describedby="pin-status' + (pinE ? " err-pincode" : "") + '"' + (pinE ? ' aria-invalid="true"' : "") + ">" + pinStatus() + (pinE ? '<p class="field-error" id="err-pincode">' + I.alert + esc(e.pincode) + "</p>" : "") +
+        (S.pin === "found" || S.pin === "down-guess" ? '<p class="field-hint">Delivery to this PIN code: ' + (m.ship ? inr(79) + ", free over ₹999." : "free.") + "</p>" : "") + "</div>" +
+        fieldHTML("city", "City or town *", '<INPUT class="ui-field" type="text" autocomplete="address-level2" placeholder="Fills in from your PIN" value="' + esc(v.city) + '">') + "</div>" +
+        '<div class="two">' + fieldHTML("region", "State *", '<SELECT class="ui-field" autocomplete="address-level1"><option value="">Choose state</option><option value="TG"' + (v.region ? " selected" : "") + ">Telangana</option><option>Andhra Pradesh</option><option>Karnataka</option><option>Maharashtra</option><option>Tamil Nadu</option></select>") +
+        fieldHTML("area", "Area or locality", '<INPUT class="ui-field" type="text" autocomplete="address-level3" placeholder="' + (S.pin === "found" ? "Pick from the list or type" : "e.g. SR Nagar") + '" value="' + esc(v.area) + '">') + "</div>" +
+        (S.pin === "found" ? '<p class="areas-label" id="areas-label">Your area (from India Post)</p><div class="areas" role="group" aria-labelledby="areas-label">' + [1, 2, 3].map(function (n) { return '<button type="button" class="ui-btn ui-btn--chip ui-btn--sm" aria-pressed="' + (n === 1 && v.area ? "true" : "false") + '" data-area>[India Post area ' + n + "]</button>"; }).join("") + "</div>" : "");
+    }
+    h += fieldHTML("address", "House or flat number, building, street, landmark *", '<TEXTAREA class="ui-field" rows="2" autocomplete="street-address">' + esc(v.address) + "</textarea>") +
+      fieldHTML("note", "Gift message or packing note (optional)", '<INPUT class="ui-field" type="text" placeholder="e.g. Happy Sankranti! With love, Asha" value="' + esc(v.note) + '">') +
+      '<label class="check-row"><input type="checkbox" name="offers"><span>Send me offers and new products on WhatsApp or email. You can stop any time.</span></label>' +
+      '<p class="privacy">We use your details to deliver this order and keep in touch about it. See our <a href="#">privacy policy</a>.</p>' +
+      '<div class="notice">' + I.info + '<div><p class="notice-h">Payment</p><p>' + (abroad ? "Nothing is charged now. After you place the order, our team confirms it and the delivery charge on WhatsApp and sends a payment link." : "Nothing is charged now. After you place the order, our team confirms it on WhatsApp or a call and sends a UPI payment link.") + "</p></div></div>";
+
+    /* error summary (CO-15, CO-22) */
+    var errs = FIELDS.filter(function (f) { return e[f[0]]; });
+    if (S.showSummary && errs.length) {
+      h += '<div class="err-summary" data-err-summary><h2 tabindex="-1" id="err-summary-h">' + I.alert + (errs.length === 1 ? "1 thing to fix before you place the order." : errs.length + " things to fix before you place the order.") + "</h2><ul>" +
+        errs.map(function (f) { return '<li><a href="#f-' + f[0] + '" data-jump="' + f[0] + '">' + shortLabel(f) + ": " + esc(e[f[0]]) + "</a></li>"; }).join("") + "</ul></div>";
+    }
+    if (S.alert) h += '<div class="form-alert" role="alert">' + I.alert + "<div><p>" + S.alert + "</p>" + (S.alertAct ? '<div class="alert-actions">' + S.alertAct + "</div>" : "") + "</div></div>";
+    h += '<button type="submit" class="ui-btn ui-btn--primary ui-btn--lg ui-btn--full"' + (S.placing ? ' aria-busy="true" aria-disabled="true"' : "") + '><span class="ui-btn__stack"><span data-on="' + !S.placing + '">Place order · <span data-total-btn>' + inr(m.total) + '</span></span><span data-on="' + S.placing + '">' + I.spinner + "Placing order…</span></span></button>" +
+      (S.placing ? '<p class="dz-annot">Placing: the button keeps its width, shows a spinner, and ignores more presses. On success the page goes to /order (designed in batch 2).</p>' : "") + "</form>";
+
+    /* summary */
+    h += '<aside class="co-sum surface-card" aria-labelledby="sum-h"><div class="head"><h2 id="sum-h">Your order (' + m.n + ' items)</h2><a class="ui-btn ui-btn--quiet" href="#" style="margin-right:-4px">Edit bag</a></div>' +
+      '<ul class="sum-lines">' + S.lines.map(function (l) {
+        var p = P[l.slug], x = p.variants[l.v];
+        var prob = S.problem && l.slug === "sakinalu" ? "Sold out." : sweets.indexOf(l) > -1 ? "Delivered within India only" : "";
+        return '<li><div class="th"><img src="' + TG.img(p.image) + '" alt="' + esc(p.name) + '"></div><div class="t"><p>' + esc(p.name) + "</p><p>" + esc(x.label) + " × " + l.qty + "</p>" + (prob ? '<p class="prob">' + prob + "</p>" : "") + '</div><span class="amt">' + inr(x.price * l.qty) + "</span></li>";
+      }).join("") + "</ul>" +
+      '<div class="coupon"><label for="coupon">Coupon code</label><div class="row"><input id="coupon" class="ui-field" type="text" placeholder="e.g. WELCOME10" value="' + esc(S.coupon) + '"' + (S.couponMsg && !S.couponOk ? ' aria-invalid="true" aria-describedby="coupon-msg"' : "") + '><button type="button" class="ui-btn ui-btn--secondary ui-btn--md" data-apply>Apply</button></div>' +
+      '<div role="status">' + (!S.couponMsg ? "" : S.couponOk ? '<p class="msg" style="color:var(--semantic-positive)">' + esc(S.couponMsg) + "</p>" : '<p class="msg field-error" id="coupon-msg">' + I.alert + esc(S.couponMsg) + "</p>") + "</div></div>" +
+      '<div class="totals"><div class="r"><span>Subtotal</span><b>' + inr(m.sub) + "</b></div>" +
+      (m.disc ? '<div class="r"><span>Coupon WELCOME10</span><b style="color:var(--semantic-positive)">−' + inr(m.disc) + "</b></div>" : "") +
+      '<div class="r"><span>Delivery</span><b>' + (abroad ? "Confirmed on WhatsApp" : m.ship ? inr(m.ship) : "Free") + "</b></div>" +
+      (!abroad && m.ship ? '<p class="small">Add ' + inr(999 - (m.sub - m.disc)) + " more for free delivery.</p>" : "") +
+      '<div class="grand"><span>Total</span><span data-total>' + inr(m.total) + "</span></div>" +
+      '<p class="small">' + (abroad ? "No GST: export of goods (zero-rated). Delivery charge not included." : "Includes GST of ₹" + m.gst.toFixed(2) + (v.region ? " (CGST + SGST)" : "") + ".") + "</p></div></aside></div></div>";
+    main.innerHTML = h;
+  }
+
+  var rendering = false;
+  function rerender(focusId) {
+    var a = document.activeElement, id = focusId || (a && a.id), pos = a && a.selectionStart;
+    var prevTotal = document.querySelector("[data-total]"); prevTotal = prevTotal && prevTotal.textContent;
+    rendering = true; if (a && a.blur && a !== document.body) a.blur(); render(); rendering = false;
+    var t = document.querySelector("[data-total]");
+    if (t && prevTotal && prevTotal !== t.textContent) { var now = t.textContent; t.dataset.prev = prevTotal; TG.roll(t, now); }
+    if (id) { var el = document.getElementById(id); if (el) { el.focus(); try { if (pos != null) el.setSelectionRange(pos, pos); } catch (x) { /* select */ } } }
+  }
+  document.addEventListener("input", function (ev) {
+    var f = ev.target.dataset && ev.target.dataset.f; if (!f) return;
+    S.v[f] = ev.target.value;
+    if (f === "pincode") {
+      S.v.pincode = ev.target.value.replace(/\D/g, "").slice(0, 6);
+      if (S.v.pincode.length === 6) {
+        S.pin = "finding"; rerender();
+        setTimeout(function () {
+          if (S.v.pincode[0] === "5") { S.pin = "found"; S.v.city = S.v.city || "Hyderabad"; S.v.region = "TG"; TG.announce("Delivery to this PIN code: ₹79, free over ₹999."); }
+          else { S.pin = "notfound"; S.touched.pincode = true; }
+          rerender();
+        }, 800);
+        return;
+      }
+      S.pin = "";
+    }
+    if (S.showSummary) rerender(); // the summary updates as fields are fixed
+  });
+  document.addEventListener("change", function (ev) {
+    var f = ev.target.dataset && ev.target.dataset.f; if (!f) return;
+    S.v[f] = ev.target.value; if (f === "country") { S.v.pincode = ""; S.pin = ""; S.alert = ""; }
+    rerender();
+  });
+  document.addEventListener("focusout", function (ev) {
+    var f = ev.target.dataset && ev.target.dataset.f; if (rendering || !f || S.touched[f]) return;
+    S.touched[f] = true;
+    if (errors()[f]) setTimeout(function () { rerender(document.activeElement && document.activeElement.id); }, 0);
+  });
+  document.addEventListener("submit", function (ev) {
+    if (!ev.target.matches("[data-co-form]")) return;
+    ev.preventDefault();
+    if (S.placing) return;
+    S.alert = ""; S.alertAct = "";
+    var e = errors();
+    if (FIELDS.some(function (f) { return e[f[0]]; })) { S.showSummary = true; render(); document.getElementById("err-summary-h").focus(); return; }
+    S.showSummary = false;
+    if (S.problem) { S.alert = "Some items in your bag have changed. Check the notes beside them, or edit your bag."; S.alertAct = '<a class="ui-btn ui-btn--quiet" href="#">Edit bag</a>'; rerender(); return; }
+    if (S.v.country !== "IN" && S.lines.some(function (l) { return P[l.slug].sub === "sweet"; })) { S.alert = "Ariselu can’t be sent to United Arab Emirates: fresh sweets are delivered within India only. Please remove it from your bag or choose India."; rerender(); return; }
+    S.placing = true; rerender();
+  });
+  document.addEventListener("click", function (ev) {
+    var j = ev.target.closest("[data-jump]");
+    if (j) { ev.preventDefault(); var el = document.getElementById("f-" + j.dataset.jump); if (el) { el.scrollIntoView({ block: "start", behavior: document.documentElement.classList.contains("rm") ? "auto" : "smooth" }); el.focus({ preventScroll: true }); } }
+    if (ev.target.closest("[data-apply]")) {
+      var code = document.getElementById("coupon").value.trim().toUpperCase(); S.coupon = code;
+      if (code === "WELCOME10") { S.couponOk = true; S.couponMsg = "WELCOME10 applied: you save " + inr(Math.round(TG.subtotal(S.lines) * 0.1)) + "."; }
+      else { S.couponOk = false; S.couponMsg = code ? "We don’t recognise that code. Check the spelling." : ""; }
+      rerender("coupon");
+    }
+    var a = ev.target.closest("[data-area]"); if (a) { S.v.area = a.textContent; rerender(); }
+    if (ev.target.closest("[data-refresh]")) { S.alert = ""; S.alertAct = ""; rerender(); }
+  });
+
+  /* state sheet */
+  var cell = function (cap, inner) { return '<div class="dz-cell"><span class="dz-cap">' + cap + "</span><div class=\"field\" style=\"gap:8px\">" + inner + "</div></div>"; };
+  document.getElementById("sheet").innerHTML =
+    cell("field: empty, with hint (CO-7)", '<label for="s1">Mobile number (WhatsApp) *</label><input id="s1" class="ui-field" placeholder="98xxxxxxxx" aria-describedby="s1h"><p class="field-hint" id="s1h">We send order updates and the payment link here. The courier may call it.</p>') +
+    cell("field: focus (ink border + 2px ring)", '<label for="s2">Full name *</label><input id="s2" class="ui-field" value="Asha" style="border-color:var(--ink);outline:2px solid var(--focus-ring);outline-offset:2px">') +
+    cell("field: error (FieldError, aria-invalid)", '<label for="s3">Mobile number (WhatsApp) *</label><input id="s3" class="ui-field" value="98765" aria-invalid="true" aria-describedby="s3e"><p class="field-error" id="s3e">' + I.alert + "Enter a 10-digit mobile number.</p>") +
+    cell("PIN: finding (polite status)", '<label for="s4">PIN code *</label><input id="s4" class="ui-field" value="500038"><p class="field-status"><span class="status-line">' + I.spinner + "Finding your area…</span></p>") +
+    cell("PIN: not found (CO-10)", '<label for="s5">PIN code *</label><input id="s5" class="ui-field" value="123456" aria-invalid="true"><p class="field-error">' + I.alert + "We couldn’t find this PIN code. Check the 6 digits.</p>") +
+    cell("PIN: India Post down, state guessed (CO-11)", '<label for="s6">PIN code *</label><input id="s6" class="ui-field" value="500038"><p class="field-status">India Post isn’t answering, so we filled in the state from your PIN. Check your city.</p>') +
+    cell("PIN: India Post down, no guess (CO-12)", '<label for="s7">PIN code *</label><input id="s7" class="ui-field" value="500038"><p class="field-status">We couldn’t check this PIN right now. Type your city and choose your state.</p>') +
+    cell("error summary (CO-15, CO-22): heading focused", '<div class="err-summary"><h2 tabindex="-1" style="outline:2px solid var(--focus-ring);outline-offset:4px">' + I.alert + '2 things to fix before you place the order.</h2><ul><li><a href="#">Mobile number: Enter a 10-digit mobile number.</a></li><li><a href="#">PIN code: Enter a 6-digit PIN code.</a></li></ul></div>') +
+    cell("form alert, server (role=alert) + CO-17", '<div class="form-alert">' + I.alert + '<div><p>Prices have changed since this page opened: the total is now ₹789. Please refresh the page and check your bag.</p><div class="alert-actions"><button type="button" class="ui-btn ui-btn--secondary ui-btn--md">Refresh prices</button></div></div></div>') +
+    cell("Place order: default / hover / pressed / focus", '<button type="button" class="ui-btn ui-btn--primary ui-btn--lg">Place order · ₹779</button><button type="button" class="ui-btn ui-btn--primary ui-btn--lg is-hover">Place order · ₹779</button><button type="button" class="ui-btn ui-btn--primary ui-btn--lg is-pressed">Place order · ₹779</button><button type="button" class="ui-btn ui-btn--primary ui-btn--lg is-focus">Place order · ₹779</button>') +
+    cell("Place order: placing (width kept)", '<button type="button" class="ui-btn ui-btn--primary ui-btn--lg" aria-busy="true" aria-disabled="true"><span class="ui-btn__stack"><span data-on="false">Place order · ₹779</span><span data-on="true">' + I.spinner + "Placing order…</span></span></button>") +
+    cell("coupon: applied / not recognised (CO-19)", '<p class="field-hint" style="color:var(--semantic-positive);font-weight:500">WELCOME10 applied: you save ₹70.</p><p class="field-error" style="margin-top:4px">' + I.alert + 'We don’t recognise that code. Check the spelling.</p>') +
+    cell("area chips (aria-pressed)", '<div class="areas"><button type="button" class="ui-btn ui-btn--chip ui-btn--sm" aria-pressed="true">[India Post area 1]</button><button type="button" class="ui-btn ui-btn--chip ui-btn--sm" aria-pressed="false">[India Post area 2]</button></div>') +
+    cell("checkbox row (44px target)", '<label class="check-row"><input type="checkbox" checked><span>Send me offers and new products on WhatsApp or email. You can stop any time.</span></label>');
+
+  document.getElementById("hdr").innerHTML = TG.header({ bag: 2 });
+  document.getElementById("ftr").innerHTML = TG.footer();
+  TG.count.bag = 2;
+  var FILLED = { name: "Asha Reddy", phone: "9876543210", email: "", country: "IN", pincode: "500038", city: "Hyderabad", region: "TG", area: "", address: "Flat 4B, Sri Sai Residency, Street 3", note: "" };
+  TG.initViewer({
+    title: "Checkout",
+    states: [
+      { id: "default", label: "Empty form", group: "Form" },
+      { id: "filled", label: "Filled, PIN found, areas offered", group: "Form" },
+      { id: "errors", label: "Place order pressed with gaps (CO-15, CO-22)", group: "Form" },
+      { id: "pin-finding", label: "PIN: finding your area", group: "PIN lookup" },
+      { id: "pin-notfound", label: "PIN: not found (CO-10)", group: "PIN lookup" },
+      { id: "pin-guess", label: "PIN: India Post down, state guessed (CO-11)", group: "PIN lookup" },
+      { id: "pin-down", label: "PIN: India Post down, no guess (CO-12)", group: "PIN lookup" },
+      { id: "coupon-ok", label: "Coupon WELCOME10 applied", group: "Summary" },
+      { id: "coupon-bad", label: "Coupon not recognised (CO-19)", group: "Summary" },
+      { id: "phone-open", label: "Phone summary opened", group: "Summary" },
+      { id: "bag-problem", label: "Bag problems (CO-16)", group: "Problems" },
+      { id: "price-changed", label: "Prices changed (CO-17)", group: "Problems" },
+      { id: "server-error", label: "Server error (form alert)", group: "Problems" },
+      { id: "abroad-sweets", label: "Abroad (UAE) with a sweet in the bag", group: "Problems" },
+      { id: "placing", label: "Placing order…", group: "Submit" },
+      { id: "loading", label: "Loading the bag (CO-1)", group: "Page" },
+      { id: "empty", label: "Nothing to check out (CO-2)", group: "Page" }
+    ],
+    onState: function (s) {
+      S = fresh();
+      var fill = function () { for (var k in FILLED) S.v[k] = FILLED[k]; S.pin = "found"; };
+      if (s === "filled") fill();
+      if (s === "errors") { S.v.name = "Asha Reddy"; S.v.phone = "98765"; S.showSummary = true; }
+      if (s === "pin-finding") { S.v.pincode = "500038"; S.pin = "finding"; }
+      if (s === "pin-notfound") { S.v.pincode = "123456"; S.pin = "notfound"; S.touched.pincode = true; }
+      if (s === "pin-guess") { S.v.pincode = "500038"; S.pin = "down-guess"; S.v.region = "TG"; }
+      if (s === "pin-down") { S.v.pincode = "500038"; S.pin = "down"; }
+      if (s === "coupon-ok") { fill(); S.coupon = "WELCOME10"; S.couponOk = true; S.couponMsg = "WELCOME10 applied: you save ₹70."; }
+      if (s === "coupon-bad") { fill(); S.coupon = "DIWALI"; S.couponMsg = "We don’t recognise that code. Check the spelling."; }
+      if (s === "phone-open") { fill(); S.open = true; }
+      if (s === "bag-problem") { fill(); S.problem = true; S.alert = "Some items in your bag have changed. Check the notes beside them, or edit your bag."; S.alertAct = '<a class="ui-btn ui-btn--quiet" href="#">Edit bag</a>'; }
+      if (s === "price-changed") { fill(); S.alert = "Prices have changed since this page opened: the total is now ₹789. Please refresh the page and check your bag. <span class=\"tag-annot\">example total</span>"; S.alertAct = '<button type="button" class="ui-btn ui-btn--secondary ui-btn--md" data-refresh>Refresh prices</button>'; }
+      if (s === "server-error") { fill(); S.alert = "[Message from the order server, e.g. when it can’t be reached]"; }
+      if (s === "abroad-sweets") { fill(); S.v.country = "AE"; S.v.pincode = "00000"; S.v.city = "Dubai"; S.v.phone = "9876543210"; S.lines = [{ slug: "mutton-masala", v: 1, qty: 1 }, { slug: "ariselu", v: 1, qty: 1 }]; S.alert = "Ariselu can’t be sent to United Arab Emirates: fresh sweets are delivered within India only. Please remove it from your bag or choose India."; }
+      if (s === "placing") { fill(); S.placing = true; }
+      if (s === "loading") S.mode = "loading";
+      if (s === "empty") S.mode = "empty";
+      render();
+      if (s === "errors") { var hd = document.getElementById("err-summary-h"); if (hd && !TG.embed) hd.focus({ preventScroll: true }); }
+    }
+  });
+})();
+</script>
+</body>
+</html>

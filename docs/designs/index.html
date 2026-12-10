@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telanganam redesign: designs, batches 1 and 2</title>
+<link rel="stylesheet" href="assets/telanganam.css">
+<style>
+  body { background: var(--bg); }
+  .ix { padding-block: 48px var(--section-y); }
+  .ix h1 { margin-top: 8px; }
+  .ix .lede { margin-top: 16px; max-width: 65ch; }
+  .ix-list { margin-top: 40px; display: grid; gap: 24px; }
+  @media (min-width: 768px) { .ix-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1280px) { .ix-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ix-list .media-card .mc-line { font-size: 15px; }
+  .ix-list small { display: block; margin-top: 6px; font-size: 13px; color: var(--text-muted); }
+  .ix-sec { margin-top: 56px; max-width: 80ch; }
+  .ix-sec h2 { font-size: 22px; font-weight: 600; }
+  .ix-sec ul { margin-top: 12px; display: grid; gap: 8px; padding-left: 20px; list-style: disc; font-size: 15px; line-height: 1.6; color: var(--text-primary); }
+  .ix-sec p { margin-top: 12px; font-size: 15px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<main class="container-page ix">
+  <p class="eyebrow">Telanganam redesign · UI designs · batches 1 and 2 · 10 December 2026</p>
+  <h1 class="type-editorial-xl">All in-scope screens</h1>
+  <p class="lede">Open a design, then use the dark bar at the top: Width shows the page at 375, 768 or 1366 pixels (or all three side by side), State switches between every state in docs/ux/states.md, and the two switches turn on reduced motion and hide the blue design notes. Each page ends with a state sheet (hover, focus, pressed, disabled, loading) and a Notes panel. Everything opens straight from the folder, with no internet.</p>
+
+  <h2 class="type-editorial-m" style="margin-top:48px">Batch 1: core shopping screens</h2>
+  <ul class="ix-list" style="margin-top:24px">
+    <li><a class="media-card" href="home.html"><div class="card-media ratio-3-2"><img src="../../public/images/Hero%20banner.png" alt=""></div><h3 class="mc-title">Home</h3><p class="mc-line">Header and banner as today (plus the strip fix and a pause button), then category cards, the Events band with one enquiry button, Kitchen, Handlooms, Gifts, craft stories, trust row and footer.</p><small>10 December 2026 · 9 states</small></a></li>
+    <li><a class="media-card" href="collection.html"><div class="card-media ratio-3-2"><img src="../../public/images/sakinalu.jpg" alt=""></div><h3 class="mc-title">Collection pages</h3><p class="mc-line">/food, /handlooms, /gifts, /shop and search: title first, filters and sort, the product grid, no-match suggestions, loading, and the section banner moved below.</p><small>10 December 2026 · 14 states</small></a></li>
+    <li><a class="media-card" href="product.html"><div class="card-media ratio-3-2"><img src="../../public/images/ikat-silk-saree.jpg" alt=""></div><h3 class="mc-title">Product page</h3><p class="mc-line">Mutton Masala and the Pochampally Ikat Silk Saree: photo, price, sizes, Add to bag with the phone bar, the saree WhatsApp question, details, reviews and related products.</p><small>10 December 2026 · 14 states</small></a></li>
+    <li><a class="media-card" href="bag.html"><div class="card-media ratio-3-2"><img src="../../public/images/mutton-masala.jpg" alt=""></div><h3 class="mc-title">Bag drawer and cart</h3><p class="mc-line">Lines, quantities, Remove with Undo, the free-delivery meter, line notices, the inline Clear bag confirm, loading and empty.</p><small>10 December 2026 · 12 states</small></a></li>
+    <li><a class="media-card" href="checkout.html"><div class="card-media ratio-3-2"><img src="../../public/images/ikat-cotton-saree.jpg" alt=""></div><h3 class="mc-title">Checkout</h3><p class="mc-line">Delivery form, PIN lookup, the error summary above Place order, coupon, totals with GST, bag and price problems, orders abroad, placing, loading and empty.</p><small>10 December 2026 · 17 states</small></a></li>
+  </ul>
+
+  <h2 class="type-editorial-m" style="margin-top:64px">Batch 2: events, orders and the other pages</h2>
+  <ul class="ix-list" style="margin-top:24px">
+    <li><a class="media-card" href="events.html"><div class="card-media ratio-3-2"><img src="../../public/images/catering.jpg" alt=""></div><h3 class="mc-title">Events, catering, festivals and artists</h3><p class="mc-line">The enquiry button moved to the first screen, catering packages that keep what you typed, the dish list shown once, festival bands, sample artists, and every enquiry form state.</p><small>10 December 2026 · 17 states</small></a></li>
+    <li><a class="media-card" href="book.html"><div class="card-media ratio-3-2"><img src="../../public/images/events.jpg" alt=""></div><h3 class="mc-title">Book an event</h3><p class="mc-line">The /book enquiry planner: form first, how booking works beside it, errors, sending, saved on this device only, sent, and Start a new enquiry.</p><small>10 December 2026 · 10 states</small></a></li>
+    <li><a class="media-card" href="order.html"><div class="card-media ratio-3-2"><img src="../../public/images/chekkalu.jpg" alt=""></div><h3 class="mc-title">Order, track and review</h3><p class="mc-line">Order confirmation with the number first and every payment state, tracking with cancel and a return that needs a reason, and the review form.</p><small>10 December 2026 · 39 states</small></a></li>
+    <li><a class="media-card" href="wishlist.html"><div class="card-media ratio-3-2"><img src="../../public/images/ikat-dupatta.jpg" alt=""></div><h3 class="mc-title">Wishlist</h3><p class="mc-line">Saved items grouped by section, Remove with Undo for 5 seconds, a withdrawn item, the heart states, loading and empty.</p><small>10 December 2026 · 7 states</small></a></li>
+    <li><a class="media-card" href="content.html"><div class="card-media ratio-3-2"><img src="../../public/images/talakaya-masala.jpg" alt=""></div><h3 class="mc-title">Our story, FAQ, contact, policies, 404 and error</h3><p class="mc-line">Readable line lengths, FAQ grouped as Events · Food · Handlooms · Delivery and payment, contact gaps marked "to be confirmed", the WhatsApp message dialog, 404, page error and offline.</p><small>10 December 2026 · 10 states</small></a></li>
+  </ul>
+
+  <section class="ix-sec" aria-labelledby="dec-h">
+    <h2 id="dec-h">Owner decisions applied</h2>
+    <ul>
+      <li>Header unchanged except the two top-strip fixes (decision 10).</li>
+      <li>Home banner unchanged except a pause / play button (decision 4, P10).</li>
+      <li>Craft stories use only the four approved facts (decision 7).</li>
+      <li>"Ask about this saree on WhatsApp" on saree pages only (decision 9).</li>
+      <li>Section banners are in scope; /gifts has no banner (decision 11).</li>
+      <li>Telangana Dhaba in the footer's Our family, linking to /events/artists (decision 12).</li>
+      <li>Telugu stays off screens (decision 6).</li>
+      <li>After an enquiry is sent, "Start a new enquiry" clears the form; a catering package never overwrites a typed guest count or serving style; a return request needs a reason (decisions 9 and 13).</li>
+    </ul>
+  </section>
+
+  <section class="ix-sec" aria-labelledby="own-h">
+    <h2 id="own-h">For the owner to choose</h2>
+    <ul>
+      <li>Events band on the home page: deep earth (shown) or light (State menu on Home).</li>
+      <li>Phone purchase bar on product pages shown from the first screen (UI-1, shown) or only after scrolling past the button (today).</li>
+      <li>Section banners on /food, /handlooms and /shop: below the products (shown) or removed.</li>
+      <li>A serif product title (P2), and starting the home banner paused for visitors who ask for reduced motion (Q11).</li>
+      <li>Catering form starting with guests and serving style empty (UI-B2-1, shown) or at 150 guests and istharaku (today). With decision 9, today's defaults would stop a package from filling them in.</li>
+      <li>The deep earth band on /events/festivals for the folk-artist section (shown), or canvas throughout.</li>
+    </ul>
+  </section>
+
+  <section class="ix-sec" aria-labelledby="how-h">
+    <h2 id="how-h">About these files</h2>
+    <p>Static pictures of the design, not the site. Tokens and button styles are copied from <code>src/app/globals.css</code> into <code>assets/telanganam.css</code>; products, sizes and prices come from <code>src/data/catalog.ts</code>. The site's own DM Sans font files are copied into <code>assets/fonts</code>. Cormorant Garamond isn't on this computer, so editorial headings show in Georgia here; the built site will use Cormorant. Batch 2 reuses the same stylesheet and script; its additions are appended as section 16 of each, and no batch 1 rule was changed.</p>
+  </section>
+</main>
+</body>
+</html>

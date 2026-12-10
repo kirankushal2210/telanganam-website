@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home (design) · Telanganam redesign</title>
+<link rel="stylesheet" href="assets/telanganam.css">
+<style>
+  /* Page-only layout. Everything else comes from assets/telanganam.css */
+  .cat-section { padding-top: var(--section-y); }
+  .cat-section .section-head { justify-content: center; text-align: center; }
+  .events-head { display: grid; gap: 20px; margin-bottom: var(--section-head-gap); }
+  @media (min-width: 1024px) { .events-head { grid-template-columns: 1fr auto; align-items: end; gap: 48px; } }
+  .events-head .lede { margin-top: 12px; }
+  .hl-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 32px; }
+  .hl-cards { display: none; margin-bottom: var(--section-head-gap); }
+  @media (min-width: 768px) { .hl-chips { display: none; } .hl-cards { display: grid; } }
+  .gifts-grid { display: grid; gap: 32px; }
+  @media (min-width: 1024px) { .gifts-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 48px; } .gifts-grid > :first-child { grid-column: span 4; } .gifts-grid > :last-child { grid-column: span 8; } }
+  @media (min-width: 768px) {
+    .rail--grid-md { display: grid; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; gap: 32px 24px; }
+    .rail--grid-md + .rail-arrow, .rail-wrap:has(.rail--grid-md) .rail-arrow { display: none !important; }
+  }
+  .story-credit { font-size: 12px; color: var(--text-muted); }
+  .story-credit a { display: inline-flex; align-items: center; min-height: var(--btn-h-sm); text-underline-offset: 2px; } /* S5: 44px row */
+  .hl-story { margin-bottom: var(--section-head-gap); }
+  .trust { border-block: 1px solid var(--border); padding-block: 32px; }
+  .trust ul { margin-top: 24px; display: grid; gap: 20px 24px; grid-template-columns: 1fr; }
+  @media (min-width: 640px) { .trust ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1024px) { .trust ul { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (min-width: 1280px) { .trust ul { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+  .trust li { display: flex; gap: 12px; }
+  .trust li svg { width: 18px; height: 18px; margin-top: 3px; flex-shrink: 0; color: var(--ink); }
+  .trust b { font-weight: 600; }
+  .trust p { margin-top: 4px; font-size: 14px; line-height: 1.55; color: var(--text-muted); }
+  .band-light-events { background: var(--bg); }
+</style>
+</head>
+<body>
+<div class="dz-page">
+  <div id="hdr"></div>
+  <main id="main" tabindex="-1"></main>
+  <div id="ftr"></div>
+
+  <section class="dz-sheet" aria-label="State sheet (design reference)">
+    <div class="container-page">
+      <h2 class="dz-h">State sheet: home components</h2>
+      <p class="dz-sub">Every interactive state, drawn statically so it can be judged without a mouse. Hover rules only apply on devices that hover; each hover has the same look on keyboard focus.</p>
+
+      <h3 class="dz-h">Buttons on the home page (DESIGN.md Buttons; colour-only hover, 1px press)</h3>
+      <div class="dz-cells" id="sheet-buttons"></div>
+
+      <h3 class="dz-h">Banner pause / play (P10, HB-1 to HB-3)</h3>
+      <div class="dz-cells dz-cells--wide" id="sheet-hero"></div>
+
+      <h3 class="dz-h">Product card (spec §3, P4) in every state</h3>
+      <div class="dz-cells" id="sheet-cards"></div>
+
+      <h3 class="dz-h">Category card (P5): default, hover / focus, image failed</h3>
+      <div class="dz-cells" id="sheet-cat"></div>
+
+      <h3 class="dz-h">Footer newsletter (P13, FT-4, FT-5, FT-7)</h3>
+      <div class="dz-cells dz-cells--wide" id="sheet-news"></div>
+    </div>
+  </section>
+
+  <section class="dz-notes" aria-label="Designer notes">
+    <div class="container-page">
+      <h2>Notes: home page</h2>
+      <p>ui-designer, 10 December 2026. Design only; nothing here is built.</p>
+
+      <h3>Sources</h3>
+      <ul>
+        <li>Spec: <code>docs/design-system/spec-redesign.md</code> §0 (rules), §0.1 (strip fixes), §1.1–1.8 (home), §3 (card), §4 (P5 card), §5 (story), §13 (footer), §16 (home states).</li>
+        <li>Proposals used: P1 motion tokens, P2 editorial type (fallback serif, see below), P3 canvas and band tints, P4 card hover, P5 collection card, P7 layout, P9 reveal, P10 pause button, P13 dark field, P15 float shadow (approved), P16 deep band.</li>
+        <li>Copy by row: HB-1, HB-2, HB-3 (tooltip, Escape hides it), HB-4 (no announcement); HM-1 to HM-27; CD-1 to CD-4; WL-4 to WL-6; FT-1 to FT-9. Events card lines and buttons are today's words (<code>page.tsx:58–91</code>, kept by EV-9 / HM-11); trust facts 1–3 are today's words (<code>page.tsx:119–124</code>).</li>
+        <li>Data: <code>src/data/catalog.ts</code>, <code>sections.ts</code>, <code>banners.ts</code>, <code>config.ts</code>. Photos from <code>public/images/</code>.</li>
+        <li>Tjori check of 10 December 2026 (added to <code>docs/references/tjori-direction.md</code>): centred serif section headings with generous air, 3-up collection cards, image-first rhythm. Borrowed the rhythm only.</li>
+      </ul>
+
+      <h3>Decisions and why</h3>
+      <ul>
+        <li><b>Header</b> is a plain replica and is unchanged apart from the two strip fixes. Try widths 640–1023 (or the 768 frame): the note drops under the tabs instead of colliding with Gifts; from 1024 the strip is as today.</li>
+        <li><b>Home banner</b> is exactly today's: five pictures, 2:1, 1 s cross-fade every 5 s, button on each picture. The only addition is the pause / play button, inside the printed border at <code>calc(2.25cqw + 12px)</code> on both axes. It pauses while a mouse is over the banner or focus is inside it; pressing Pause sticks. Under reduced motion it behaves as today (decision 4); see proposal UI-2 below.</li>
+        <li><b>Category cards</b> (audit #18): text moved off the photo onto calm canvas below it; the craft line is now visible (HM-2 to HM-5); 4:5 photos, 2 columns on phones and 4 from 1024px. Cue words HM-6 to HM-8 (verb + place) rather than "Explore", because they say what happens.</li>
+        <li><b>Events band</b> (audit #16): deep earth band (P16, DESIGN.md default) with the one primary "Send an enquiry" beside the heading, so the enquiry is on screen as soon as the band is. The three service cards keep secondary "Book …" buttons, so only one terracotta per view. A light band is shown as the owner option (state switcher).</li>
+        <li><b>Kitchen</b>: cream band, the existing tabs, a rail of real cards; HM-12 intro added. <b>Handlooms</b>: white band, HM-15 heading, then the craft note as a StoryBlock (P6) with the one large textile photograph we have (the Gadwal saree, with its CC BY-SA credit) on every width (review S2), then three collection cards (HM-16 to HM-18, cues HM-28 to HM-30) from 768px and chip links on phones (spec §1.5). <b>Gifts</b>: turmeric tint, 4 / 8 columns, the three real boxes.</li>
+        <li><b>Craft stories</b>: four story cards at 3:2 with only the four facts of decision 7 (HM-24 to HM-27). The Gadwal photo keeps its CC BY-SA credit under the card (licence requirement, <code>catalog.ts:766</code>).</li>
+        <li><b>Trust row</b>: heading HM-20 made visible; five facts, the last two from HM-21 (⚑ receipt key) and HM-22.</li>
+        <li><b>Motion</b>: card photos zoom to 1.04 over 700 ms on hover and on keyboard focus; hairline darkens; text never moves. Card rows fade up 12 px once when they scroll into view (never above the fold, never headings). Add to bag: photo flies to the bag icon, badge pops, "Added" in place for 1.5 s, CD-2 announced. All movement goes under reduced motion (toolbar switch or the OS setting).</li>
+        <li><b>Spacing</b>: 40 px between bands on phones and 72 px from 1024 px (P7); heading-to-content 32 / 48 px. Fewer things per row rather than smaller things.</li>
+        <li><b>Editorial font</b>: Cormorant Garamond isn't on this machine and no CDN is allowed, so headings use the P2 fallback (Georgia). The built site self-hosts Cormorant via next/font; it will look lighter and slightly narrower.</li>
+      </ul>
+
+      <h3>Changes after the design-systems review (10 December 2026)</h3>
+      <ul>
+        <li>M1: the footer newsletter's invalid border and error text use <code>--semantic-error-on-dark</code> (P13, 8.97:1 on the footer); the state sheet no longer fakes it with an inline colour.</li>
+        <li>S2: Handlooms band gains the StoryBlock with a large photo. S5: the photo credit links are 44px rows. S6: hex values in the band, banner ring and pause button now use tokens.</li>
+        <li>m2 / D7: card size chips are 15px at every width; long labels wrap to 2 lines; the Ikat Dupatta's "2.5 m silk-cotton" doesn't fit, so that card uses the 48px size select. m4: CD-2 is announced once, from the shared region.</li>
+        <li>Checkboxes are terracotta when checked, as the code (drift B15).</li>
+        <li>Gifts band: rail on phones, grid from 768 is now P20.</li>
+      </ul>
+
+      <h3>New proposals (PROPOSED, for design-systems to number)</h3>
+      <ul>
+        <li><b>UI-2 Hero under reduced motion</b> (Q11): start paused and cut the fade to 150 ms when the visitor has asked for reduced motion (motion.md rule; audit #2). Not applied here because decision 4 keeps the home banner as today; owner to choose.</li>
+        <li><b>UI-3</b> (gift row on phones, grid from 768) is now <b>P20</b> in proposals.md.</li>
+      </ul>
+
+      <h3>Copy gaps flagged (not invented)</h3>
+      <ul>
+        <li>Handloom collection cards now use HM-28 to HM-30 as their cue. The HM-16 to HM-18 rows are one string ("Silk: Pochampally double ikat and Gadwal silk"); I split it at the colon into title and line.</li>
+        <li>HM-14 is two sentences; the second ("See everything in the kitchen") is used as the link text. ux-designer to confirm.</li>
+        <li>No eyebrow labels exist in copy.md, so none are shown above the editorial headings.</li>
+      </ul>
+
+      <h3>Open questions</h3>
+      <ul>
+        <li>Owner: deep earth Events band (default) or the light option?</li>
+        <li>Owner (Q11): start the banner paused under reduced motion?</li>
+        <li>Owner: photo reuse (audit #20) is visible here too: the Gadwal photo is in the Handlooms StoryBlock and the craft stories; the Gifts card and band use the dupatta photo; Events tile and Festivals card share <code>events.jpg</code>; the fabric photo is on a collection card and a story card.</li>
+        <li>HM-21 (⚑ Q21): show "Track every order" with the tracking-link text only if the receipt key is set in production.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<script src="assets/telanganam.js"></script>
+<script>
+(function () {
+  var I = TG.icon, img = TG.img, esc = TG.esc;
+
+  /* --- data for this page (copy.md rows noted) --- */
+  var CATS = [
+    { title: "Events", line: "Catering, festivals and folk artists, across Hyderabad and Telangana", cue: "Plan an event", image: "events.jpg" },          // HM-2, HM-6
+    { title: "Telanganam Kitchen", line: "Stone-ground masalas and handmade pindi vantalu", cue: "Shop the kitchen", image: "mutton-masala.jpg" },        // HM-3, HM-7
+    { title: "Handlooms", line: "Pochampally ikat and Gadwal, handwoven", cue: "Shop handlooms", image: "ikat-silk-saree.jpg" },                          // HM-4, HM-8
+    { title: "Gifts", line: "Masalas, pindi vantalu and ikat, boxed for gifting", cue: "Shop gifts", image: "ikat-dupatta.jpg" }                         // HM-5, HM-8
+  ];
+  var SERVICES = [
+    { title: "Catering", line: "Telangana meals for dawaths at home, weddings, functions and office lunches.", cta: "Book catering", more: "What’s in catering", image: "catering.jpg", alt: "A Telangana meal on a banana leaf: bagara rice, mutton curry, dal and sakinalu, with marigolds" },
+    { title: "Festivals", line: "Maisamma and Yellamma festivals and Bonalu at your place, with live stations.", cta: "Book a festival", more: "What’s in a festival", image: "events.jpg", alt: "Dappu drummers at a night celebration under marigold garlands and lights" },
+    { title: "Book an artist", line: "Dappu drummers, folk singers and storytellers from the Telangana Dhaba stage.", cta: "Book an artist", more: "About the artists", image: "service-artists.jpg", alt: "Folk singers with microphones and women drummers in sarees performing on stage" }
+  ];
+  var HL = [
+    { title: "Silk", line: "Pochampally double ikat and Gadwal silk", cue: "Shop silk sarees", image: "ikat-silk-saree.jpg" },                                  // HM-16, HM-28
+    { title: "Cotton", line: "Ikat sarees and dupattas", cue: "Shop cotton sarees and dupattas", image: "ikat-cotton-saree.jpg" },                       // HM-17, HM-29
+    { title: "Fabric by the metre", line: "Pochampally ikat, 44 inches wide, cut to order", cue: "Shop fabric by the metre", image: "ikat-fabric.jpg" }   // HM-18, HM-30
+  ];
+  var STORIES = [
+    { title: "Pochampally double ikat", line: "The pattern is dyed into the threads before a single row is woven.", cue: "Explore Pochampally ikat", image: "ikat-fabric.jpg" },                    // HM-24
+    { title: "Gadwal’s GI-tagged interlocked border", line: "The body and the contrast silk border are interlocked on the loom by the kuttu technique.", cue: "See the Gadwal saree", image: "gadwal-saree-photo.jpg", credit: true }, // HM-25
+    { title: "Stone-ground in our own kitchen", line: "Whole spices roasted and ground in small batches, the Pakka Telangana way.", cue: "Explore masalas", image: "boti-masala.jpg" },             // HM-26
+    { title: "The Telangana Dhaba stage", line: "About 300 artists on the Telangana Dhaba stage in 3 months.", cue: "See the artists", image: "service-folk.jpg" }                                  // HM-27
+  ];
+  var TRUST = [
+    ["Stone-ground in our own kitchen", "Masalas roasted and ground in small batches in Hyderabad."],
+    ["From Pochampally and Gadwal weavers", "Sarees, dupattas and fabric from Telangana's handloom towns."],
+    ["Prices include GST", "The delivery charge for your PIN code is shown before you order."],
+    ["Track every order", "Your confirmation page gives you a tracking link that opens on any phone or computer.", "HM-21 ⚑ Q21"],
+    ["Pay by UPI link", "Place your order now. Our team confirms it and sends a UPI payment link.", "HM-22"]
+  ];
+  var KITCHEN_TABS = [
+    { id: "all", label: "All", view: "View all kitchen products", cats: ["masalas", "pindi-vantalu"] },
+    { id: "masalas", label: "Masalas", view: "View all masalas", cats: ["masalas"] },
+    { id: "pindi", label: "Pindi Vantalu", view: "View all pindi vantalu", cats: ["pindi-vantalu"] }
+  ];
+
+  var mediaCard = function (c, ratio, o) {
+    o = o || {};
+    return '<a class="media-card' + (o.hover ? " is-hover" : "") + '" href="#"><div class="card-media ratio-' + ratio + (o.broken ? " is-broken" : "") + (o.loading ? " ui-skeleton" : "") + '">' +
+      (o.loading || o.broken ? "" : '<img src="' + img(c.image) + '" alt="" loading="lazy">') + "</div>" +
+      "<" + (o.h || "h3") + ' class="mc-title">' + esc(c.title) + "</" + (o.h || "h3") + '><p class="mc-line">' + esc(c.line) + "</p>" +
+      (c.cue ? '<span class="ui-btn ui-btn--quiet ui-btn--sm mc-cue">' + esc(c.cue) + "</span>" : "") + "</a>";
+  };
+
+  function render(state) {
+    var loading = state === "loading";
+    var kitchenStates = state === "stock" ? [{ state: "checking" }, { state: "soldout" }, { state: "low", n: 2 }]
+      : state === "added" ? [{ state: "added" }, { state: "inbag", qty: 2, v: 1 }, { state: "limit" }] : [];
+    var tab = KITCHEN_TABS[0];
+    var kitchenRail = loading
+      ? '<ul class="rail" aria-hidden="true">' + [0, 1, 2, 3, 4].map(function () { return "<li>" + TG.skeletonCard("1-1") + "</li>"; }).join("") + "</ul>"
+      : TG.rail(TG.byCat(tab.cats, 12), "All products", { states: kitchenStates });
+
+    var events = state === "events-light" ? "band-light-events" : "band-deep";
+    var h = "";
+    /* 1. Banner: frozen except the pause button */
+    h += '<section aria-labelledby="hero-heading"><h1 id="hero-heading" class="sr-only">The original taste, celebrations &amp; weaves of Telangana</h1>' +
+      '<p class="dz-annot"><b>Home banner: unchanged</b> (HeroBanners, banners.ts). Only new: the pause / play button bottom right (P10), and the banner pauses while hovered or focused.' + (state === "paused" ? " State shown: paused by the person, so the button reads “Play the banner slideshow” (HB-2)." : "") + "</p>" +
+      TG.heroHTML(["original", "pindi", "folk", "handlooms", "masalas"], { loading: loading }) + "</section>";
+
+    /* 2. Category cards (P5, HM-1 to HM-8) */
+    h += '<nav class="cat-section" aria-labelledby="sections-heading"><div class="container-page"><div class="section-head"><div><h2 id="sections-heading" class="type-editorial-l">Everything Telangana, in one place</h2></div></div>' +
+      '<ul class="grid-cards-4">' + CATS.map(function (c) { return "<li>" + mediaCard(c, "4-5", { loading: loading, broken: state === "image-error" }) + "</li>"; }).join("") + "</ul>" +
+      (state === "image-error" ? '<p class="dz-annot" style="margin-top:12px">Image failed: the sand fill keeps the 4:5 space; the name, craft line and cue sit below the photo, so nothing is lost (states.md home, category cards).</p>' : "") +
+      '<div class="ikat-rule" aria-hidden="true" style="margin-top:var(--section-y)"></div></div></nav>';
+
+    /* 3. Events band (P16, HM-9, HM-10, audit #16) */
+    h += '<section class="' + events + ' section-y" aria-labelledby="events-heading" style="margin-top:var(--section-y)"><div class="container-page">' +
+      (state === "events-light" ? '<p class="dz-annot" style="margin-bottom:16px">Owner option (P3): light Events band on the canvas. Default is the deep earth band.</p>' : "") +
+      '<div class="events-head"><div><h2 id="events-heading" class="type-editorial-l">Events &amp; celebrations</h2><p class="lede">Pick what you’re planning and tell us the date and number of guests. Our Hyderabad team plans the rest with you on WhatsApp or a call.</p></div>' +
+      '<div><a class="ui-btn ui-btn--primary ui-btn--md" href="#">Send an enquiry</a></div></div>' +
+      '<ul class="grid-cards-3 reveal">' + SERVICES.map(function (s) {
+        return '<li class="service-card" data-page-theme="light"><div class="card-media ratio-4-3' + (loading ? " ui-skeleton" : "") + '">' + (loading ? "" : '<img src="' + img(s.image) + '" alt="' + esc(s.alt) + '" loading="lazy">') + "</div>" +
+          '<div class="sc-body"><h3>' + esc(s.title) + "</h3><p>" + esc(s.line) + '</p><div class="sc-actions"><a class="ui-btn ui-btn--secondary ui-btn--md ui-btn--full" href="#">' + esc(s.cta) + '</a><a class="ui-btn ui-btn--quiet" href="#" style="margin-left:-4px">' + esc(s.more) + "</a></div></div></li>";
+      }).join("") + "</ul></div></section>";
+
+    /* 4. Kitchen band (cream, HM-12, HM-13, HM-14) */
+    h += '<section class="band-cream section-y" aria-labelledby="kitchen-heading"><div class="container-page"><div class="section-head"><div><h2 id="kitchen-heading" class="type-editorial-l">Telanganam Kitchen</h2><p class="lede">Stone-ground masalas and handmade pindi vantalu from our Hyderabad kitchens.</p></div></div>';
+    if (state === "kitchen-empty") {
+      h += '<p class="dz-annot" style="margin-bottom:12px">No visible kitchen products: either hide the whole band, or show HM-14 with one quiet link to /food (states.md).</p><p style="font-size:17px">New batches are on their way. <a class="ui-btn ui-btn--quiet" href="#" style="display:inline-flex">See everything in the kitchen.</a></p>';
+    } else {
+      h += '<div class="tabs-row"><div class="tabs" role="tablist" aria-labelledby="kitchen-heading">' + KITCHEN_TABS.map(function (t, i) {
+        return '<button type="button" class="tab" role="tab" id="tab-' + t.id + '" aria-controls="panel-kitchen" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '" data-tab="' + i + '">' + t.label + "</button>";
+      }).join("") + '</div><a class="ui-btn ui-btn--quiet" href="#" id="kitchen-view" style="margin-right:-4px">' + tab.view + "</a></div>" +
+        '<div role="tabpanel" id="panel-kitchen" aria-labelledby="tab-all" class="reveal">' + kitchenRail + "</div>" +
+        (state === "added" ? '<p class="dz-annot" style="margin-top:12px">Polite status (CD-2): “Added Mutton Masala, 100 g, to your bag.” Card 1 shows “Added” for 1.5 s, card 2 the stepper, card 3 the limit notice (CD-4). Try Add to bag on any card for the live fly + badge pop.</p>' : "") +
+        (state === "stock" ? '<p class="dz-annot" style="margin-top:12px">Card 1 checking stock (button keeps its width), card 2 sold out (grey, readable, disabled), card 3 low stock (“Only {n} left”, example n from live stock).</p>' : "");
+    }
+    h += "</div></section>";
+
+    /* 5. Handlooms band (white, HM-15 to HM-18) */
+    h += '<section class="band-white section-y" aria-labelledby="handlooms-heading"><div class="container-page"><div class="section-head"><div><h2 id="handlooms-heading" class="type-editorial-l">Handlooms from Pochampally and Gadwal</h2></div>' +
+      '<a class="ui-btn ui-btn--quiet" href="#" style="margin-right:-4px">View all handlooms</a></div>' +
+      /* S2: the craft note as a StoryBlock (P6) with a large textile photograph, on every width */
+      '<div class="story-block hl-story reveal"><figure class="sb-media"><div class="card-media ratio-4-3" style="border-radius:var(--radius-editorial)">' + (loading ? "" : '<img src="' + img("gadwal-saree-photo.jpg") + '" alt="A Gadwal saree in turmeric yellow with a magenta silk border and pallu" loading="lazy">') + '</div><figcaption class="story-credit"><a href="#">Photo: Ramesh bethi, CC BY-SA 4.0, cropped</a></figcaption></figure>' +
+      '<div class="sb-text"><p class="sb-body" style="margin-top:0">Pochampally ikat and Gadwal sarees, dupattas and fabric from Telangana weavers. Pochampally double ikat has its pattern dyed into the thread before weaving; Gadwal sarees carry interlocked silk borders.</p></div></div>' +
+      '<ul class="hl-chips" aria-label="Handloom collections">' + HL.map(function (c) { return '<li><a class="ui-btn ui-btn--chip ui-btn--sm" href="#">' + c.title + "</a></li>"; }).join("") + "</ul>" +
+      '<ul class="hl-cards grid-cards-3 reveal" aria-label="Handloom collections">' + HL.map(function (c) { return "<li>" + mediaCard(c, "4-3", { loading: loading }) + "</li>"; }).join("") + "</ul>" +
+      '<h3 class="sr-only">Handloom pieces</h3><div class="reveal">' + (loading ? '<ul class="rail" aria-hidden="true">' + [0, 1, 2, 3].map(function () { return "<li>" + TG.skeletonCard("4-5") + "</li>"; }).join("") + "</ul>" : TG.rail(TG.byCat(["handlooms"]), "Handloom pieces")) + "</div></div></section>";
+
+    /* 6. Gifts band (turmeric tint, HM-19) */
+    if (state === "gifts-empty") {
+      h += '<div class="container-page" style="padding-block:24px"><p class="dz-annot">Gifts band hidden: there are no gift boxes to show (states.md home, Gifts band empty).</p></div>';
+    } else {
+      h += '<section class="band-turmeric section-y" aria-labelledby="gifts-heading"><div class="container-page gifts-grid"><div><h2 id="gifts-heading" class="type-editorial-l">Gift boxes for weddings and festivals</h2>' +
+        '<p class="lede" style="margin-top:16px">Gift boxes pairing our masalas, pindi vantalu and ikat for weddings and festivals.</p>' +
+        '<div class="card-media ratio-4-3" style="margin-top:24px;border-radius:var(--radius-editorial)">' + (loading ? "" : '<img src="' + img("ikat-dupatta.jpg") + '" alt="Pochampally ikat dupatta, folded" loading="lazy">') + "</div>" +
+        '<a class="ui-btn ui-btn--quiet" href="#" style="margin-top:16px;margin-left:-4px">View all gift boxes</a></div>' +
+        '<div><h3 class="sr-only">Gift boxes</h3>' + TG.rail(TG.byCat(["combos"]), "Gift boxes").replace('class="rail"', 'class="rail rail--grid-md"') + "</div></div></section>";
+    }
+
+    /* 7. Craft stories (decision 7, HM-23 to HM-27) */
+    h += '<section class="section-y" aria-labelledby="stories-heading"><div class="container-page"><div class="section-head"><div><h2 id="stories-heading" class="type-editorial-l">Craft stories</h2></div></div>' +
+      '<ul class="grid-stories reveal">' + STORIES.map(function (s) {
+        return "<li>" + mediaCard(s, "3-2", { loading: loading }) + (s.credit ? '<p class="story-credit"><a href="#">Photo: Ramesh bethi, CC BY-SA 4.0, cropped</a></p>' : "") + "</li>";
+      }).join("") + "</ul></div></section>";
+
+    /* 8. Trust row (HM-20 to HM-22) */
+    h += '<section aria-labelledby="trust-heading" style="padding-bottom:var(--section-y)"><div class="container-page"><div class="trust"><h2 id="trust-heading" class="h-panel">Good to know before you order</h2><ul>' +
+      TRUST.map(function (t) { return "<li>" + I.check + "<div><b>" + esc(t[0]) + "</b><p>" + esc(t[1]) + (t[2] ? ' <span class="tag-annot">' + t[2] + "</span>" : "") + "</p></div></li>"; }).join("") +
+      "</ul></div></div></section>";
+
+    var main = document.getElementById("main");
+    main.innerHTML = h;
+    TG.initHero(main.querySelector("[data-hero]"), { paused: state === "paused" });
+    TG.initRails();
+    TG.initReveal();
+  }
+
+  /* Kitchen tabs: tablist pattern (arrows, Home, End), as CategoryTabs */
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-tab]"); if (!t) return; selectTab(+t.dataset.tab);
+  });
+  document.addEventListener("keydown", function (e) {
+    var t = e.target.closest("[data-tab]"); if (!t) return;
+    var i = +t.dataset.tab, n = KITCHEN_TABS.length, k = -1;
+    if (e.key === "ArrowRight") k = (i + 1) % n; else if (e.key === "ArrowLeft") k = (i - 1 + n) % n; else if (e.key === "Home") k = 0; else if (e.key === "End") k = n - 1;
+    if (k < 0) return; e.preventDefault(); selectTab(k, true);
+  });
+  function selectTab(i, focus) {
+    var t = KITCHEN_TABS[i];
+    document.querySelectorAll("[data-tab]").forEach(function (b, j) { b.setAttribute("aria-selected", String(j === i)); b.tabIndex = j === i ? 0 : -1; if (j === i && focus) b.focus(); });
+    var panel = document.getElementById("panel-kitchen");
+    panel.setAttribute("aria-labelledby", "tab-" + t.id);
+    panel.innerHTML = TG.rail(TG.byCat(t.cats, 12), t.label + " products");
+    document.getElementById("kitchen-view").textContent = t.view;
+    TG.initRails();
+  }
+
+  /* --- state sheet --- */
+  var b = function (cls, label, cap, extra) { return '<div class="dz-cell"><span class="dz-cap">' + cap + '</span><div><a href="#" class="ui-btn ' + cls + '"' + (extra || "") + ">" + label + "</a></div></div>"; };
+  document.getElementById("sheet-buttons").innerHTML =
+    b("ui-btn--primary ui-btn--md", "Send an enquiry", "primary md: default") +
+    b("ui-btn--primary ui-btn--md is-hover", "Send an enquiry", "primary: hover (accent-hover)") +
+    b("ui-btn--primary ui-btn--md is-pressed", "Send an enquiry", "primary: pressed (darker, 1px down)") +
+    b("ui-btn--primary ui-btn--md is-focus", "Send an enquiry", "primary: keyboard focus (2px ring, 2px gap)") +
+    '<div class="dz-cell on-deep band-deep"><span class="dz-cap" style="color:#cdb7a8">primary on the deep band (P16), focus</span><div><a href="#" class="ui-btn ui-btn--primary ui-btn--md is-focus">Send an enquiry</a></div></div>' +
+    b("ui-btn--secondary ui-btn--md", "Book catering", "secondary md: default") +
+    b("ui-btn--secondary ui-btn--md is-hover", "Book catering", "secondary: hover (beige-soft)") +
+    b("ui-btn--secondary ui-btn--md is-pressed", "Book catering", "secondary: pressed (beige, 1px down)") +
+    b("ui-btn--quiet", "View all kitchen products", "quiet: default") +
+    b("ui-btn--quiet is-hover", "View all kitchen products", "quiet: hover (underline darkens)") +
+    b("ui-btn--chip ui-btn--sm", "Silk", "chip link: default (P12 border)") +
+    b("ui-btn--chip ui-btn--sm is-hover", "Silk", "chip: hover (ink border)") +
+    '<div class="dz-cell"><span class="dz-cap">secondary sm: disabled (aria-disabled, focusable)</span><div><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" aria-disabled="true">Sold out</button></div></div>' +
+    '<div class="dz-cell"><span class="dz-cap">secondary sm: loading (width kept)</span><div><button type="button" class="ui-btn ui-btn--secondary ui-btn--sm" aria-disabled="true">Checking stock…</button></div></div>' +
+    '<div class="dz-cell"><span class="dz-cap">tabs: selected / hover / focus</span><div class="tabs"><button class="tab" type="button" aria-selected="true">All</button><button class="tab" type="button" style="color:var(--text-primary)">Masalas</button><button class="tab is-focus" type="button" style="outline-offset:-2px">Pindi Vantalu</button></div></div>';
+
+  var hero = function (key, label, cap, cls, icon) {
+    return '<div class="dz-cell"><span class="dz-cap">' + cap + '</span><div class="hero-box" style="border-radius:4px;overflow:hidden"><div class="hero-slide is-current"><a href="#" tabindex="-1" aria-hidden="true"><img src="' + img(TG.BANNERS[key].src) + '" alt=""></a></div>' +
+      '<button type="button" class="hero-pause ' + (cls || "") + '" aria-label="' + label + '">' + (icon === "play" ? I.play : I.pause) + '<span class="tip" aria-hidden="true">' + label + "</span></button></div></div>";
+  };
+  document.getElementById("sheet-hero").innerHTML =
+    hero("original", "Pause the banner slideshow", "playing: HB-1, on cream", "", "pause") +
+    hero("handlooms", "Pause the banner slideshow", "hover: ink-hover fill + tooltip HB-3 (on dark saree cloth)", "show-tip", "pause") +
+    hero("pindi", "Pause the banner slideshow", "keyboard focus: two-tone ring (light / dark / light), 3:1 on every banner", "is-focus", "pause") +
+    hero("folk", "Play the banner slideshow", "paused by the person: play icon, HB-2", "", "play");
+
+  var c = function (slug, o, cap) { return '<div class="dz-cell"><span class="dz-cap">' + cap + "</span>" + TG.card(slug, o) + "</div>"; };
+  document.getElementById("sheet-cards").innerHTML =
+    c("sakinalu", {}, "default (chips, 1:1)") +
+    c("sakinalu", { hover: true }, "hover / focus: zoom 1.04, hairline darker, name underlined") +
+    c("ariselu", { state: "checking" }, "checking stock (disabled, width kept)") +
+    c("chekkalu", { state: "low", n: 2 }, "low stock badge (example n)") +
+    c("murukulu", { state: "soldout" }, "sold out (badge + grey button)") +
+    c("mutton-masala", { state: "added" }, "added: 1.5 s, then the stepper") +
+    c("mutton-masala", { state: "inbag", qty: 2 }, "in bag: ink stepper") +
+    c("boti-masala", { state: "limit" }, "at limit: + disabled, CD-4 notice") +
+    c("talakaya-masala", { state: "unpriced" }, "unpriced: Ask price (CD-3 label)") +
+    c("chicken-masala", { saved: true }, "saved: filled heart, aria-pressed (WL-6)") +
+    c("ikat-cotton-saree", {}, "handloom 4:5, long sizes wrap") +
+    c("telanganam-utsav-hamper", {}, "one size: text, no chips") +
+    c("nuvvula-undalu", { state: "broken" }, "photo failed: sand at the ratio");
+
+  document.getElementById("sheet-cat").innerHTML =
+    '<div class="dz-cell"><span class="dz-cap">default</span>' + mediaCard(CATS[1], "4-5") + "</div>" +
+    '<div class="dz-cell"><span class="dz-cap">hover / focus: zoom + cue underline darkens</span>' + mediaCard(CATS[1], "4-5", { hover: true }).replace('class="media-card is-hover"', 'class="media-card is-hover is-focus"') + "</div>" +
+    '<div class="dz-cell"><span class="dz-cap">image failed: text stays readable below</span>' + mediaCard(CATS[1], "4-5", { broken: true }) + "</div>" +
+    '<div class="dz-cell"><span class="dz-cap">story card 3:2 (P6)</span>' + mediaCard(STORIES[0], "3-2") + "</div>";
+
+  document.getElementById("sheet-news").innerHTML =
+    '<div class="dz-cell on-footer site-footer"><span class="dz-cap" style="color:#dccfc8">invalid (FT-4, FieldError inverse, aria-invalid)</span><div style="display:grid;gap:6px"><label class="sr-only" for="s-nl1">Email address</label><input id="s-nl1" class="ui-field ui-field--inverse" value="asha@" aria-invalid="true" aria-describedby="s-nl1e"><span class="field-error field-error--inverse" id="s-nl1e">' + I.alert + 'Enter an email address like name@example.com.</span></div><button class="ui-btn ui-btn--inverse ui-btn--md" type="button">Sign up</button></div>' +
+    '<div class="dz-cell on-footer site-footer"><span class="dz-cap" style="color:#dccfc8">sending (FT-5)</span><input class="ui-field ui-field--inverse" value="asha@example.com" aria-label="Email address"><button class="ui-btn ui-btn--inverse ui-btn--md" type="button" aria-busy="true" aria-disabled="true"><span class="ui-btn__stack"><span data-on="false">Sign up</span><span data-on="true">' + I.spinner + "Signing up…</span></span></button></div>" +
+    '<div class="dz-cell on-footer site-footer"><span class="dz-cap" style="color:#dccfc8">success (FT-7, kept)</span><p role="status" style="color:#fcfaf8">You’re on the list. See you at the next festival!</p></div>';
+
+  document.getElementById("hdr").innerHTML = TG.header({ active: null });
+  document.getElementById("ftr").innerHTML = TG.footer();
+
+  TG.initViewer({
+    title: "Home",
+    states: [
+      { id: "default", label: "Default: banner playing", group: "Banner" },
+      { id: "paused", label: "Banner paused by the person (HB-2)", group: "Banner" },
+      { id: "loading", label: "Loading: images reserve their space", group: "Page" },
+      { id: "image-error", label: "Category card photos fail", group: "Page" },
+      { id: "events-light", label: "Owner option: light Events band", group: "Page" },
+      { id: "stock", label: "Rail: checking / sold out / low stock", group: "Cards" },
+      { id: "added", label: "Rail: added / in bag / at limit (CD-2, CD-4)", group: "Cards" },
+      { id: "kitchen-empty", label: "Kitchen band empty (HM-14)", group: "Empty" },
+      { id: "gifts-empty", label: "Gifts band hidden (no products)", group: "Empty" }
+    ],
+    onState: render
+  });
+})();
+</script>
+</body>
+</html>
