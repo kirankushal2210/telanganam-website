@@ -3,21 +3,25 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import type { Product } from "@/data/catalog";
+import { showsVegMark, type Product } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
 import { useCart } from "@/context/CartContext";
 import { formatPrice, pricePer100g } from "@/lib/format";
 import { ApproxPrice } from "@/components/shop/ApproxPrice";
-import { MinusIcon, PlusIcon } from "@/components/brand/Icons";
+import { CheckIcon, MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
 import { WishlistButton } from "@/components/shop/WishlistButton";
 import { VegMark } from "@/components/shop/VegMark";
+import { Button } from "@/components/ui/Button";
+import { flyTo } from "@/lib/fly-to-bag";
 
 /* The product card used everywhere: photo first (1:1 for food and gifts,
    4:5 for handlooms, 8px corners, slow zoom on hover), then name, one line
    of description, the chosen size's real price with its price per 100 g,
-   the size choice and an outlined Add to bag that turns into a charcoal
-   quantity stepper. No box around the card: a grid of cards reads as a
+   the size choice and an outlined (secondary) Add to bag that turns into a
+   charcoal quantity stepper. Card buttons stay secondary on purpose: a grid
+   of 8–20 terracotta buttons would leave nothing standing out (Von
+   Restorff); terracotta is kept for the one main action of a page. No box around the card: a grid of cards reads as a
    shelf of products, not a page of panels. States come from real stock:
    loading, sold out, only N left, and "all available stock is in your bag". */
 
@@ -32,7 +36,12 @@ export function ProductTile({
   className?: string;
   priority?: boolean;
 }) {
-  const { addItem, setQty, getVariantQty } = useCart();
+  const { addItem, setQty, getVariantQty, dispatchWhatsApp } = useCart();
+  const mediaRef = useRef<HTMLDivElement>(null);
+  // "Added" for a moment after the Add to bag tap, then the count
+  const [justAdded, setJustAdded] = useState(false);
+  const addedTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(addedTimer.current), []);
   const [variantId, setVariantId] = useState(product.variants[0].id);
   const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0];
   const qty = getVariantQty(variant.id);
@@ -41,16 +50,24 @@ export function ProductTile({
   const loading = available === null;
   const atLimit = available !== null && qty >= Math.min(available, SITE_CONFIG.maxQtyPerLine);
   const unpriced = typeof price !== "number";
-  // Short sizes ("100 g", "1 kg") as buttons; longer names in a select
-  const sizesAsChips =
-    product.variants.length > 1 && product.variants.every((v) => v.weightOrMeasure.length <= 6);
+  // Up to three sizes as chips with the short measure ("250 g", "6.2 m");
+  // a select (16px) only for more than three
+  const sizesAsChips = product.variants.length > 1 && product.variants.length <= 3;
+  const longSizes = product.variants.some((v) => v.weightOrMeasure.length > 6);
   const href = `/shop/${product.slug}`;
 
-  const add = () => {
+  const add = (fromButton = false) => {
     setNotice("");
     if (atLimit) {
       setNotice("All available stock is already in your bag.");
       return;
+    }
+    if (fromButton) {
+      // Start the flight first so the bag badge waits for it to land
+      flyTo(mediaRef.current, "bag");
+      setJustAdded(true);
+      window.clearTimeout(addedTimer.current);
+      addedTimer.current = window.setTimeout(() => setJustAdded(false), 1500);
     }
     addItem({
       productId: product.id,
@@ -69,7 +86,7 @@ export function ProductTile({
 
   return (
     <article className={`${className} product-card relative flex flex-col`}>
-      <div className="card-media relative overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]">
+      <div ref={mediaRef} className="card-media relative overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]">
         <Link href={href} tabIndex={-1} aria-hidden="true" className={`relative block ${imageRatioFor(product)}`}>
           <Image
             src={product.image}
@@ -83,8 +100,8 @@ export function ProductTile({
         <WishlistButton productId={product.id} name={product.name} className="absolute right-2 top-2 z-10" />
         {soldOut || low ? (
           <span
-            className={`absolute left-2 top-2 rounded-[var(--radius-button)] px-2 py-1 text-xs font-semibold ${
-              soldOut ? "bg-[var(--ink)] text-[var(--on-ink)]" : "bg-[var(--surface)] text-[var(--accent-text)]"
+            className={`absolute left-2 top-2 rounded-[var(--radius-button)] px-2 py-1 text-[13px] font-semibold ${
+              soldOut ? "bg-[var(--ink)] text-[var(--on-ink)]" : "bg-[var(--surface)] text-[var(--text-primary)]"
             }`}
           >
             {soldOut ? "Sold out" : `Only ${available} left`}
@@ -94,12 +111,12 @@ export function ProductTile({
 
       <div className="flex flex-1 flex-col pt-3">
         <h3 className="flex items-start gap-1.5 text-[15px] font-semibold leading-snug text-[var(--text-primary)]">
-          {product.veg ? <VegMark kind={product.veg} compact size={14} className="mt-[3px] shrink-0" /> : null}
+          {product.veg && showsVegMark(product) ? <VegMark kind={product.veg} compact size={14} className="mt-[3px] shrink-0" /> : null}
           <Link href={href} className="line-clamp-2 hover:underline underline-offset-2">
             {product.name}
           </Link>
         </h3>
-        <p className="mt-1 line-clamp-1 text-[13px] text-[var(--text-muted)]">{product.shortDesc}</p>
+        <p className="mt-1 line-clamp-1 text-sm text-[var(--text-muted)]">{product.shortDesc}</p>
 
         <p aria-live="polite" className="mt-2 flex flex-wrap items-baseline gap-x-2 tabular-nums">
           <span className="text-[17px] font-semibold text-[var(--text-primary)]">{formatPrice(price)}</span>
@@ -109,23 +126,23 @@ export function ProductTile({
 
         <div className="mt-auto pt-3">
           {product.variants.length === 1 ? (
-            <p className="flex h-10 items-center text-[13px] text-[var(--text-muted)]">{variant.weightOrMeasure}</p>
+            <p className="flex h-11 items-center text-[15px] text-[var(--text-muted)]">{variant.weightOrMeasure}</p>
           ) : sizesAsChips ? (
             <div role="radiogroup" aria-label={`${product.name} size`} className="flex gap-1.5">
               {product.variants.map((v) => (
-                <button
+                <Button
                   key={v.id}
-                  type="button"
+                  variant="chip"
                   role="radio"
                   aria-checked={v.id === variant.id}
                   onClick={() => {
                     setVariantId(v.id);
                     setNotice("");
                   }}
-                  className="choice h-10 min-w-0 flex-1 px-1 text-[13px]"
+                  className={`min-w-0 flex-1 px-1 ${longSizes ? "whitespace-normal text-sm leading-tight" : ""}`}
                 >
                   {v.weightOrMeasure}
-                </button>
+                </Button>
               ))}
             </div>
           ) : (
@@ -136,11 +153,11 @@ export function ProductTile({
                 setNotice("");
               }}
               aria-label={`${product.name} size`}
-              className="h-10 w-full rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)] px-2 text-[13px] text-[var(--text-primary)] cursor-pointer"
+              className="ui-field min-h-11 px-2"
             >
               {product.variants.map((v) => (
                 <option key={v.id} value={v.id}>
-                  {v.label}
+                  {v.weightOrMeasure}
                 </option>
               ))}
             </select>
@@ -149,46 +166,67 @@ export function ProductTile({
           <div className="mt-2">
             {qty > 0 ? (
               <div className="flex items-center justify-between h-11 rounded-[var(--radius-button)] bg-[var(--ink)] text-[var(--on-ink)]">
-                <button
-                  type="button"
+                <Button
+                  variant="icon"
                   onClick={() => {
                     setNotice("");
                     setQty(variant.id, qty - 1);
                   }}
                   aria-label={`Remove one ${product.name}, ${variant.weightOrMeasure}`}
-                  className="grid place-items-center w-11 h-full rounded-l-[var(--radius-button)] hover:bg-[var(--ink-hover)] cursor-pointer"
+                  className="text-[var(--on-ink)] hover:bg-[var(--ink-hover)] rounded-r-none"
                 >
-                  <MinusIcon className="w-4 h-4" />
-                </button>
-                <span className="text-sm font-semibold tabular-nums" aria-live="polite">
-                  <span key={qty} className="juice-pop">{qty}</span> in bag
+                  <MinusIcon className="w-5 h-5" />
+                </Button>
+                <span className="inline-flex items-center gap-1 text-[15px] font-semibold tabular-nums" aria-live="polite">
+                  {justAdded ? (
+                    <>
+                      <CheckIcon className="w-4 h-4" /> Added
+                    </>
+                  ) : (
+                    <>
+                      <span key={qty} className="juice-pop">{qty}</span> in bag
+                    </>
+                  )}
                 </span>
-                <button
-                  type="button"
-                  onClick={add}
+                <Button
+                  variant="icon"
+                  onClick={() => add()}
                   disabled={atLimit}
                   aria-label={`Add one more ${product.name}, ${variant.weightOrMeasure}`}
-                  className="grid place-items-center w-11 h-full rounded-r-[var(--radius-button)] hover:bg-[var(--ink-hover)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="text-[var(--on-ink)] hover:bg-[var(--ink-hover)] rounded-l-none aria-disabled:text-[var(--on-ink)] aria-disabled:opacity-40"
                 >
-                  <PlusIcon className="w-4 h-4" />
-                </button>
+                  <PlusIcon className="w-5 h-5" />
+                </Button>
               </div>
+            ) : unpriced && !loading ? (
+              <Button
+                variant="whatsapp"
+                size="sm"
+                full
+                icon={<MessageIcon className="w-5 h-5" />}
+                onClick={() =>
+                  dispatchWhatsApp(`Namaste Telanganam. Please share the price of ${product.name} (${variant.label}).`)
+                }
+              >
+                Ask price
+              </Button>
             ) : (
-              <button
-                type="button"
-                onClick={add}
-                disabled={loading || soldOut || unpriced}
+              <Button
+                variant="secondary"
+                size="sm"
+                full
+                onClick={() => add(true)}
+                disabled={loading || soldOut}
                 // The accessible name starts with the visible text (WCAG 2.5.3); a
                 // disabled button keeps just its visible text
-                aria-label={loading || soldOut || unpriced ? undefined : `Add to bag: ${product.name}, ${variant.weightOrMeasure}`}
-                className="btn btn-outline w-full"
+                aria-label={loading || soldOut ? undefined : `Add to bag: ${product.name}, ${variant.weightOrMeasure}`}
               >
-                {loading ? "Checking stock…" : soldOut ? "Sold out" : unpriced ? "Price on WhatsApp" : "Add to bag"}
-              </button>
+                {loading ? "Checking stock…" : soldOut ? "Sold out" : "Add to bag"}
+              </Button>
             )}
           </div>
           {notice ? (
-            <p role="status" className="mt-2 text-xs font-medium text-[var(--accent-text)]">
+            <p role="status" className="mt-2 text-sm font-medium text-[var(--text-primary)]">
               {notice}
             </p>
           ) : null}
@@ -267,8 +305,9 @@ export function ProductRow({ products, label }: { products: Product[]; label: st
     for (const ms of [60, 250, 500, 900]) window.setTimeout(measure, ms);
   };
 
+  // Floating arrows over the photos: icon buttons with a visible circle
   const ARROW =
-    "absolute top-[30%] z-10 grid place-items-center w-11 h-11 rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[0_4px_14px_rgba(37,33,30,0.18)] hover:bg-[var(--ink)] hover:text-[var(--on-ink)] cursor-pointer transition-colors duration-150";
+    "absolute top-[30%] z-10 rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[0_4px_14px_rgba(37,33,30,0.18)] hover:bg-[var(--ink)] hover:text-[var(--on-ink)]";
 
   return (
     <div role="group" aria-label={label} className="relative">
@@ -286,18 +325,18 @@ export function ProductRow({ products, label }: { products: Product[]; label: st
         ))}
       </ul>
       {canPrev ? (
-        <button type="button" onClick={() => move(-1)} aria-label={`Previous ${label}`} className={`${ARROW} left-1 lg:-left-5`}>
+        <Button variant="icon" onClick={() => move(-1)} aria-label={`Previous ${label}`} className={`${ARROW} left-1 lg:-left-5`}>
           <svg viewBox="0 0 24 24" aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="m15 6-6 6 6 6" />
           </svg>
-        </button>
+        </Button>
       ) : null}
       {canNext ? (
-        <button type="button" onClick={() => move(1)} aria-label={`Next ${label}`} className={`${ARROW} right-1 lg:-right-5`}>
+        <Button variant="icon" onClick={() => move(1)} aria-label={`Next ${label}`} className={`${ARROW} right-1 lg:-right-5`}>
           <svg viewBox="0 0 24 24" aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="m9 6 6 6-6 6" />
           </svg>
-        </button>
+        </Button>
       ) : null}
     </div>
   );

@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CATEGORIES, PRODUCTS, type Product, type ProductCategory } from "@/data/catalog";
 import { ProductGrid } from "@/components/shop/ProductRail";
@@ -10,6 +9,7 @@ import { CloseIcon, SearchIcon } from "@/components/brand/Icons";
 import { effectivePrice, isHidden, useStore } from "@/lib/store/store";
 import { matchesQuery } from "@/lib/search";
 import { SHOP_SECTIONS, type ShopSection } from "@/data/sections";
+import { Button, ButtonLink } from "@/components/ui/Button";
 
 /* Collection listing for Telanganam Kitchen, Handlooms, Gifts and All
    products / search. Every filter comes from real catalog fields and lives
@@ -257,27 +257,21 @@ export function CatalogView({
               defaultValue={query}
               key={query}
               placeholder="Search products"
-              className="w-full sm:w-72 h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)] pl-9 pr-3 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
+              className="ui-field w-full sm:w-72 pl-9"
             />
           </form>
         </div>
       ) : null}
       {groups.map((g) => (
         <fieldset key={g.key}>
-          <legend className="text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]">{g.label}</legend>
+          <legend className="text-[15px] font-semibold text-[var(--text-primary)]">{g.label}</legend>
           <div className="mt-2 flex flex-wrap gap-2">
             {g.options.map((o) => {
               const on = active[g.key] === o.value;
               return (
-                <button
-                  key={o.value}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setParam(g.key, on ? null : o.value)}
-                  className="choice h-10 rounded-full px-4 text-sm"
-                >
+                <Button key={o.value} variant="chip" aria-pressed={on} onClick={() => setParam(g.key, on ? null : o.value)}>
                   {o.label}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -294,22 +288,25 @@ export function CatalogView({
         {hasFilters ? <div className="hidden lg:flex flex-wrap items-end gap-x-10 gap-y-5 mb-6">{controls}</div> : null}
 
         {/* Count, mobile filter button and sort */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4">
-          <p aria-live="polite" className="text-sm text-[var(--text-muted)]">
+        {/* On phones this row stays pinned under the header while the grid
+            scrolls, so Filter and sort are always one tap away */}
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4 max-lg:sticky max-lg:top-[var(--header-h,0px)] max-lg:z-20 max-lg:-mx-4 max-lg:px-4 max-lg:pt-3 max-lg:bg-[var(--bg)] sm:max-lg:-mx-6 sm:max-lg:px-6">
+          <p aria-live="polite" className="text-[15px] text-[var(--text-muted)]">
             {results.length} {results.length === 1 ? "product" : "products"}
           </p>
           <div className="flex items-center gap-2">
             {hasFilters ? (
-              <button
+              <Button
                 ref={filterButtonRef}
-                type="button"
+                variant="secondary"
+                size="sm"
                 onClick={() => setDrawerOpen(true)}
                 aria-haspopup="dialog"
-                className="lg:hidden btn btn-quiet"
+                className="lg:hidden px-4"
               >
-                {!section ? "Search & filter" : "Filter"}
+                {!section ? "Search and filter" : "Filter"}
                 {activeCount ? ` (${activeCount})` : ""}
-              </button>
+              </Button>
             ) : null}
             <label htmlFor="catalog-sort" className="sr-only">
               Sort products
@@ -318,7 +315,7 @@ export function CatalogView({
               id="catalog-sort"
               value={sort}
               onChange={(e) => setParam("sort", e.target.value === "featured" ? null : e.target.value)}
-              className="h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)] px-3 text-sm text-[var(--text-primary)] cursor-pointer"
+              className="ui-field h-11 w-auto cursor-pointer"
             >
               <option value="featured">Featured</option>
               <option value="price-asc">Price: low to high</option>
@@ -330,36 +327,34 @@ export function CatalogView({
         {activeCount || query ? (
           <div className="mt-4 flex flex-wrap items-center gap-2">
             {query ? (
-              <button
-                type="button"
+              <Button
+                variant="chip"
+                aria-pressed={true}
                 onClick={() => setParam("q", null)}
-                aria-label={`Remove search ${query}`}
-                className="inline-flex items-center gap-1.5 h-9 rounded-full bg-[var(--ink)] px-3.5 text-sm text-[var(--on-ink)] cursor-pointer hover:bg-[var(--ink-hover)]"
+                aria-label={`Remove search: ${query}`}
+                iconAfter={<CloseIcon className="w-4 h-4" />}
               >
-                &ldquo;{query}&rdquo; <CloseIcon className="w-3.5 h-3.5" />
-              </button>
+                &ldquo;{query}&rdquo;
+              </Button>
             ) : null}
             {Object.entries(active).map(([k, v]) => {
               const label = groups.find((g) => g.key === k)?.options.find((o) => o.value === v)?.label ?? v;
               return (
-                <button
+                <Button
                   key={k}
-                  type="button"
+                  variant="chip"
+                  aria-pressed={true}
                   onClick={() => setParam(k, null)}
-                  aria-label={`Remove filter ${label}`}
-                  className="inline-flex items-center gap-1.5 h-9 rounded-full bg-[var(--ink)] px-3.5 text-sm text-[var(--on-ink)] cursor-pointer hover:bg-[var(--ink-hover)]"
+                  aria-label={`Remove filter: ${label}`}
+                  iconAfter={<CloseIcon className="w-4 h-4" />}
                 >
-                  {label} <CloseIcon className="w-3.5 h-3.5" />
-                </button>
+                  {label}
+                </Button>
               );
             })}
-            <button
-              type="button"
-              onClick={clearAll}
-              className="h-9 px-2 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 cursor-pointer hover:text-[var(--accent-text)]"
-            >
+            <Button variant="quiet" onClick={clearAll}>
               Clear all
-            </button>
+            </Button>
           </div>
         ) : null}
 
@@ -381,13 +376,9 @@ export function CatalogView({
                   <p className="mt-1 text-sm text-[var(--text-muted)]">Try fewer filters or another word.</p>
                 </>
               )}
-              <button
-                type="button"
-                onClick={clearAll}
-                className="mt-5 btn btn-outline"
-              >
+              <Button variant="secondary" size="md" onClick={clearAll} className="mt-5">
                 Clear filters
-              </button>
+              </Button>
             </div>
           ) : grouped ? (
             <div className="space-y-12">
@@ -419,12 +410,9 @@ export function CatalogView({
               Pindi vantalu tins, masala boxes and ikat trunks for weddings and corporate gifting.
             </p>
           </div>
-          <Link
-            href="/book?service=Pindi+vantalu+(festival+%2F+bulk+order)"
-            className="shrink-0 btn btn-outline"
-          >
+          <ButtonLink href="/book?service=Pindi+vantalu+(festival+%2F+bulk+order)" variant="secondary" size="md" className="shrink-0">
             Request bulk quote
-          </Link>
+          </ButtonLink>
         </div>
 
         {drawerOpen ? (
@@ -481,26 +469,18 @@ function FilterDrawer({ onClose, count, children }: { onClose: () => void; count
         className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[var(--radius-editorial)] bg-[var(--surface)] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-between">
-          <h2 id="filter-drawer-title" className="font-sans text-base font-semibold text-[var(--text-primary)]">
+          <h2 id="filter-drawer-title" className="font-sans text-lg font-semibold text-[var(--text-primary)]">
             Filter
           </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close filters"
-            className="grid place-items-center w-11 h-11 rounded-[var(--radius-button)] hover:bg-[var(--surface-subtle)] cursor-pointer"
-          >
-            <CloseIcon className="w-5 h-5" />
-          </button>
+          <Button variant="icon" onClick={onClose} aria-label="Close filters" className="-mr-2">
+            <CloseIcon className="w-6 h-6" />
+          </Button>
         </div>
         <div className="mt-2 space-y-6">{children}</div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="mt-6 w-full btn btn-ink btn-lg"
-        >
+        {/* The button says what you get: the live count */}
+        <Button variant="primary" size="lg" full onClick={onClose} className="mt-6">
           Show {count} {count === 1 ? "product" : "products"}
-        </button>
+        </Button>
       </div>
     </div>
   );

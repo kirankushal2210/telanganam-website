@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store/store";
 import { findOrder, markPaid } from "@/lib/store/orders";
@@ -13,9 +12,9 @@ import { trackingLink } from "@/lib/receipt";
 import { payOrder, useOnlinePayment, type PayResult } from "@/lib/payments/client";
 import { SITE_CONFIG } from "@/data/config";
 import type { Order } from "@/lib/store/types";
+import { Button, ButtonLink } from "@/components/ui/Button";
 
-const BTN = "control-transition inline-flex items-center gap-2 rounded-lg px-5 py-3 text-sm font-medium cursor-pointer";
-const OUTLINE = `${BTN} border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]`;
+const COPIED = "Tracking link copied.";
 
 export function OrderConfirmedClient() {
   const params = useSearchParams();
@@ -26,6 +25,8 @@ export function OrderConfirmedClient() {
   const { dispatchWhatsApp } = useCart();
   const order = state.ready ? findOrder(state, number) : undefined;
   const [copied, setCopied] = useState("");
+  // When a payment is still due, Pay is the one primary button on the page
+  const online = useOnlinePayment();
 
   if (!state.ready) {
     return (
@@ -44,9 +45,9 @@ export function OrderConfirmedClient() {
         <p className="mt-3 text-[var(--text-muted)]">
           Use order tracking with your order number and mobile number.
         </p>
-        <Link href="/track" className="control-transition mt-6 inline-flex rounded-lg bg-[var(--accent)] px-6 py-3 text-sm font-medium text-white hover:bg-[var(--accent-hover)]">
+        <ButtonLink href="/track" variant="primary" size="md" className="mt-6">
           Track an order
-        </Link>
+        </ButtonLink>
       </div>
     );
   }
@@ -68,7 +69,7 @@ export function OrderConfirmedClient() {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(link);
-      setCopied("Tracking link copied.");
+      setCopied(COPIED);
     } catch {
       setCopied("Open Track this order and copy the link from the address bar.");
     }
@@ -95,27 +96,32 @@ export function OrderConfirmedClient() {
 
         <PaymentPanel order={order} autoPay={autoPay && isNew} />
 
-        <div className="mt-6 flex flex-wrap gap-3">
-          <button type="button" onClick={sendOnWhatsApp} className={`${BTN} bg-[var(--semantic-positive)] text-white hover:bg-[var(--semantic-positive-hover)]`}>
-            <MessageIcon className="w-4 h-4" /> Send order on WhatsApp
-          </button>
-          <Link href={order.receipt ? `/track?r=${order.receipt}` : `/track?no=${encodeURIComponent(order.number)}`} className={OUTLINE}>
+        {/* Next steps: tracking (the main one), WhatsApp, then the small ones */}
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <ButtonLink
+            href={order.receipt ? `/track?r=${order.receipt}` : `/track?no=${encodeURIComponent(order.number)}`}
+            variant={paid || !online?.enabled ? "primary" : "secondary"}
+            size="md"
+          >
             Track this order
-          </Link>
+          </ButtonLink>
+          <Button variant="whatsapp" size="md" onClick={sendOnWhatsApp} icon={<MessageIcon className="w-5 h-5" />}>
+            Send order details on WhatsApp
+          </Button>
           {link ? (
-            <button type="button" onClick={copyLink} className={OUTLINE}>
+            <Button variant="secondary" size="md" onClick={copyLink} success={copied === COPIED} successLabel="Link copied">
               Copy tracking link
-            </button>
+            </Button>
           ) : null}
-          <button type="button" onClick={() => window.print()} className={OUTLINE}>
+          <Button variant="quiet" onClick={() => window.print()}>
             Print summary
-          </button>
-          <Link href="/shop" className="control-transition inline-flex rounded-lg px-5 py-3 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]">
-            Continue shopping
-          </Link>
+          </Button>
+          <ButtonLink href="/shop" variant="quiet">
+            Keep shopping
+          </ButtonLink>
         </div>
         {copied ? (
-          <p role="status" className="mt-3 text-sm text-[var(--text-secondary)]">{copied}</p>
+          <p role="status" className="mt-3 text-[15px] text-[var(--text-secondary)]">{copied}</p>
         ) : null}
         {isNew ? (
           <p className="mt-3 max-w-[60ch] text-sm text-[var(--text-muted)]">
@@ -130,7 +136,7 @@ export function OrderConfirmedClient() {
   );
 }
 
-/* Payment: a Pay now button that opens Razorpay when online payment is on
+/* Payment: a Pay ₹total button that opens Razorpay when online payment is on
    (started on its own straight after checkout), with success and failure
    messages; otherwise the UPI-link note. */
 function PaymentPanel({ order, autoPay }: { order: Order; autoPay: boolean }) {
@@ -207,9 +213,9 @@ function PaymentPanel({ order, autoPay }: { order: Order; autoPay: boolean }) {
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {result?.status !== "unavailable" ? (
-          <button type="button" onClick={pay} disabled={paying} className={`${BTN} bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)] disabled:opacity-60`}>
-            {paying ? "Opening payment…" : result ? "Try again" : `Pay now · ${formatInr(order.total)}`}
-          </button>
+          <Button variant="primary" size="lg" onClick={pay} loading={paying} loadingLabel="Opening secure payment…">
+            {result ? `Try again · ${formatInr(order.total)}` : `Pay ${formatInr(order.total)}`}
+          </Button>
         ) : null}
         {result ? (
           <span className="self-center text-[var(--text-muted)]">or ask for a UPI link on WhatsApp below.</span>

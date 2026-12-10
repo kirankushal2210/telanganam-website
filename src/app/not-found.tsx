@@ -1,14 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
   title: "Page not found",
 };
-
-const PRIMARY_BUTTON =
-  "control-transition inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-6 py-3 text-sm sm:text-base font-medium text-white hover:bg-[var(--accent-hover)]";
-const SECONDARY_BUTTON =
-  "control-transition inline-flex items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-6 py-3 text-sm sm:text-base font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]";
 
 // Shown for any address that doesn't exist, and for unknown product links
 export default function NotFound() {
@@ -23,12 +19,12 @@ export default function NotFound() {
         is still in the shop.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <Link href="/shop" className={PRIMARY_BUTTON}>
-          Go to the shop
-        </Link>
-        <Link href="/" className={SECONDARY_BUTTON}>
+        <ButtonLink href="/shop" variant="primary" size="md">
+          Browse the shop
+        </ButtonLink>
+        <ButtonLink href="/" variant="secondary" size="md">
           Back to home
-        </Link>
+        </ButtonLink>
       </div>
       <p className="mt-10 text-sm text-[var(--text-muted)]">
         Planning an occasion?{" "}

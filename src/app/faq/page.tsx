@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 import type { Metadata } from "next";
 import { IkatBand } from "@/components/brand/IkatBand";
 
@@ -71,18 +71,12 @@ export default function FaqPage() {
               Still planning an order or event?
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link
-                href="/shop"
-                className="control-transition rounded-lg bg-[var(--accent)] px-5 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
-              >
-                Visit shop
-              </Link>
-              <Link
-                href="/book"
-                className="control-transition rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
-              >
-                Book event
-              </Link>
+              <ButtonLink href="/shop" variant="primary" size="md">
+                Browse the shop
+              </ButtonLink>
+              <ButtonLink href="/book" variant="secondary" size="md">
+                Plan an event
+              </ButtonLink>
             </div>
           </div>
         </div>

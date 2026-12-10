@@ -42,10 +42,10 @@ export function EventTiles({
               <Heading className={`font-display text-2xl leading-tight ${dark ? "text-[var(--on-forest)]" : "text-[var(--text-primary)]"}`}>
                 {p.label}
               </Heading>
-              <p className={`mt-1 text-sm leading-snug ${dark ? "text-[var(--on-forest-muted)]" : "text-[var(--text-muted)]"}`}>
+              <p className={`mt-1 text-[15px] leading-snug ${dark ? "text-[var(--on-forest-muted)]" : "text-[var(--text-muted)]"}`}>
                 {p.line}
               </p>
-              <span className={`mt-3 inline-flex items-center min-h-11 text-sm font-semibold underline underline-offset-4 ${dark ? "text-[var(--turmeric)]" : "text-[var(--accent-text)]"}`}>
+              <span className={`mt-2 inline-flex items-center min-h-11 text-base font-semibold underline underline-offset-4 ${dark ? "text-[var(--on-forest)]" : "text-[var(--text-primary)]"}`}>
                 {p.id === "artists" ? "See the artists" : `Explore ${p.label.toLowerCase()}`}
               </span>
             </div>

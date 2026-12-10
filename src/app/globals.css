@@ -49,9 +49,25 @@
   --semantic-error: #b42318;
   --semantic-error-tint: #fdecea;
   /* Shapes */
-  --radius-button: 4px;
+  --radius-button: 4px; /* every button, chip, stepper and field */
   --radius-card: 8px;
   --radius-editorial: 14px;
+
+  /* Buttons (src/components/ui/Button.tsx, DESIGN.md "Buttons").
+     Heights are the same on phone and desktop; nothing goes below 44px. */
+  --btn-h-lg: 52px; /* the main commerce action: Add to bag, Go to checkout, Pay */
+  --btn-h-md: 48px; /* forms, sheets, a second button beside a large one */
+  --btn-h-sm: 44px; /* cards, chips, steppers, quiet links, icon hit area */
+  --btn-font-size: 1rem;
+  --btn-font-weight: 600;
+  --on-accent: #ffffff;
+  --accent-pressed: #5e1f19; /* 12.46:1 with white */
+  /* WhatsApp green that carries white text (5.33:1). Brand #25d366 is only
+     1.98:1 with white, so it is never a fill behind words. */
+  --whatsapp: #1e7a4a;
+  --whatsapp-hover: #17613a;
+  /* Keyboard focus: 2px ring, 2px away from the control */
+  --focus-ring: #25211e;
 
   /* Logo mask colour: the brick red of the logo artwork */
   --logo: #934e42;
@@ -95,8 +111,12 @@ html[data-site-theme="brown"] {
   --text-primary: #f6eade; /* 15.9:1 on --bg */
   --text-muted: #cdb7a8; /* 9.4:1 on --bg */
 
-  --accent: #954d41; /* brand brown stays the button colour */
-  --accent-hover: #a65a4c;
+  /* Button fill lifted so the shape stands out from the page (3.59:1 vs
+     --bg) while white words on it stay readable (5.01:1) */
+  --accent: #a65a4c;
+  --accent-hover: #b0604f; /* 4.53:1 with white */
+  --accent-pressed: #954d41;
+  --focus-ring: #f6eade;
   --accent-tint: #3d231d;
   --accent-text: #e6a593; /* light terracotta for text on dark, 8.3:1 */
   --semantic-positive-tint: #16301f;
@@ -187,9 +207,10 @@ body {
   }
 }
 
-/* Visible keyboard focus everywhere */
+/* Visible keyboard focus everywhere: a 2px ring in ink (light text on the
+   dark header and footer), never the accent, so it reads on terracotta too */
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -231,19 +252,15 @@ h4 {
   );
 }
 
-/* Uniform control feedback using single easing curve */
+/* Uniform control feedback using single easing curve (colours only: a
+   pressed control darkens, it does not bounce) */
 .control-transition {
   touch-action: manipulation;
   transition:
-    transform 120ms var(--ease-out),
     background-color 150ms var(--ease-out),
     border-color 150ms var(--ease-out),
     color 150ms var(--ease-out),
     opacity 150ms var(--ease-out);
-}
-
-.control-transition:active {
-  transform: scale(0.985);
 }
 
 /* Grouping panel for forms and order summaries: a tone step, no border or shadow */
@@ -273,16 +290,6 @@ h4 {
   }
   .hero-enter {
     animation: none;
-  }
-  .control-transition {
-    transition:
-      background-color 120ms ease,
-      border-color 120ms ease,
-      color 120ms ease,
-      opacity 120ms ease;
-  }
-  .control-transition:active {
-    transform: none;
   }
 }
 
@@ -341,6 +348,7 @@ h4 {
 .site-footer {
   --forest: #241008;
   --on-forest-muted: #dccfc8;
+  --focus-ring: #fcfaf8;
 }
 
 /* Main header (logo row, brand line, category row): dark brown #25211e.
@@ -355,6 +363,7 @@ h4 {
   --border: rgba(243, 233, 220, 0.14);
   --brand-line: #c9a24a;
   --logo: #d9826b;
+  --focus-ring: #f3e9dc;
   background-color: #25211e;
 }
 .top-band .brand-text {
@@ -370,6 +379,7 @@ h4 {
   --accent-text: #8b3026;
   --surface-subtle: #f4f4f4;
   --border: rgba(56, 37, 28, 0.12);
+  --focus-ring: #25211e;
 }
 
 /* Top strip: beige band with the section tabs (Events · Food · Handlooms,
@@ -417,13 +427,11 @@ span.juice-pop:not(.absolute) {
 [role="status"] {
   animation: juiceIn 260ms var(--ease-out);
 }
-@layer base {
-  button {
-    transition: scale 120ms var(--ease-out);
-  }
-  button:not(:disabled):active {
-    scale: 0.96;
-  }
+/* While a product flies to the bag (src/lib/fly-to-bag.ts) the bag badge
+   waits; it pops when the flight lands, so the two read as one movement */
+html[data-bag-flight] [data-bag-badge],
+html[data-wish-flight] [data-wishlist-badge] {
+  animation: none;
 }
 @media (hover: hover) {
   .juice-lift {
@@ -458,106 +466,310 @@ span.juice-pop:not(.absolute) {
   }
 }
 
-/* Buttons: one system for every buying action.
-     .btn-primary  terracotta, the one action that moves an order forward
-                   (Add to bag on a product page, Checkout, Place order)
-     .btn-ink      charcoal, the strong second action (Buy now)
-     .btn-outline  charcoal outline, actions repeated across a grid (Add to
-                   bag on a card) so a page of cards stays calm
-     .btn-quiet    hairline border, minor actions (View bag, Clear filters)
-   Sizes: default 44px, .btn-lg 48px. In the components layer so a utility
-   (w-full, mt-3, px-*) can still adjust one button. */
+/* Buttons: the one system (DESIGN.md "Buttons"). Use it through
+   src/components/ui/Button.tsx (Button, ButtonLink, buttonClasses), not by
+   writing these class names by hand.
+     primary        terracotta fill: the one main action on a screen
+     secondary      white, 1px ink border: the second choice beside it
+     quiet          underlined text with a 44px hit area: low-priority actions
+     icon           44 × 44, icon only, always with an aria-label
+     whatsapp       secondary look, WhatsApp glyph in WhatsApp green
+     whatsapp-solid green fill, only where WhatsApp is the main action
+     danger         red text (red outline at md/lg): remove, cancel
+     chip           a choice among options; ink border + beige when chosen
+     inverse        light outline for the dark footer
+   Sizes: lg 52px · md 48px · sm 44px · icon 44 × 44. Labels 16px / 600,
+   sentence case. In the components layer so a utility (w-full, mt-3) can
+   still adjust one button. */
 @layer components {
-  .btn {
+  .ui-btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 2.75rem;
-    padding: 0 1.25rem;
-    border: 1.5px solid transparent;
+    min-height: var(--btn-h-sm);
+    padding: 0 1rem;
+    border: 1px solid transparent;
     border-radius: var(--radius-button);
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1.2;
-    letter-spacing: 0.01em;
+    font-family: var(--font-sans);
+    font-size: var(--btn-font-size);
+    font-weight: var(--btn-font-weight);
+    line-height: 1.25;
+    letter-spacing: 0;
     text-align: center;
+    text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
     touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
     transition:
       background-color 150ms var(--ease-out),
       border-color 150ms var(--ease-out),
       color 150ms var(--ease-out),
-      scale 120ms var(--ease-out);
+      text-decoration-color 150ms var(--ease-out),
+      translate 100ms var(--ease-out);
   }
-  .btn-lg {
-    min-height: 3rem;
-    padding: 0 1.5rem;
-    font-size: 0.9375rem;
+  /* Pressed: darker and 1px down, shown at once; no bounce */
+  .ui-btn:active:not([aria-disabled="true"]):not([aria-busy="true"]) {
+    translate: 0 1px;
   }
-  .btn-primary {
-    background: var(--accent);
-    color: #ffffff;
+  .ui-btn--lg {
+    min-height: var(--btn-h-lg);
+    padding-inline: 1.5rem;
   }
-  .btn-primary:hover {
-    background: var(--accent-hover);
+  .ui-btn--md {
+    min-height: var(--btn-h-md);
+    padding-inline: 1.25rem;
   }
-  .btn-ink {
-    background: var(--ink);
-    color: var(--on-ink);
+  .ui-btn--sm {
+    min-height: var(--btn-h-sm);
+    padding-inline: 1rem;
   }
-  .btn-ink:hover {
-    background: var(--ink-hover);
+  .ui-btn--icon {
+    width: var(--btn-h-sm);
+    height: var(--btn-h-sm);
+    min-height: 0;
+    padding: 0;
+    flex-shrink: 0;
   }
-  .btn-outline {
-    border-color: var(--ink);
-    color: var(--ink);
-    background: transparent;
-  }
-  .btn-outline:hover {
-    background: var(--ink);
-    color: var(--on-ink);
-  }
-  .btn-quiet {
-    border-color: var(--border-strong);
-    color: var(--text-primary);
-    background: var(--surface);
-  }
-  .btn-quiet:hover {
-    border-color: var(--text-primary);
-  }
-  .btn:disabled,
-  .btn[aria-disabled="true"] {
-    background: var(--surface-subtle);
-    border-color: transparent;
-    color: var(--text-muted);
-    cursor: not-allowed;
+  .ui-btn--full {
+    width: 100%;
   }
 
-  /* A choice among options (pack size, filter): hairline when off, charcoal
-     outline on a beige fill when chosen */
-  .choice {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius-button);
-    background: var(--surface);
-    color: var(--text-primary);
-    cursor: pointer;
-    transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+  .ui-btn--primary {
+    background: var(--accent);
+    color: var(--on-accent);
   }
-  .choice:hover {
+  .ui-btn--primary:active {
+    background: var(--accent-pressed);
+  }
+
+  .ui-btn--secondary,
+  .ui-btn--whatsapp {
+    background: var(--surface);
+    color: var(--ink);
     border-color: var(--ink);
   }
-  .choice[aria-checked="true"],
-  .choice[aria-pressed="true"] {
+  .ui-btn--secondary:active,
+  .ui-btn--whatsapp:active {
+    background: var(--beige);
+  }
+  .ui-btn--whatsapp svg {
+    color: var(--whatsapp);
+  }
+
+  .ui-btn--whatsapp-solid {
+    background: var(--whatsapp);
+    color: #ffffff;
+  }
+
+  .ui-btn--quiet,
+  .ui-btn--danger {
+    background: transparent;
+    padding-inline: 0.25rem;
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+  .ui-btn--quiet {
+    color: var(--text-primary);
+    text-decoration-color: var(--border-strong);
+  }
+  .ui-btn--danger {
+    color: var(--semantic-error);
+    text-decoration-color: color-mix(in srgb, var(--semantic-error) 40%, transparent);
+  }
+  /* A danger button at md or lg is a confirmation (Cancel order): outlined */
+  .ui-btn--danger.ui-btn--md,
+  .ui-btn--danger.ui-btn--lg {
+    border-color: currentColor;
+    padding-inline: 1.25rem;
+    text-decoration-line: none;
+  }
+
+  .ui-btn--icon {
+    background: transparent;
+    color: var(--text-primary);
+  }
+
+  .ui-btn--chip {
+    background: var(--surface);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    padding-inline: 0.875rem;
+  }
+  .ui-btn--chip[aria-pressed="true"],
+  .ui-btn--chip[aria-checked="true"],
+  .ui-btn--chip[aria-selected="true"],
+  .ui-btn--chip[aria-current="page"],
+  .ui-btn--chip[aria-current="true"],
+  .ui-btn--chip.is-selected {
     border-color: var(--ink);
     box-shadow: inset 0 0 0 1px var(--ink);
     background: var(--beige-soft);
     font-weight: 600;
   }
+
+  .ui-btn--inverse {
+    background: transparent;
+    color: var(--on-forest);
+    border-color: currentColor;
+  }
+
+  /* Hover only where a pointer hovers, so a tapped button doesn't stay "hovered" */
+  @media (hover: hover) {
+    .ui-btn--primary:hover {
+      background: var(--accent-hover);
+    }
+    .ui-btn--secondary:hover,
+    .ui-btn--whatsapp:hover {
+      background: var(--beige-soft);
+    }
+    .ui-btn--whatsapp-solid:hover {
+      background: var(--whatsapp-hover);
+    }
+    .ui-btn--quiet:hover,
+    .ui-btn--danger:hover {
+      text-decoration-color: currentColor;
+    }
+    .ui-btn--danger.ui-btn--md:hover,
+    .ui-btn--danger.ui-btn--lg:hover {
+      background: var(--semantic-error-tint);
+    }
+    .ui-btn--icon:hover {
+      background: var(--surface-subtle);
+    }
+    .ui-btn--chip:hover {
+      border-color: var(--ink);
+    }
+    .ui-btn--inverse:hover {
+      background: var(--on-forest);
+      color: var(--forest);
+    }
+  }
+
+  /* Disabled: grey and still readable (5.84:1), focusable through
+     aria-disabled, never in the accent colour. Doubled class so it beats hover. */
+  .ui-btn.ui-btn[aria-disabled="true"],
+  .ui-btn.ui-btn:disabled {
+    cursor: not-allowed;
+  }
+  .ui-btn.ui-btn:is(.ui-btn--primary, .ui-btn--secondary, .ui-btn--whatsapp, .ui-btn--whatsapp-solid, .ui-btn--chip):is([aria-disabled="true"], :disabled) {
+    background: var(--surface-subtle);
+    color: var(--text-muted);
+    border-color: var(--border-strong);
+    box-shadow: none;
+  }
+  .ui-btn.ui-btn:is(.ui-btn--quiet, .ui-btn--danger, .ui-btn--icon, .ui-btn--inverse):is([aria-disabled="true"], :disabled) {
+    background: transparent;
+    color: var(--text-muted);
+    text-decoration-color: transparent;
+    opacity: 0.7;
+  }
+  .ui-btn[aria-busy="true"] {
+    cursor: progress;
+  }
+
+  /* Loading and success labels share one grid cell with the normal label,
+     so the button keeps the width of its widest label and never jumps */
+  .ui-btn__stack {
+    display: inline-grid;
+  }
+  .ui-btn__stack > * {
+    grid-area: 1 / 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+  .ui-btn__stack > [data-on="false"] {
+    visibility: hidden;
+  }
+  .ui-spinner {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    animation: uiSpin 700ms linear infinite;
+  }
+
+  /* Text fields and selects: 48px, 16px text (no zoom on iPhones), the
+     button radius, an ink border on focus plus the focus ring, red when
+     aria-invalid */
+  .ui-field {
+    width: 100%;
+    min-width: 0;
+    min-height: var(--btn-h-md);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-button);
+    background: var(--surface);
+    padding: 0 0.875rem;
+    font-size: 1rem;
+    font-weight: 400;
+    color: var(--text-primary);
+    transition: border-color 150ms var(--ease-out);
+  }
+  .ui-field::placeholder {
+    color: var(--text-muted);
+  }
+  .ui-field:focus {
+    border-color: var(--ink);
+  }
+  .ui-field[aria-invalid="true"] {
+    border-color: var(--semantic-error);
+  }
+  textarea.ui-field {
+    padding-block: 0.75rem;
+  }
+  select.ui-field {
+    cursor: pointer;
+  }
+}
+@keyframes uiSpin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* Rolling numbers (src/components/ui/RollingNumber.tsx): each digit is a
+   column 0–9 that slides to its value. Under reduced motion the global rule
+   above makes the slide instant. */
+.roll {
+  display: inline-flex;
+  /* Proportional digits: the tabular 1 in DM Sans leaves a visible gap
+     after it at large sizes */
+  font-variant-numeric: proportional-nums;
+}
+/* Each digit's box is sized by the digit itself (the hidden ::after), and
+   the 0–9 column slides inside it, centred */
+.roll-digit {
+  position: relative;
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+}
+.roll-digit::after {
+  content: attr(data-d);
+  visibility: hidden;
+}
+.roll-digit > span {
+  position: absolute;
+  inset: 0 -0.5em auto;
+  text-align: center;
+  translate: 0 calc(var(--d) * -10%);
+}
+.roll-digit > span::before {
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  white-space: pre;
+}
+.roll-char::before {
+  content: attr(data-c);
+  white-space: pre;
+}
+.roll-ready .roll-digit > span {
+  transition: translate 350ms var(--ease-out);
 }
 
 /* Browser surfaces in the brand colours */
@@ -609,4 +821,34 @@ html[data-site-theme="brown"] .brown-menu {
   --on-forest: #241008;
   --forest-tint: #38251f;
   --forest-tint-strong: #432d25;
+}
+
+/* The button drawn on a banner picture: sized to the picture so it stays in
+   its clear spot. The whole banner is the tap target, so on phones the
+   button may be under 44px. */
+.banner-cta {
+  left: var(--cta-x-phone);
+  top: var(--cta-y-phone);
+  transform: translate(var(--cta-shift-phone), -50%);
+  min-height: 0;
+  height: 22px;
+  padding-inline: 9px;
+  font-size: 10.5px;
+  border-radius: 3px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .banner-cta {
+    left: var(--cta-x);
+    top: var(--cta-y);
+    transform: translate(var(--cta-shift), -50%);
+    height: clamp(26px, 2.6vw, 52px);
+    padding-inline: clamp(10px, 1.6vw, 28px);
+    font-size: clamp(11px, 1vw, 17px);
+    border-radius: var(--radius-button);
+  }
+}
+[data-hero-banners] a:hover .banner-cta {
+  background-color: var(--accent-hover);
 }

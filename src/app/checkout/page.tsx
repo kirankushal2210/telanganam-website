@@ -53,6 +53,11 @@ import { ApproxPrice, CurrencyPicker } from "@/components/shop/ApproxPrice";
 import { useOnlinePayment } from "@/lib/payments/client";
 import type { PriceCheck } from "@/lib/store/types";
 import { computeTax } from "@/lib/store/tax";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { RollingNumber } from "@/components/ui/RollingNumber";
+import { FieldError } from "@/components/ui/FieldError";
+import { AlertIcon } from "@/components/brand/Icons";
+import { CheckoutSteps } from "@/components/shop/CheckoutSteps";
 
 const CHECKOUT_KEY = "telanganam_checkout_key";
 
@@ -72,8 +77,12 @@ function checkoutKey() {
 
 type Lookup = { pin: string; result: PincodeResult | "loading" } | null;
 
-const INPUT =
-  "h-11 rounded-lg border bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]";
+// Fields: 48px, 16px text, the focus ring and a red border when invalid
+// (.ui-field in globals.css)
+const INPUT = "ui-field";
+// Every label is a grid item: min-w-0 lets it (and its select) shrink to the
+// column instead of pushing the page sideways on phones
+const LABEL = "grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -406,47 +415,73 @@ export default function CheckoutPage() {
         <p className="text-sm text-[var(--text-secondary)] mb-6">
           Add Telanganam masalas, pindi vantalu, or handlooms to your bag first.
         </p>
-        <Link
-          href="/shop"
-          className="btn btn-ink"
-        >
-          Go to shop
-        </Link>
+        <ButtonLink href="/food" variant="primary" size="md">
+          Shop Telanganam Kitchen
+        </ButtonLink>
       </div>
     );
   }
 
-  const field = (k: keyof typeof errors) =>
-    `${INPUT} ${show(k) ? "border-[var(--accent)]" : "border-[var(--border-strong)]"}`;
-  const errorText = (k: keyof typeof errors) =>
-    show(k) ? (
-      <span className="text-xs font-medium text-[var(--accent-text)]">
-        {show(k)}
-      </span>
-    ) : null;
+  // Props for a field: the class, aria-invalid and a link to its message
+  const field = (k: keyof typeof errors) => ({
+    className: INPUT,
+    "aria-invalid": show(k) ? true : undefined,
+    "aria-describedby": show(k) ? `err-${k}` : undefined,
+  });
+  const errorText = (k: keyof typeof errors) => <FieldError id={`err-${k}`}>{show(k)}</FieldError>;
 
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-12 sm:py-16">
-      <div className="mb-8">
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">
-            Checkout
-          </h1>
-        </div>
+      <div className="mb-6 sm:mb-8 grid gap-4">
+        <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">
+          Checkout
+        </h1>
+        <CheckoutSteps current="details" />
+        {/* Phones: what is being bought and the total, before the form
+            (the full summary with the coupon follows the form) */}
+        <details className="lg:hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)]">
+          <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 text-[15px] font-semibold text-[var(--text-primary)]">
+            <span>
+              Order summary ({totalCount} {totalCount === 1 ? "item" : "items"})
+            </span>
+            <span className="tabular-nums">{formatInr(total)}</span>
+          </summary>
+          <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)] px-4">
+            {items.map((item) => {
+              const line = bag.lines.find((l) => l.variantId === item.variantId);
+              return (
+                <li key={item.variantId} className="flex items-baseline justify-between gap-3 py-2.5 text-[15px]">
+                  <span className="min-w-0">
+                    {item.name}{" "}
+                    <span className="text-[var(--text-muted)] tabular-nums">
+                      · {item.variantLabel} × {item.qty}
+                    </span>
+                  </span>
+                  <span className="shrink-0 tabular-nums">{line ? formatInr(line.unitPrice * line.qty) : ""}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <div className="border-t border-[var(--border)] px-3 py-1">
+            <ButtonLink href="/cart" variant="quiet">
+              Edit bag
+            </ButtonLink>
+          </div>
+        </details>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="lg:col-span-7 rounded-xl surface-card p-6 sm:p-8 grid gap-4"
+          className="lg:col-span-7 rounded-[var(--radius-card)] surface-card p-5 sm:p-8 grid gap-4"
         >
           <h2 className="font-display text-xl font-medium text-[var(--text-primary)]">
             Delivery
           </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+            <label className={LABEL}>
               Full name *
               <input
                 type="text"
@@ -454,11 +489,11 @@ export default function CheckoutPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onBlur={touch("name")}
-                className={field("name")}
+                {...field("name")}
               />
               {errorText("name")}
             </label>
-            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+            <label className={LABEL}>
               {abroad
                 ? "Mobile with country code (WhatsApp) *"
                 : "Mobile (WhatsApp) *"}
@@ -470,20 +505,20 @@ export default function CheckoutPage() {
                 onChange={(e) => setPhone(e.target.value)}
                 onBlur={touch("phone")}
                 placeholder={abroad ? "+971 50 123 4567" : "98xxxxxxxx"}
-                className={field("phone")}
+                {...field("phone")}
               />
               {errorText("phone")}
             </label>
           </div>
 
           {internationalEnabled() ? (
-            <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+            <label className={LABEL}>
               Country *
               <select
                 autoComplete="country"
                 value={country}
                 onChange={(e) => changeCountry(e.target.value)}
-                className={`${INPUT} border-[var(--border-strong)] cursor-pointer`}
+                className={INPUT}
               >
                 <option value={INDIA}>India</option>
                 {COUNTRIES.map((c) => (
@@ -495,7 +530,7 @@ export default function CheckoutPage() {
             </label>
           ) : null}
 
-          <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+          <label className={LABEL}>
             Email (optional, for the order receipt)
             <input
               type="email"
@@ -503,7 +538,7 @@ export default function CheckoutPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onBlur={touch("email")}
-              className={field("email")}
+              {...field("email")}
             />
             {errorText("email")}
           </label>
@@ -511,7 +546,7 @@ export default function CheckoutPage() {
           {abroad ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                <label className={`${LABEL} content-start`}>
                   Postcode or ZIP *
                   <input
                     type="text"
@@ -521,11 +556,11 @@ export default function CheckoutPage() {
                     onChange={(e) => changePincode(e.target.value)}
                     onBlur={touch("pincode")}
                     placeholder="e.g. 00000 or SW1A 1AA"
-                    className={field("pincode")}
+                    {...field("pincode")}
                   />
                   {errorText("pincode")}
                 </label>
-                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                <label className={`${LABEL} content-start`}>
                   City or town *
                   <input
                     type="text"
@@ -533,23 +568,23 @@ export default function CheckoutPage() {
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     onBlur={touch("city")}
-                    className={field("city")}
+                    {...field("city")}
                   />
                   {errorText("city")}
                 </label>
               </div>
-              <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+              <label className={LABEL}>
                 State, province or emirate (optional)
                 <input
                   type="text"
                   autoComplete="address-level1"
                   value={region}
                   onChange={(e) => setRegion(e.target.value)}
-                  className={`${INPUT} border-[var(--border-strong)]`}
+                  className={INPUT}
                 />
               </label>
               <p
-                className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)] leading-relaxed"
+                className="rounded-[var(--radius-card)] bg-[var(--surface)] px-4 py-3 text-[15px] text-[var(--text-primary)] leading-relaxed"
                 data-international-note
               >
                 Delivery to {countryName(country)}:{" "}
@@ -566,7 +601,7 @@ export default function CheckoutPage() {
           {!abroad ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                <label className={`${LABEL} content-start`}>
                   PIN code *
                   <input
                     type="text"
@@ -577,18 +612,16 @@ export default function CheckoutPage() {
                     onChange={(e) => changePincode(e.target.value)}
                     onBlur={touch("pincode")}
                     placeholder="6-digit PIN"
-                    className={`${field("pincode")} tabular-nums`}
+                    {...field("pincode")}
                   />
                   {found?.status === "not-found" ? (
-                    <span className="text-xs font-medium text-[var(--accent-text)]">
-                      {errors.pincode}
-                    </span>
+                    <FieldError id="err-pincode">{errors.pincode}</FieldError>
                   ) : (
                     errorText("pincode")
                   )}
                   <span
                     aria-live="polite"
-                    className="text-xs font-normal text-[var(--text-muted)]"
+                    className="text-sm font-normal text-[var(--text-muted)]"
                   >
                     {lookup?.pin === pincode && lookup.result === "loading"
                       ? "Finding your area…"
@@ -599,7 +632,7 @@ export default function CheckoutPage() {
                         : ""}
                   </span>
                 </label>
-                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                <label className={`${LABEL} content-start`}>
                   City or town *
                   <input
                     type="text"
@@ -609,7 +642,7 @@ export default function CheckoutPage() {
                     onChange={(e) => setCity(e.target.value)}
                     onBlur={touch("city")}
                     placeholder="Fills in from your PIN"
-                    className={field("city")}
+                    {...field("city")}
                   />
                   <datalist id="city-options">
                     {(pinKnown?.cities ?? []).map((c) => (
@@ -621,7 +654,7 @@ export default function CheckoutPage() {
               </div>
 
               {!abroad && isPin(pincode) && found?.status !== "not-found" ? (
-                <p className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)] tabular-nums">
+                <p className="rounded-[var(--radius-card)] bg-[var(--surface)] px-4 py-3 text-[15px] text-[var(--text-primary)] tabular-nums">
                   {shipping === 0
                     ? "Delivery to this PIN code: free."
                     : `Delivery to this PIN code: ${formatInr(shipping)}, free over ${formatInr(freeAt)}.`}
@@ -629,14 +662,14 @@ export default function CheckoutPage() {
               ) : null}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                <label className={`${LABEL} content-start`}>
                   State *
                   <select
                     autoComplete="address-level1"
                     value={region}
                     onChange={(e) => setRegion(e.target.value)}
                     onBlur={touch("region")}
-                    className={`${field("region")} cursor-pointer`}
+                    {...field("region")}
                   >
                     <option value="">Choose state</option>
                     {stateOptions.map((s) => (
@@ -647,7 +680,7 @@ export default function CheckoutPage() {
                   </select>
                   {errorText("region")}
                 </label>
-                <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)] content-start">
+                <label className={`${LABEL} content-start`}>
                   Area or locality
                   <input
                     type="text"
@@ -660,7 +693,7 @@ export default function CheckoutPage() {
                         ? "Pick from the list or type"
                         : "e.g. SR Nagar"
                     }
-                    className={`${INPUT} border-[var(--border-strong)]`}
+                    className={INPUT}
                   />
                   <datalist id="area-options">
                     {(pinKnown?.areas ?? []).map((a) => (
@@ -678,20 +711,14 @@ export default function CheckoutPage() {
               aria-label="Areas for this PIN code"
             >
               {pinKnown.areas.slice(0, 6).map((a) => (
-                <button
-                  key={a}
-                  type="button"
-                  aria-pressed={area === a}
-                  onClick={() => setArea(a)}
-                  className={`control-transition rounded-full border px-3 py-1.5 text-xs font-medium cursor-pointer ${area === a ? "border-[var(--accent)] bg-[var(--accent-tint)] text-[var(--text-primary)]" : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent)]"}`}
-                >
+                <Button key={a} variant="chip" aria-pressed={area === a} onClick={() => setArea(a)}>
                   {a}
-                </button>
+                </Button>
               ))}
             </div>
           ) : null}
 
-          <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+          <label className={LABEL}>
             House or flat number, building, street, landmark *
             <textarea
               rows={2}
@@ -699,36 +726,37 @@ export default function CheckoutPage() {
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               onBlur={touch("address")}
-              className={`${field("address")} h-auto py-3`}
+              {...field("address")}
             />
             {errorText("address")}
           </label>
 
-          <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+          <label className={LABEL}>
             Gift or packing note (optional)
             <input
               type="text"
               value={giftNote}
               onChange={(e) => setGiftNote(e.target.value)}
               placeholder="Greeting card note or spice preference"
-              className={`${INPUT} border-[var(--border-strong)]`}
+              className={INPUT}
             />
           </label>
 
-          <label className="flex items-start gap-3 text-sm text-[var(--text-primary)] cursor-pointer">
+          {/* The whole row is the tap target (at least 44px), not just the box */}
+          <label className="flex min-h-11 items-center gap-3 text-[15px] text-[var(--text-primary)] cursor-pointer">
             <input
               type="checkbox"
               name="offers"
               checked={offers}
               onChange={(e) => setOffers(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
+              className="h-5 w-5 shrink-0 accent-[var(--ink)]"
             />
             <span>
               Send me offers and new products on WhatsApp or email. You can stop
               any time.
             </span>
           </label>
-          <p className="-mt-2 text-xs text-[var(--text-muted)]">
+          <p className="-mt-2 text-sm text-[var(--text-muted)]">
             We use your details to deliver this order and keep in touch about
             it. See our{" "}
             <Link
@@ -740,7 +768,7 @@ export default function CheckoutPage() {
             .
           </p>
 
-          <div className="rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-primary)]">
+          <div className="rounded-[var(--radius-card)] bg-[var(--surface)] px-4 py-3 text-[15px] text-[var(--text-primary)]">
             <p className="font-medium">Payment</p>
             <p className="mt-1 text-[var(--text-muted)] leading-relaxed">
               {abroad
@@ -756,34 +784,35 @@ export default function CheckoutPage() {
           {submitError ? (
             <p
               role="alert"
-              className="text-sm font-medium text-[var(--accent-text)] bg-[var(--accent-tint)] rounded-lg px-4 py-3"
+              className="flex items-start gap-2 text-[15px] font-medium text-[var(--semantic-error)] bg-[var(--semantic-error-tint)] rounded-[var(--radius-card)] px-4 py-3"
             >
-              {submitError}
+              <AlertIcon className="mt-0.5 w-5 h-5 shrink-0" />
+              <span>{submitError}</span>
             </p>
           ) : null}
 
-          <button
+          {/* Says what happens and what it costs: "Pay ₹489" when online
+              payment is on, "Place order · ₹489" when the team sends a UPI link */}
+          <Button
             type="submit"
-            disabled={placing}
-            className="btn btn-primary w-full min-h-[3.25rem] text-base"
+            variant="primary"
+            size="lg"
+            full
+            loading={placing}
+            loadingLabel="Placing order…"
           >
-            {placing
-              ? "Placing order…"
-              : `${online?.enabled ? "Place order & pay" : "Place order"} · ${formatInr(total)}`}
-          </button>
+            {online?.enabled ? `Pay ${formatInr(total)}` : `Place order · ${formatInr(total)}`}
+          </Button>
         </form>
 
-        <aside className="lg:col-span-5 rounded-xl surface-card p-6 space-y-4">
+        <aside className="lg:col-span-5 rounded-[var(--radius-card)] surface-card p-5 sm:p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-medium text-[var(--text-primary)] tabular-nums">
               Items ({totalCount})
             </h2>
-            <Link
-              href="/cart"
-              className="control-transition text-xs font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
-            >
+            <ButtonLink href="/cart" variant="quiet" className="-mr-1">
               Edit bag
-            </Link>
+            </ButtonLink>
           </div>
 
           <ul className="divide-y divide-[var(--border)] max-h-80 overflow-y-auto pr-1">
@@ -796,7 +825,7 @@ export default function CheckoutPage() {
                   key={item.variantId}
                   className="py-3 flex gap-3 items-center"
                 >
-                  <div className="relative w-14 h-14 rounded-lg overflow-hidden bg-[var(--surface-subtle)] shrink-0">
+                  <div className="relative w-14 h-14 rounded-[var(--radius-button)] overflow-hidden bg-[var(--surface)] shrink-0">
                     <Image
                       src={item.image}
                       alt={item.name}
@@ -806,20 +835,20 @@ export default function CheckoutPage() {
                     />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-[var(--text-primary)] truncate">
+                    <p className="text-[15px] font-medium text-[var(--text-primary)] truncate">
                       {item.name}
                     </p>
-                    <p className="text-xs text-[var(--text-secondary)] tabular-nums">
+                    <p className="text-sm text-[var(--text-secondary)] tabular-nums">
                       {item.variantLabel} × {item.qty}
                     </p>
                     {line?.problem ? (
-                      <p className="text-xs font-medium text-[var(--accent-text)]">
+                      <p className="text-sm font-medium text-[var(--semantic-error)]">
                         {line.problem}
                       </p>
                     ) : staysInIndia.some(
                         (s) => s.variantId === item.variantId,
                       ) ? (
-                      <p className="text-xs font-medium text-[var(--accent-text)]">
+                      <p className="text-sm font-medium text-[var(--semantic-error)]">
                         Delivered within India only
                       </p>
                     ) : null}
@@ -834,7 +863,7 @@ export default function CheckoutPage() {
 
           <div className="border-t border-[var(--border)] pt-4">
             <label
-              className="text-sm font-medium text-[var(--text-primary)]"
+              className="text-[15px] font-medium text-[var(--text-primary)]"
               htmlFor="coupon"
             >
               Coupon code
@@ -852,20 +881,16 @@ export default function CheckoutPage() {
                   }
                 }}
                 placeholder="e.g. WELCOME10"
-                className={`${INPUT} border-[var(--border-strong)] flex-1 min-w-0 uppercase`}
+                className={`${INPUT} flex-1 uppercase`}
               />
-              <button
-                type="button"
-                onClick={applyCoupon}
-                className="btn btn-outline px-4"
-              >
+              <Button variant="secondary" size="md" onClick={applyCoupon} className="shrink-0">
                 Apply
-              </button>
+              </Button>
             </div>
             {couponMessage ? (
               <p
                 role="status"
-                className={`mt-2 text-xs font-medium ${coupon && coupon.ok ? "text-[var(--semantic-positive)]" : "text-[var(--accent-text)]"}`}
+                className={`mt-2 text-sm font-medium ${coupon && coupon.ok ? "text-[var(--semantic-positive)]" : "text-[var(--semantic-error)]"}`}
               >
                 {coupon && !coupon.ok ? coupon.reason : couponMessage}
               </p>
@@ -898,7 +923,7 @@ export default function CheckoutPage() {
               </span>
             </div>
             {!abroad && shipping > 0 ? (
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-sm text-[var(--text-muted)]">
                 Add {formatInr(freeAt - (bag.subtotal - discount))} more for
                 free delivery.
               </p>
@@ -907,8 +932,8 @@ export default function CheckoutPage() {
               <span className="font-medium text-[var(--text-primary)]">
                 Total
               </span>
-              <span className="font-display text-2xl font-medium text-[var(--text-primary)] tabular-nums">
-                <span key={total} className="juice-pop">{formatInr(total)}</span>{" "}
+              <span className="font-display text-[1.75rem] leading-tight font-semibold text-[var(--text-primary)] tabular-nums">
+                <RollingNumber value={formatInr(total)} />{" "}
                 <ApproxPrice
                   amount={total}
                   className="font-sans text-sm font-normal text-[var(--text-muted)]"
@@ -916,12 +941,12 @@ export default function CheckoutPage() {
               </span>
             </div>
             {abroad ? (
-              <p className="text-xs text-[var(--text-muted)]">
+              <p className="text-sm text-[var(--text-muted)]">
                 No GST: export of goods (zero-rated).
                 {shippingLater ? " Delivery charge not included." : ""}
               </p>
             ) : (
-              <p className="text-xs text-[var(--text-muted)] tabular-nums">
+              <p className="text-sm text-[var(--text-muted)] tabular-nums">
                 Includes GST of {formatInrPaise(gst.total)}
                 {region
                   ? gst.kind === "intra"

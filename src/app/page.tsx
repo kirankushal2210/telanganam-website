@@ -10,6 +10,7 @@ import { CATEGORIES } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
 import { SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
 import { CheckIcon } from "@/components/brand/Icons";
+import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -63,6 +64,7 @@ const EVENT_SERVICES = [
     cta: "Book catering",
     href: "/book?service=" + encodeURIComponent("Telangana catering"),
     details: "/events/catering",
+    detailsLabel: "What’s in catering",
     image: "/images/catering.jpg",
     alt: "A Telangana meal on a banana leaf: bagara rice, mutton curry, dal and sakinalu, with marigolds",
   },
@@ -73,6 +75,7 @@ const EVENT_SERVICES = [
     cta: "Book a festival",
     href: "/book?service=" + encodeURIComponent("Maisamma / Yellamma festival"),
     details: "/events/festivals",
+    detailsLabel: "What’s in a festival",
     image: "/images/events.jpg",
     alt: "Dappu drummers at a night celebration under marigold garlands and lights",
   },
@@ -83,20 +86,25 @@ const EVENT_SERVICES = [
     cta: "Book an artist",
     href: "/book?service=" + encodeURIComponent("Folk performance"),
     details: "/events/artists",
+    detailsLabel: "About the artists",
     image: "/images/service-artists.jpg",
     alt: "Folk singers with microphones and women drummers in sarees performing on stage",
   },
 ];
 const BAND = "py-10 lg:py-[72px]";
-// Booking buttons on the event cards; "see the whole section" links beside
-// a heading are outlined so the product cards below keep the attention
-const PRIMARY = "btn btn-primary btn-lg";
-const SECTION_LINK = "btn btn-outline";
 
 const [kitchen, handlooms, gifts] = (["food", "handlooms", "gifts"] as const).map(
   (id) => SHOP_SECTIONS.find((s) => s.id === id)!,
 );
 const categoryTagline = (id: string) => CATEGORIES.find((c) => c.id === id)?.tagline ?? "";
+
+// The label on each category tile: a verb and the place it leads
+const TILE_LABEL: Record<string, string> = {
+  events: "Plan an event",
+  food: "Shop kitchen",
+  handlooms: "Shop handlooms",
+  gifts: "Shop gifts",
+};
 
 // Section heading: the heading alone, no number or label above it
 function SectionHeading({ id, title }: { id: string; title: string }) {
@@ -122,33 +130,17 @@ export default function HomePage() {
 
       {/* Home banners (src/data/banners.ts): one wide picture at a time,
           each opening its section. The words on the pictures are repeated in
-          the alt text. The Plan an Event and Shop buttons follow below. */}
+          the alt text. Each picture carries its own button. */}
       <section aria-labelledby="hero-heading" className="bg-[var(--surface)]">
         <h1 id="hero-heading" className="sr-only">
           The original taste, celebrations &amp; weaves of Telangana
         </h1>
         <HeroBanners banners={HOME_BANNERS} />
-        <div className={`${CONTAINER} flex flex-col items-center gap-3 pt-4 sm:pt-6 pb-8 sm:pb-10 text-center`}>
-          {/* Compact and side by side on phones; full size from the sm breakpoint */}
-          <div className="flex flex-row flex-wrap justify-center gap-2 sm:gap-3">
-            <Link
-              href={EVENTS_SECTION.href}
-              className="inline-flex items-center justify-center h-10 sm:h-[52px] rounded-[var(--radius-button)] bg-[var(--accent)] px-3 min-[400px]:px-4 sm:px-7 text-sm sm:text-base font-semibold text-white hover:bg-[var(--accent-hover)] transition-colors duration-150"
-            >
-              Plan an Event
-            </Link>
-            <Link
-              href={kitchen.href}
-              className="inline-flex items-center justify-center h-10 sm:h-[52px] rounded-[var(--radius-button)] border border-[var(--forest)] bg-[var(--surface)] px-3 min-[400px]:px-4 sm:px-7 text-sm sm:text-base font-semibold text-[var(--forest)] hover:bg-[var(--forest)] hover:text-[var(--on-forest)] transition-colors duration-150"
-            >
-              Shop {kitchen.label}
-            </Link>
-          </div>
-        </div>
       </section>
 
       {/* Category discovery, in the mandatory order (CATEGORY_GROUPS): square
-          photo tiles with the name and a Shop now button printed on the photo */}
+          photo tiles with the name and a button-like label on the photo (the
+          whole tile is the link, so the label is a span, not a second link) */}
       <nav aria-labelledby="sections-heading" id="sections" className="pt-10 lg:pt-[72px]">
         <div className={`${CONTAINER} mb-6 lg:mb-8 text-center`}>
           <h2 id="sections-heading" className="font-display text-[clamp(1.75rem,3.4vw,2.5rem)] leading-[1.1] text-[var(--text-primary)]">
@@ -180,12 +172,12 @@ export default function HomePage() {
                   className="absolute inset-0 bg-[rgba(30,18,12,0.28)] transition-colors duration-300 group-hover:bg-[rgba(30,18,12,0.4)]"
                 />
                 <span className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-4 text-center">
-                  <h3 className="font-sans text-lg sm:text-2xl font-bold uppercase tracking-[0.08em] leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
+                  <h3 className="font-sans text-xl sm:text-[1.75rem] font-bold leading-tight text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.45)]">
                     {g.label}
                   </h3>
                   <span className="sr-only">{g.line}</span>
-                  <span className="inline-flex items-center justify-center h-9 px-5 bg-white text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-primary)] shadow-sm transition-colors duration-150 group-hover:bg-[var(--turmeric)]">
-                    {g.id === "events" ? "Plan now" : "Shop now"}
+                  <span className={buttonClasses({ variant: "secondary", size: "sm", className: "border-white px-3 sm:px-4 text-[15px] group-hover:bg-[var(--beige-soft)]" })}>
+                    {TILE_LABEL[g.id] ?? `Shop ${g.label.toLowerCase()}`}
                   </span>
                 </span>
               </Link>
@@ -224,17 +216,16 @@ export default function HomePage() {
                 </div>
                 <div className="flex flex-1 flex-col p-5 sm:p-6">
                   <h3 className="font-display text-2xl sm:text-[1.75rem] leading-tight text-[var(--text-primary)]">{s.title}</h3>
-                  <p className="mt-2 text-sm text-[var(--text-muted)] leading-relaxed">{s.line}</p>
+                  <p className="mt-2 text-[15px] text-[var(--text-muted)] leading-relaxed">{s.line}</p>
+                  {/* Three equal choices side by side: secondary, so no one of
+                      them shouts louder than the others (one terracotta per view) */}
                   <div className="mt-auto pt-5">
-                    <Link href={s.href} className={`${PRIMARY} w-full`}>
+                    <ButtonLink href={s.href} variant="secondary" size="md" full>
                       {s.cta}
-                    </Link>
-                    <Link
-                      href={s.details}
-                      className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-[var(--text-muted)] underline underline-offset-4 hover:text-[var(--accent-text)]"
-                    >
-                      What&rsquo;s included
-                    </Link>
+                    </ButtonLink>
+                    <ButtonLink href={s.details} variant="quiet" className="mt-1 -ml-1">
+                      {s.detailsLabel}
+                    </ButtonLink>
                   </div>
                 </div>
               </li>
@@ -246,11 +237,10 @@ export default function HomePage() {
       {/* 02 Telanganam Kitchen: light grey band, category tabs and product cards */}
       <section aria-labelledby="kitchen-heading" id="kitchen" data-home-section="kitchen" className="bg-[var(--surface-cream)]">
         <div className={`${CONTAINER} ${BAND}`}>
-          <div className="flex flex-wrap items-end justify-between gap-6 mb-6">
+          {/* Heading, then the tabs with their own "View all" (no second,
+              outlined link that repeats it) */}
+          <div className="mb-6">
             <SectionHeading id="kitchen-heading" title={kitchen.label} />
-            <Link href={kitchen.href} className={SECTION_LINK}>
-              Shop {kitchen.label}
-            </Link>
           </div>
           <CategoryTabs
             labelledBy="kitchen-heading"
@@ -282,19 +272,16 @@ export default function HomePage() {
                   { href: "/handlooms?fabric=fabric", label: "Fabric by the metre" },
                 ].map((c) => (
                   <li key={c.href}>
-                    <Link
-                      href={c.href}
-                      className="btn btn-quiet font-medium"
-                    >
+                    <Link href={c.href} className={buttonClasses({ variant: "chip", size: "sm" })}>
                       {c.label}
                     </Link>
                   </li>
                 ))}
               </ul>
             </div>
-            <Link href={handlooms.href} className={SECTION_LINK}>
-              Explore {handlooms.label}
-            </Link>
+            <ButtonLink href={handlooms.href} variant="quiet">
+              View all handlooms
+            </ButtonLink>
           </div>
           <div className="mt-10 lg:mt-14">
             <h3 className="sr-only">Handloom pieces</h3>
@@ -319,10 +306,10 @@ export default function HomePage() {
                   className="object-cover"
                 />
               </div>
-              <div className="mt-6">
-                <Link href={gifts.href} className={SECTION_LINK}>
-                  Shop gift boxes
-                </Link>
+              <div className="mt-4">
+                <ButtonLink href={gifts.href} variant="quiet" className="-ml-1">
+                  View all gift boxes
+                </ButtonLink>
               </div>
             </div>
             <div className="lg:col-span-8">

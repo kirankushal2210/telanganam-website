@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { IkatBand } from "@/components/brand/IkatBand";
@@ -74,7 +74,7 @@ export default function AboutPage() {
                   href={brand.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="control-transition mt-6 inline-flex text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+                  className="mt-4 inline-flex min-h-11 items-center text-base font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
                 >
                   {brand.linkLabel}
                 </a>
@@ -124,18 +124,12 @@ export default function AboutPage() {
               </li>
             </ul>
             <div className="pt-2 flex flex-wrap gap-3">
-              <Link
-                href="/shop"
-                className="control-transition rounded-lg bg-[var(--accent)] px-6 py-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
-              >
-                Visit shop
-              </Link>
-              <Link
-                href="/book"
-                className="control-transition rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-6 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg)]"
-              >
+              <ButtonLink href="/shop" variant="primary" size="md">
+                Browse the shop
+              </ButtonLink>
+              <ButtonLink href="/book" variant="secondary" size="md">
                 Plan an event
-              </Link>
+              </ButtonLink>
             </div>
           </div>
         </div>

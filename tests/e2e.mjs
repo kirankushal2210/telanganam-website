@@ -304,14 +304,14 @@ try {
   const footerShop = await evaluate(`[...document.querySelectorAll('footer nav')].filter(n => n.querySelector("h2")).map(n => n.querySelector("h2").textContent.trim()).join(",") + " / " + [...document.querySelectorAll('nav[aria-label="Footer: Shop"] a')].map(a => a.textContent.trim()).filter(t => ["Telanganam Kitchen","Handlooms","Gifts"].includes(t)).join(",")`);
   check("Footer puts Events first, then Kitchen, Handlooms, Gifts", footerShop.startsWith("Events,Shop") && footerShop.endsWith("Telanganam Kitchen,Handlooms,Gifts"), footerShop);
   // Home banners: five pictures, the first loaded eagerly, no dots or arrows; they change on their own, and with the arrow keys
-  const bannerState = () => evaluate(`(() => { const s = document.querySelector("[data-hero-banners]"); if (!s) return "none"; const slides = [...s.querySelectorAll("[aria-roledescription=slide]")]; const current = slides.findIndex(l => l.getAttribute("aria-hidden") !== "true"); const imgs = slides.map(l => l.querySelector("img")); return slides.length + ":" + current + ":" + (imgs[0]?.getAttribute("loading") !== "lazy") + ":" + (imgs[0]?.getAttribute("src") || "").includes("hero-original-taste") + ":" + s.querySelectorAll("button").length; })()`);
+  const bannerState = () => evaluate(`(() => { const s = document.querySelector("[data-hero-banners]"); if (!s) return "none"; const slides = [...s.querySelectorAll("[aria-roledescription=slide]")]; const current = slides.findIndex(l => l.getAttribute("aria-hidden") !== "true"); const imgs = slides.map(l => l.querySelector("img")); return slides.length + ":" + current + ":" + (imgs[0]?.getAttribute("loading") !== "lazy") + ":" + (imgs[0]?.getAttribute("src") || "").includes("Hero%20banner") + ":" + s.querySelectorAll("button").length; })()`);
   check("Home opens on the original-taste banner, first of five, loaded eagerly, with no dots or arrows", (await bannerState()) === "5:0:true:true:0", await bannerState());
   await sleep(5600);
-  check("After five seconds the banner moves on by itself to pindi vantalu, linking to the Kitchen", (await bannerState()).startsWith("5:1:") && (await evaluate(`document.querySelector("[data-hero-banners] [aria-roledescription=slide]:nth-child(2) a").getAttribute("href")`)) === "/food?category=pindi-vantalu", await bannerState());
+  check("After five seconds the banner moves on by itself to sweets and savouries, linking to the Kitchen", (await bannerState()).startsWith("5:1:") && (await evaluate(`document.querySelector("[data-hero-banners] [aria-roledescription=slide]:nth-child(2) a").getAttribute("href")`)) === "/food?category=pindi-vantalu", await bannerState());
   await evaluate(`(() => { const a = document.querySelector('[data-hero-banners] [aria-hidden="false"] a'); a.focus(); a.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })); })()`);
   await sleep(200);
   check("The right arrow key moves on to the folk heritage banner, linking to Events", (await bannerState()).startsWith("5:2:") && (await evaluate(`document.querySelector("[data-hero-banners] [aria-roledescription=slide]:nth-child(3) a").getAttribute("href")`)) === "/events", await bannerState());
-  check("Home hero buttons: Plan an event and Shop Telanganam Kitchen", await evaluate(`Boolean([...document.querySelectorAll('main a[href="/events"]')].some(a => a.textContent.trim().toLowerCase() === "plan an event") && [...document.querySelectorAll('main a[href="/food"]')].some(a => a.textContent.includes("Shop Telanganam Kitchen")))`));
+  check("Each home banner has its own button on the picture, and there are no buttons under the banner", (await evaluate(`[...document.querySelectorAll("[data-hero-banners] .banner-cta")].map(b => b.textContent.trim()).join("|")`)) === "Shop all|Shop sweets|Plan an event|Shop sarees|Shop masalas" && (await evaluate(`document.querySelector("[data-hero-banners]").nextElementSibling === null`)), await evaluate(`[...document.querySelectorAll("[data-hero-banners] .banner-cta")].map(b => b.textContent.trim()).join("|")`));
   check("Events section: three booking buttons, each opening the form with its service chosen", (await evaluate(`[...document.querySelectorAll('#events a[href^="/book?service="]')].map(a => a.textContent.trim()).join("|")`)) === "Book catering|Book a festival|Book an artist", await evaluate(`[...document.querySelectorAll('#events a[href^="/book"]')].map(a => a.getAttribute("href")).join(" ")`));
   check("Home keeps the illustrative-photo note", (await bodyText()).includes("illustrative"));
   // Featured tabs: arrow key moves to the next tab and shows its products
@@ -385,7 +385,7 @@ try {
   await evaluate(`document.querySelector('button[aria-label="Add to bag: Sakinalu, 1 kg"]').click()`);
   await sleep(300);
   await go("/handlooms");
-  await fill('select[aria-label="Gadwal Saree size"]', "gadwal-saree-silk");
+  await evaluate(`(() => { const g = document.querySelector('[role="radiogroup"][aria-label="Gadwal Saree size"]'); [...g.querySelectorAll("button")].find(b => /silk/i.test(b.textContent)).click(); })()`);
   await sleep(150);
   await evaluate(`document.querySelector('button[aria-label^="Add to bag: Gadwal Saree"]').click()`);
   await sleep(300);
@@ -406,7 +406,7 @@ try {
   await go("/food");
   const food = await bodyText();
   check("Telanganam Kitchen page shows masalas and pindi vantalu only", food.includes("Mutton Masala") && food.includes("Sakinalu") && !food.includes("Ikat Silk Saree"));
-  check("Food cards carry the vegetarian mark", (await evaluate(`document.querySelectorAll('article svg[aria-label="Vegetarian"]').length`)) >= 10);
+  check("Pindi vantalu cards carry the vegetarian mark, masala cards do not", (await evaluate(`[...document.querySelectorAll('article svg[aria-label="Vegetarian"]')].filter(s => s.closest("article").offsetParent).length`)) === 8, await evaluate(`[...document.querySelectorAll('article svg[aria-label="Vegetarian"]')].filter(s => s.closest("article").offsetParent).length`));
   await go("/food?diet=non-veg");
   check("Non-veg filter explains that the masalas are spice blends", (await bodyText()).includes("Everything in our kitchen is vegetarian"));
   await go("/food?diet=veg");
@@ -571,8 +571,8 @@ try {
   check("Removing it empties the wishlist", (await bodyText()).includes("Nothing saved yet"));
   await go("/");
   await evaluate("void window.scrollTo({ top: 1500, behavior: 'instant' })"); await sleep(300);
-  const navTop = await evaluate(`Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().top)`);
-  check("Category row stays pinned at the top when scrolling", navTop === 0, `top ${navTop}px`);
+  const navTop = await evaluate(`Math.round(document.querySelector("header").getBoundingClientRect().top) + "/" + Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().top)`);
+  check("The whole header (logo row and category row) stays pinned at the top when scrolling", navTop.startsWith("0/") && Number(navTop.split("/")[1]) > 0 && Number(navTop.split("/")[1]) < 120, `header/category row top ${navTop}px`);
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
   // 9g. Server price check and PIN backup, with faked server answers
@@ -682,7 +682,7 @@ try {
   ]))`);
   await go("/cart");
   const bagText = await bodyText();
-  const shown = Number((bagText.match(/Subtotal\s*₹([\d,]+)/) || [])[1]?.replace(/,/g, "") ?? NaN);
+  const shown = Number((bagText.match(/Subtotal(?: \(\d+ items?\))?\s*₹([\d,]+)/) || [])[1]?.replace(/,/g, "") ?? NaN);
   check("Bag total leaves out a withdrawn item and says so", shown === saree * 3 && bagText.includes("No longer available") && bagText.includes("are not in this total"), "subtotal " + shown + ", expected " + saree * 3);
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
   await evaluate(`localStorage.setItem("telanganam_wishlist_v1", JSON.stringify(["no-such-product", "ikat-silk-saree"]))`);
@@ -733,9 +733,10 @@ try {
   }
   check("Footer links to all four policy pages", await evaluate(`["/terms", "/shipping-policy", "/refund-policy", "/contact"].every((h) => document.querySelector('footer a[href="' + h + '"]'))`));
 
-  // Customer accounts: the header links to them; without Supabase keys the
-  // sign-in page says so and the account page sends visitors to sign in
-  check("Header links to the account page", await evaluate(`!!document.querySelector('header a[href="/account"]')`));
+  // Customer accounts: without Supabase keys the header hides the account
+  // icon (no dead end), the sign-in page says so and the account page sends
+  // visitors to sign in
+  check("Header hides the account link while accounts are off", await evaluate(`!document.querySelector('header a[href="/account"]')`));
 
   // Newsletter sign-up in the footer (the test server keeps the list in memory)
   await fill("#newsletter-email", "panduga@example.com");

@@ -11,6 +11,7 @@ import { WhatsAppPreviewModal } from "@/components/layout/WhatsAppPreviewModal";
 import { ThemeSync } from "@/components/layout/ThemeSync";
 import { BROWN_THEME_PATHS } from "@/lib/theme";
 import { SITE_URL } from "@/lib/site";
+import { supabasePublicConfig } from "@/lib/supabase/env";
 
 // DESIGN.md: DM Sans for headings and all
 // functional UI. next/font self-hosts the subsets at build time and uses
@@ -101,7 +102,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeSync />
         <MotionProvider>
           <CartProvider>
-            <SiteHeader />
+            {/* The account icon shows only while customer accounts are on */}
+            <SiteHeader accountsOn={supabasePublicConfig() !== null} />
             <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
             <SiteFooter />
             <CartDrawer />

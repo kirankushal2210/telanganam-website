@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { PRODUCTS } from "@/data/catalog";
@@ -9,9 +8,11 @@ import { findVariant } from "@/data/skus";
 import { ASPECTS, REVIEW_LIMITS, checkReview, type AspectKey, type ReviewField } from "@/lib/reviews";
 import { openReceipt } from "@/lib/receipt";
 import { StarInput } from "@/components/reviews/Stars";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { FieldError } from "@/components/ui/FieldError";
 
-const INPUT =
-  "w-full rounded-lg border bg-[var(--bg)] px-3.5 text-base text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]";
+// Fields: 48px, 16px text, red border when invalid (.ui-field in globals.css)
+const INPUT = "ui-field";
 
 type Gate =
   | { status: "checking" }
@@ -145,16 +146,17 @@ export function ReviewForm() {
             </ul>
           </div>
         ) : null}
-        <Link href={`/shop/${product.slug}`} className="mt-6 inline-flex text-sm font-medium underline underline-offset-4">
+        <ButtonLink href={`/shop/${product.slug}`} variant="quiet" className="mt-4 -ml-1">
           Back to {product.name}
-        </Link>
+        </ButtonLink>
       </Shell>
     );
   }
 
   const err = (k: ReviewField) =>
-    errors[k] ? <span className="text-xs font-medium text-[var(--accent-text)]">{errors[k]}</span> : null;
-  const border = (k: ReviewField) => (errors[k] ? "border-[var(--accent)]" : "border-[var(--border-strong)]");
+    errors[k] ? <FieldError>{errors[k]}</FieldError> : null;
+  // A field that needs fixing gets aria-invalid; .ui-field turns it red
+  const invalid = (k: ReviewField) => (errors[k] ? true : undefined);
   const clear = (k: ReviewField) => setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
 
   return (
@@ -202,7 +204,7 @@ export function ReviewForm() {
           <div className="sm:col-span-3 -mt-2">{err("aspects")}</div>
         </div>
 
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
           Title *
           <input
             name="title"
@@ -213,12 +215,12 @@ export function ReviewForm() {
               setTitle(e.target.value);
               clear("title");
             }}
-            className={`${INPUT} h-11 ${border("title")}`}
+            className={INPUT} aria-invalid={invalid("title")}
           />
           {err("title")}
         </label>
 
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
           Your review *
           <textarea
             name="body"
@@ -236,16 +238,16 @@ export function ReviewForm() {
               setBody(e.target.value);
               clear("body");
             }}
-            className={`${INPUT} py-3 ${border("body")}`}
+            className={INPUT} aria-invalid={invalid("body")}
           />
-          <span className="text-xs font-normal text-[var(--text-muted)] tabular-nums">
+          <span className="text-sm font-normal text-[var(--text-muted)] tabular-nums">
             {body.trim().length} / {REVIEW_LIMITS.body} characters (at least {REVIEW_LIMITS.bodyMin})
           </span>
           {err("body")}
         </label>
 
         <fieldset>
-          <legend className="text-sm font-medium text-[var(--text-primary)]">Would you recommend it? *</legend>
+          <legend className="text-[15px] font-medium text-[var(--text-primary)]">Would you recommend it? *</legend>
           <div className="mt-2 flex gap-3">
             {[
               { v: true, label: "Yes" },
@@ -253,8 +255,12 @@ export function ReviewForm() {
             ].map((o) => (
               <label
                 key={o.label}
-                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4 text-sm ${
-                  recommend === o.v ? "border-[var(--accent)] bg-[var(--accent-tint)]" : border("recommend")
+                className={`inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[var(--radius-button)] border px-4 text-[15px] font-semibold ${
+                  recommend === o.v
+                    ? "border-[var(--ink)] bg-[var(--ink)] text-[var(--on-ink)]"
+                    : errors.recommend
+                      ? "border-[var(--semantic-error)]"
+                      : "border-[var(--border-strong)] hover:border-[var(--ink)]"
                 }`}
               >
                 <input
@@ -265,7 +271,7 @@ export function ReviewForm() {
                     setRecommend(o.v);
                     clear("recommend");
                   }}
-                  className="accent-[var(--accent)]"
+                  className="w-5 h-5 accent-[var(--surface)]"
                 />
                 {o.label}
               </label>
@@ -275,7 +281,7 @@ export function ReviewForm() {
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+          <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
             Your name *
             <input
               name="name"
@@ -285,14 +291,14 @@ export function ReviewForm() {
                 setName(e.target.value);
                 clear("name");
               }}
-              className={`${INPUT} h-11 ${border("name")}`}
+              className={INPUT} aria-invalid={invalid("name")}
             />
-            <span className="text-xs font-normal text-[var(--text-muted)]">
+            <span className="text-sm font-normal text-[var(--text-muted)]">
               Shown as your first name and last initial.
             </span>
             {err("name")}
           </label>
-          <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+          <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
             City
             <input
               name="city"
@@ -301,29 +307,25 @@ export function ReviewForm() {
                 setCity(e.target.value);
                 clear("city");
               }}
-              className={`${INPUT} h-11 ${border("city")}`}
+              className={INPUT} aria-invalid={invalid("city")}
             />
             {err("city")}
           </label>
         </div>
 
-        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+        <p className="text-sm text-[var(--text-muted)] leading-relaxed">
           Our team reads every review before it appears and may reply. We don&apos;t edit what you write; reviews with
           personal details, links or abuse are not published. See our{" "}
           <a href="/privacy" className="underline underline-offset-2">privacy policy</a>.
         </p>
 
         {formError ? (
-          <p role="alert" className="text-sm font-medium text-[var(--accent-text)]">{formError}</p>
+          <p role="alert"><FieldError>{formError}</FieldError></p>
         ) : null}
 
-        <button
-          type="submit"
-          disabled={sending}
-          className="control-transition h-12 rounded-lg bg-[var(--accent)] px-6 text-base font-semibold text-white hover:bg-[var(--accent-hover)] cursor-pointer disabled:opacity-60"
-        >
-          {sending ? "Sending your review…" : "Send review"}
-        </button>
+        <Button type="submit" variant="primary" size="md" loading={sending} loadingLabel="Sending your review…" className="justify-self-start">
+          Send review
+        </Button>
       </form>
     </Shell>
   );

@@ -11,11 +11,13 @@ import {
   useTransform,
 } from "motion/react";
 import { useCart } from "@/context/CartContext";
-import { BagLineNotice, atMax } from "@/components/shop/BagLineNotice";
+import { BagLineNotice, atMax, useUndoableRemove } from "@/components/shop/BagLineNotice";
 import { FreeDeliveryMeter } from "@/components/shop/FreeDeliveryMeter";
 import { SITE_CONFIG } from "@/data/config";
 import { formatInr, formatPrice } from "@/lib/format";
 import { ApproxPrice } from "@/components/shop/ApproxPrice";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { RollingNumber } from "@/components/ui/RollingNumber";
 import { buildCartWhatsAppMessage } from "@/lib/whatsapp";
 import { useOnlinePayment } from "@/lib/payments/client";
 import {
@@ -44,9 +46,9 @@ export function CartDrawer() {
     isDrawerOpen,
     closeDrawer,
     setQty,
-    removeItem,
     dispatchWhatsApp,
   } = useCart();
+  const { remove, notice: removedNotice } = useUndoableRemove();
   const online = useOnlinePayment();
 
   const sheetRef = useRef<HTMLElement | null>(null);
@@ -244,22 +246,16 @@ export function CartDrawer() {
             <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)] bg-[var(--surface)]">
               <div className="flex items-center gap-2">
                 <BagIcon className="w-4 h-4 text-[var(--text-secondary)]" />
-                <h2 className="font-sans text-base font-semibold text-[var(--text-primary)]">
+                <h2 className="font-sans text-lg font-semibold text-[var(--text-primary)]">
                   Your bag
                 </h2>
-                <span className="tabular-nums text-xs text-[var(--text-muted)]">
+                <span className="tabular-nums text-sm text-[var(--text-muted)]">
                   ({totalCount})
                 </span>
               </div>
-              <button
-                ref={closeButtonRef}
-                type="button"
-                onClick={dismiss}
-                className="control-transition w-11 h-11 rounded-[var(--radius-button)] grid place-items-center text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] hover:text-[var(--text-primary)] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
-                aria-label="Close bag"
-              >
-                <CloseIcon className="w-4 h-4" />
-              </button>
+              <Button ref={closeButtonRef} variant="icon" onClick={dismiss} aria-label="Close bag" className="-mr-2">
+                <CloseIcon className="w-6 h-6" />
+              </Button>
             </div>
 
             {items.length > 0 && !hasUnpricedItems ? (
@@ -268,6 +264,7 @@ export function CartDrawer() {
 
             {/* Line Items */}
             <div className="flex-1 overflow-y-auto px-6 py-2">
+              <div className="pt-2">{removedNotice}</div>
               {items.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-12">
                   <div className="w-12 h-12 rounded-xl bg-[var(--surface-subtle)] grid place-items-center text-[var(--text-secondary)] mb-4">
@@ -276,17 +273,16 @@ export function CartDrawer() {
                   <h3 className="font-sans text-lg font-semibold text-[var(--text-primary)] mb-2">
                     Your bag is empty
                   </h3>
-                  <p className="text-sm text-[var(--text-secondary)] max-w-xs mb-6">
+                  <p className="text-[15px] text-[var(--text-secondary)] max-w-xs mb-6">
                     Add masalas, pindi vantalu or handlooms and they will
                     appear here.
                   </p>
-                  <Link
-                    href="/shop"
-                    onClick={closeDrawer}
-                    className="btn btn-ink"
-                  >
-                    Browse shop
-                  </Link>
+                  <ButtonLink href="/food" onClick={closeDrawer} variant="primary" size="md">
+                    Shop Telanganam Kitchen
+                  </ButtonLink>
+                  <ButtonLink href="/handlooms" onClick={closeDrawer} variant="quiet" className="mt-2">
+                    Browse handlooms
+                  </ButtonLink>
                 </div>
               ) : (
                 <ul className="divide-y divide-[var(--border)]">
@@ -310,50 +306,46 @@ export function CartDrawer() {
                           <Link
                             href={`/shop/${item.slug}`}
                             onClick={closeDrawer}
-                            className="font-semibold text-sm text-[var(--text-primary)] hover:underline underline-offset-2 truncate"
+                            className="font-semibold text-base text-[var(--text-primary)] hover:underline underline-offset-2 truncate"
                           >
                             {item.name}
                           </Link>
-                          <button
-                            type="button"
-                            onClick={() => removeItem(item.variantId)}
-                            className="control-transition -my-3 min-h-11 px-1 text-xs text-[var(--text-muted)] underline underline-offset-2 hover:text-[var(--semantic-error)] shrink-0 cursor-pointer"
+                          <Button
+                            variant="danger"
+                            onClick={() => remove(item)}
+                            className="-my-3 -mr-1 shrink-0 text-[15px]"
                             aria-label={`Remove ${item.name} (${item.variantLabel})`}
                           >
                             Remove
-                          </button>
+                          </Button>
                         </div>
-                        <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                        <p className="text-sm text-[var(--text-secondary)] mt-0.5">
                           {item.variantLabel}
                         </p>
                         <div className="mt-3 flex items-center justify-between gap-2">
                           <div className="inline-flex items-center h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setQty(item.variantId, item.qty - 1)
-                              }
-                              className="control-transition w-11 h-full grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+                            <Button
+                              variant="icon"
+                              onClick={() => setQty(item.variantId, item.qty - 1)}
+                              className="h-full rounded-r-none"
                               aria-label={`Decrease quantity for ${item.name}`}
                             >
-                              <MinusIcon className="w-4 h-4" />
-                            </button>
-                            <span className="tabular-nums w-7 text-center text-xs font-medium text-[var(--text-primary)]">
+                              <MinusIcon className="w-5 h-5" />
+                            </Button>
+                            <span className="tabular-nums w-8 text-center text-base font-semibold text-[var(--text-primary)]">
                               {item.qty}
                             </span>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setQty(item.variantId, item.qty + 1)
-                              }
+                            <Button
+                              variant="icon"
+                              onClick={() => setQty(item.variantId, item.qty + 1)}
                               disabled={atMax(item)}
-                              className="control-transition w-11 h-full grid place-items-center text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                              className="h-full rounded-l-none"
                               aria-label={`Increase quantity for ${item.name}`}
                             >
-                              <PlusIcon className="w-4 h-4" />
-                            </button>
+                              <PlusIcon className="w-5 h-5" />
+                            </Button>
                           </div>
-                          <span className="tabular-nums text-sm font-medium text-[var(--text-primary)]">
+                          <span className="tabular-nums text-base font-semibold text-[var(--text-primary)]">
                             {typeof item.price === "number" &&
                             SITE_CONFIG.showStarterPrices
                               ? formatInr(item.price * item.qty)
@@ -371,37 +363,51 @@ export function CartDrawer() {
             {/* Footer */}
             {items.length > 0 ? (
               <div className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-4 space-y-3">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-[var(--text-secondary)]">
-                    Estimated subtotal
+                {/* The total is the biggest number in the bag (playbook ch. 04) */}
+                <div className="flex items-baseline justify-between">
+                  <span className="text-[15px] text-[var(--text-secondary)]">
+                    Subtotal
                   </span>
-                  <span className="tabular-nums text-lg font-semibold text-[var(--text-primary)]">
-                    {!hasUnpricedItems
-                      ? formatInr(subtotal)
-                      : "Confirm on WhatsApp"}
+                  <span className="tabular-nums text-2xl font-semibold text-[var(--text-primary)]">
+                    {!hasUnpricedItems ? <RollingNumber value={formatInr(subtotal)} /> : "Confirm on WhatsApp"}
                     {!hasUnpricedItems ? <> <ApproxPrice amount={subtotal} /></> : null}
                   </span>
                 </div>
                 {hasExcludedLines ? (
-                  <p className="text-xs font-medium text-[var(--accent-text)]">Sold-out or no-longer-sold items, and any amount above what is in stock, are not in this total.</p>
+                  <p className="text-sm font-medium text-[var(--semantic-error)]">Sold-out or no-longer-sold items, and any amount above what is in stock, are not in this total.</p>
                 ) : null}
 
-                <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                {/* One line; the details are on the checkout page */}
+                <p className="text-sm text-[var(--text-muted)] leading-snug">
                   {online?.enabled
-                    ? "Delivery for your PIN code or country is added at checkout, where you pay by UPI, card or net banking."
-                    : "Delivery for your PIN code or country is added at checkout. There is no online payment yet: our team confirms your order and sends a UPI payment link."}
+                    ? "Delivery added at checkout. Pay by UPI, card or net banking."
+                    : "Delivery added at checkout. No online payment yet: we confirm and send a UPI link."}{" "}
+                  <Link href="/shipping-policy" onClick={closeDrawer} className="underline underline-offset-4 hover:text-[var(--text-primary)]">
+                    How delivery works
+                  </Link>
                 </p>
 
-                <Link href="/checkout" onClick={closeDrawer} className="btn btn-primary btn-lg w-full">
-                  Checkout
-                </Link>
+                <ButtonLink href="/checkout" onClick={closeDrawer} variant="primary" size="lg" full>
+                  {hasUnpricedItems ? (
+                    "Go to checkout"
+                  ) : (
+                    <>
+                      {"Go to checkout · "}
+                      <RollingNumber value={formatInr(subtotal)} />
+                    </>
+                  )}
+                </ButtonLink>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <Link href="/cart" onClick={closeDrawer} className="btn btn-quiet">
-                    View bag
-                  </Link>
-                <button
-                  type="button"
+                {/* Side by side when they fit, else stacked; never squeezed */}
+                <div className="flex flex-wrap gap-2 [&>*]:flex-auto">
+                  <ButtonLink href="/cart" onClick={closeDrawer} variant="secondary" size="md" className="px-3">
+                    View full bag
+                  </ButtonLink>
+                <Button
+                  variant="whatsapp"
+                  size="md"
+                  className="px-3"
+                  icon={<MessageIcon className="w-5 h-5" />}
                   onClick={() => {
                     const msg = buildCartWhatsAppMessage(
                       items.map((i) => ({
@@ -413,11 +419,9 @@ export function CartDrawer() {
                     );
                     dispatchWhatsApp(msg);
                   }}
-                  className="btn btn-quiet px-3"
                 >
-                  <MessageIcon className="w-4 h-4" />
                   <span>Order on WhatsApp</span>
-                </button>
+                </Button>
                 </div>
               </div>
             ) : null}

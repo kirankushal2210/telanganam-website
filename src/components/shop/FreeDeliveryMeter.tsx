@@ -1,6 +1,7 @@
 import React from "react";
 import { SITE_CONFIG } from "@/data/config";
 import { formatInr } from "@/lib/format";
+import { RollingNumber } from "@/components/ui/RollingNumber";
 
 /* How far the bag is from free delivery, from the same two thresholds the
    checkout applies (Hyderabad city, then the rest of India). The bar fills
@@ -14,13 +15,13 @@ export function FreeDeliveryMeter({ subtotal, className = "" }: { subtotal: numb
   const message =
     subtotal < hyd ? (
       <>
-        Add <strong className="font-semibold tabular-nums">{formatInr(hyd - subtotal)}</strong> more for free delivery in
+        Add <strong className="font-semibold tabular-nums"><RollingNumber value={formatInr(hyd - subtotal)} /></strong> more for free delivery in
         Hyderabad city
       </>
     ) : subtotal < india ? (
       <>
         Free delivery in Hyderabad city. Add{" "}
-        <strong className="font-semibold tabular-nums">{formatInr(india - subtotal)}</strong> more for free delivery
+        <strong className="font-semibold tabular-nums"><RollingNumber value={formatInr(india - subtotal)} /></strong> more for free delivery
         across India
       </>
     ) : (

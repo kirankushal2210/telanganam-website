@@ -5,6 +5,7 @@ import { AnimatePresence, m } from "motion/react";
 import { useCart } from "@/context/CartContext";
 import { TRANSITION_MODAL } from "@/lib/motion";
 import { CloseIcon, MessageIcon } from "@/components/brand/Icons";
+import { Button } from "@/components/ui/Button";
 
 export function WhatsAppPreviewModal() {
   const { whatsappPreviewMessage, closeWhatsAppPreview } = useCart();
@@ -69,12 +70,12 @@ export function WhatsAppPreviewModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98, y: 6 }}
             transition={TRANSITION_MODAL}
-            className="relative z-10 w-full max-w-lg rounded-2xl bg-[var(--bg)] p-6 border border-[var(--border)] shadow-[var(--shadow-sheet)]"
+            className="relative z-10 w-full max-w-lg rounded-[var(--radius-editorial)] bg-[var(--bg)] p-6 border border-[var(--border)] shadow-[var(--shadow-sheet)]"
           >
             <div className="flex items-start justify-between gap-4 mb-4">
               <div className="flex items-center gap-3">
-                <span className="w-10 h-10 rounded-lg bg-[var(--semantic-positive)] text-white grid place-items-center shrink-0">
-                  <MessageIcon className="w-4 h-4" />
+                <span className="w-10 h-10 rounded-[var(--radius-card)] bg-[var(--whatsapp)] text-white grid place-items-center shrink-0">
+                  <MessageIcon className="w-5 h-5" />
                 </span>
                 <div>
                   <h3 className="font-display text-lg font-medium text-[var(--text-primary)]">
@@ -101,36 +102,22 @@ export function WhatsAppPreviewModal() {
                   )}
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={closeWhatsAppPreview}
-                className="control-transition w-8 h-8 rounded-lg grid place-items-center text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
-                aria-label="Close"
-              >
-                <CloseIcon className="w-4 h-4" />
-              </button>
+              <Button variant="icon" onClick={closeWhatsAppPreview} aria-label="Close" className="-mr-2 -mt-2">
+                <CloseIcon className="w-6 h-6" />
+              </Button>
             </div>
 
-            <pre className="whitespace-pre-wrap rounded-xl bg-[var(--surface)] p-4 text-sm text-[var(--text-primary)] border border-[var(--border)] max-h-72 overflow-y-auto font-sans leading-relaxed">
+            <pre className="whitespace-pre-wrap rounded-[var(--radius-card)] bg-[var(--surface)] p-4 text-[15px] text-[var(--text-primary)] border border-[var(--border)] max-h-72 overflow-y-auto font-sans leading-relaxed">
               {whatsappPreviewMessage}
             </pre>
 
-            <div className="mt-5 flex items-center justify-end gap-2">
-              <button
-                ref={copyButtonRef}
-                type="button"
-                onClick={handleCopy}
-                className="control-transition h-9 rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
-              >
-                {copied ? "Copied" : "Copy message"}
-              </button>
-              <button
-                type="button"
-                onClick={closeWhatsAppPreview}
-                className="control-transition h-9 rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer"
-              >
+            <div className="mt-5 flex flex-wrap items-center justify-end gap-2">
+              <Button ref={copyButtonRef} variant="secondary" size="md" onClick={handleCopy} success={copied} successLabel="Copied">
+                Copy message
+              </Button>
+              <Button variant="secondary" size="md" onClick={closeWhatsAppPreview}>
                 Done
-              </button>
+              </Button>
             </div>
           </m.div>
         </div>
