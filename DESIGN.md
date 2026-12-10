@@ -36,7 +36,7 @@ Use a centered 1440px maximum content container, 24–48px desktop gutters and 1
 
 1. Slim announcement bar (verified promotions only).
 2. Main header: brand, Events, Telanganam Kitchen, Handlooms, Gifts, Our Story, search and bag; account only if supported. Mobile drawer in the same order.
-3. Photography-led hero with the brand message; Plan an event primary CTA, Shop Telanganam Kitchen secondary, both 52px at every width.
+3. Full-width banner slider (2:1 pictures, the whole picture and its border visible). Each picture carries its own terracotta button on the image, placed in a clear spot under its words (`cta` in `src/data/banners.ts`, with a separate phone position); no buttons under the banner.
 4. Category discovery in the mandatory order: Events, Telanganam Kitchen, Handlooms, Gifts.
 5. Section 01, Events & Celebrations: deep earth band, immersive event photography, service cards (not product cards), prominent enquiry CTA.
 6. Section 02, Telanganam Kitchen: cream band, category tabs (Masalas, Pindi Vantalu) with product cards, prices, variants and add to bag.

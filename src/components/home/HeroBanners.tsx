@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { getImageProps } from "next/image";
 import Link from "next/link";
 import { preload } from "react-dom";
+import { buttonClasses } from "@/components/ui/Button";
 
 /* Home and shop banners: one wide picture at a time, each a link to its
    section. The pictures cross-fade on their own in an endless loop (as on
@@ -14,15 +15,31 @@ import { preload } from "react-dom";
    The words on the pictures are repeated in their alt text, so screen
    readers get them too. */
 
+type CtaSpot = { x: number; y: number; align: "left" | "center" };
+
 export interface HeroBanner {
   src: string;
   alt: string;
   href: string;
   // Where the printed words are: phones show that part of the picture
   focus?: "left" | "center" | "right";
+  // A button drawn on the picture (see src/data/banners.ts)
+  cta?: { label: string; at: CtaSpot; atPhone?: CtaSpot };
 }
 
 const INTERVAL_MS = 5000;
+
+// Position of the button on a picture, as CSS variables (globals.css
+// .banner-cta switches from the phone spot to the wide one at 640px)
+const ctaStyle = (wide: CtaSpot, phone: CtaSpot) =>
+  ({
+    "--cta-x": `${wide.x}%`,
+    "--cta-y": `${wide.y}%`,
+    "--cta-shift": wide.align === "center" ? "-50%" : "0%",
+    "--cta-x-phone": `${phone.x}%`,
+    "--cta-y-phone": `${phone.y}%`,
+    "--cta-shift-phone": phone.align === "center" ? "-50%" : "0%",
+  }) as React.CSSProperties;
 
 /* One banner picture. Phones get a lighter file (quality 75), wider screens
    keep quality 90 so the printed words stay sharp. Both are in `qualities`
@@ -118,10 +135,10 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
           opacity, with nothing moving across the screen. */}
       {/* Plain divs: a list item may not take role="group", and the slide
           role is what screen readers need here (WAI-ARIA carousel pattern) */}
-      {/* The whole picture fits on screen under the header (about 190px with
-          the strip above it): on wide, short screens the banner narrows and
-          sits in the middle instead of running below the fold */}
-      <div className="relative mx-auto w-full max-w-[calc((100svh-200px)*2)] aspect-[2/1]" aria-live="off">
+      {/* Full width at every size, in the pictures' own 2:1 shape, so the
+          whole picture and its border show (on a laptop the bottom may sit
+          just below the first screen) */}
+      <div className="relative w-full aspect-[2/1]" aria-live="off">
         {banners.map((b, i) => (
           <div
             key={b.src}
@@ -138,6 +155,17 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
               className="block absolute inset-0 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
             >
               {(i === 0 || restReady) && <BannerPicture banner={b} first={i === 0} />}
+              {/* The slide is already the link, so the button is a span that
+                  looks like one; it scales with the picture */}
+              {b.cta ? (
+                <span
+                  aria-hidden="true"
+                  style={ctaStyle(b.cta.at, b.cta.atPhone ?? b.cta.at)}
+                  className={`banner-cta absolute ${buttonClasses({ variant: "primary", size: "md" })}`}
+                >
+                  {b.cta.label}
+                </span>
+              ) : null}
             </Link>
           </div>
         ))}

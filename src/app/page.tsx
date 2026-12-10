@@ -130,25 +130,12 @@ export default function HomePage() {
 
       {/* Home banners (src/data/banners.ts): one wide picture at a time,
           each opening its section. The words on the pictures are repeated in
-          the alt text. The Plan an event (primary) and Shop (secondary) buttons
-          follow below. */}
+          the alt text. Each picture carries its own button. */}
       <section aria-labelledby="hero-heading" className="bg-[var(--surface)]">
         <h1 id="hero-heading" className="sr-only">
           The original taste, celebrations &amp; weaves of Telangana
         </h1>
         <HeroBanners banners={HOME_BANNERS} />
-        <div className={`${CONTAINER} flex flex-col items-center gap-3 pt-4 sm:pt-6 pb-8 sm:pb-10 text-center`}>
-          {/* Full size (52px) at every width: side by side where they fit,
-              stacked full-width on the narrowest phones */}
-          <div className="flex w-full flex-col min-[480px]:w-auto min-[480px]:flex-row justify-center gap-2 sm:gap-3">
-            <ButtonLink href={EVENTS_SECTION.href} variant="primary" size="lg" className="px-5 sm:px-7">
-              Plan an event
-            </ButtonLink>
-            <ButtonLink href={kitchen.href} variant="secondary" size="lg" className="px-5 sm:px-7">
-              Shop {kitchen.label}
-            </ButtonLink>
-          </div>
-        </div>
       </section>
 
       {/* Category discovery, in the mandatory order (CATEGORY_GROUPS): square
