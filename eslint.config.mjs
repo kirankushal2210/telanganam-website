@@ -17,6 +17,8 @@ const eslintConfig = defineConfig([
     "qa/reports/**",
     "qa/.tools/**",
     "qa/evidence/**",
+    // Design mock-ups, not site code
+    "docs/**",
   ]),
 ]);
 
