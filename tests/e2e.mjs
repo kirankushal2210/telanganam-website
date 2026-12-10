@@ -385,7 +385,7 @@ try {
   await evaluate(`document.querySelector('button[aria-label="Add to bag: Sakinalu, 1 kg"]').click()`);
   await sleep(300);
   await go("/handlooms");
-  await fill('select[aria-label="Gadwal Saree size"]', "gadwal-saree-silk");
+  await evaluate(`(() => { const g = document.querySelector('[role="radiogroup"][aria-label="Gadwal Saree size"]'); [...g.querySelectorAll("button")].find(b => /silk/i.test(b.textContent)).click(); })()`);
   await sleep(150);
   await evaluate(`document.querySelector('button[aria-label^="Add to bag: Gadwal Saree"]').click()`);
   await sleep(300);
@@ -571,8 +571,8 @@ try {
   check("Removing it empties the wishlist", (await bodyText()).includes("Nothing saved yet"));
   await go("/");
   await evaluate("void window.scrollTo({ top: 1500, behavior: 'instant' })"); await sleep(300);
-  const navTop = await evaluate(`Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().top)`);
-  check("Category row stays pinned at the top when scrolling", navTop === 0, `top ${navTop}px`);
+  const navTop = await evaluate(`Math.round(document.querySelector("header").getBoundingClientRect().top) + "/" + Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().top)`);
+  check("The whole header (logo row and category row) stays pinned at the top when scrolling", navTop.startsWith("0/") && Number(navTop.split("/")[1]) > 0 && Number(navTop.split("/")[1]) < 120, `header/category row top ${navTop}px`);
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
   // 9g. Server price check and PIN backup, with faked server answers
