@@ -11,18 +11,36 @@ import { useOnlinePayment } from "@/lib/payments/client";
 import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
-import { effectivePrice, isHidden, useStore } from "@/lib/store/store";
+import { availableQty, effectivePrice, isHidden, useStore } from "@/lib/store/store";
 import { formatDay } from "@/lib/store/dates";
 import { WishlistButton } from "@/components/shop/WishlistButton";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
+import { Notice } from "@/components/ui/Notice";
+import { usePinnedBarPadding } from "@/lib/use-pinned-bar";
 
 /* Purchase panel on the product page: price of the chosen size, size
    choice (radio group), real stock, quantity (capped by stock and the
    per-line limit), Add to bag and Buy now. On phones a slim purchase bar
-   sticks to the bottom once the main button scrolls away; the page keeps
-   space for it so it never covers content. */
-export function ProductDetailClient({ product }: { product: Product }) {
+   sticks to the bottom once the main button scrolls away (today's
+   behaviour; the owner may choose "whenever it is out of view"); the page
+   keeps space for it and, while it shows, the page scrolls focus clear of
+   it (spec §0 Focus).
+   Sarees (owner decision 9) get "Ask about this saree on WhatsApp" (PD-9);
+   gift boxes the gift line (PD-11). A withdrawn product says so with one
+   way on (PD-1). */
+
+// Saree pages only: ikat silk, ikat cotton and Gadwal (not dupattas or fabric)
+const isSaree = (p: Product) => p.category === "handlooms" && p.slug.endsWith("-saree");
+
+export function ProductDetailClient({
+  product,
+  section,
+}: {
+  product: Product;
+  // For the withdrawn notice's link (PD-1)
+  section: { href: string; label: string };
+}) {
   const router = useRouter();
   const { addItem, openDrawer, dispatchWhatsApp, getVariantQty } = useCart();
   const state = useStore();
@@ -94,24 +112,42 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
   // Show the phone purchase bar only after the main button scrolls away
   const mainButtonRef = useRef<HTMLButtonElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
   const [showBar, setShowBar] = useState(false);
+  const [phone, setPhone] = useState(false);
+  usePinnedBarPadding(barRef, showBar && phone && !hidden);
   useEffect(() => {
     const el = mainButtonRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
     const io = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0));
     io.observe(el);
-    return () => io.disconnect();
+    // The bar is phones only (below 1024px): no scroll padding on desktop
+    const mq = window.matchMedia("(max-width: 1023.98px)");
+    const onMq = () => setPhone(mq.matches);
+    onMq();
+    mq.addEventListener("change", onMq);
+    return () => {
+      io.disconnect();
+      mq.removeEventListener("change", onMq);
+    };
   }, []);
 
   if (hidden) {
     return (
-      <p className="rounded-[var(--radius-card)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-muted)]">
-        This product isn&apos;t available right now. Please check back soon.
-      </p>
+      <Notice
+        tone="info"
+        action={
+          <ButtonLink href={section.href} variant="quiet" className="whitespace-normal">
+            See more in {section.label}
+          </ButtonLink>
+        }
+      >
+        <p>This product isn&apos;t available right now.</p>
+      </Notice>
     );
   }
 
-  const sizeName = product.category === "handlooms" ? "Size or length" : product.category === "combos" ? "Box" : "Pack size";
+  const sizeName = product.category === "handlooms" ? "Size or fabric" : product.category === "combos" ? "Box" : "Pack size";
 
   const perUnit = pricePer100g(price, variant.weightOrMeasure);
 
@@ -138,7 +174,11 @@ export function ProductDetailClient({ product }: { product: Product }) {
             {sizeName}: <span className="font-normal text-[var(--text-muted)]">{variant.weightOrMeasure}</span>
           </legend>
           <div role="radiogroup" aria-label={sizeName} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {product.variants.map((v, idx) => (
+            {product.variants.map((v, idx) => {
+              // PD-3: a sold-out size says so before it is tapped
+              const left = availableQty(state, v.id);
+              const sizeSoldOut = left !== null && left <= 0;
+              return (
               <Button
                 key={v.id}
                 variant="chip"
@@ -152,11 +192,16 @@ export function ProductDetailClient({ product }: { product: Product }) {
                 className="min-h-14 flex-col items-start justify-center gap-0 px-3 py-2 text-left whitespace-normal"
               >
                 <span className="block text-base font-semibold">{v.weightOrMeasure}</span>
-                <span className="block text-sm font-normal tabular-nums text-[var(--text-muted)]">
-                  {formatPrice(effectivePrice(state, v.id, v.price))}
-                </span>
+                {sizeSoldOut ? (
+                  <span className="block text-sm font-medium text-[var(--semantic-error)]">Sold out</span>
+                ) : (
+                  <span className="block text-sm font-normal tabular-nums text-[var(--text-muted)]">
+                    {formatPrice(effectivePrice(state, v.id, v.price))}
+                  </span>
+                )}
               </Button>
-            ))}
+              );
+            })}
           </div>
         </fieldset>
       ) : (
@@ -189,7 +234,9 @@ export function ProductDetailClient({ product }: { product: Product }) {
       {/* Quantity and Add to bag on one row (both 52px), Buy now under them
           as the quieter second choice, so only one terracotta button shows */}
       <div className="grid gap-3">
-        <div className="flex items-stretch gap-3">
+        {/* Under 480px the stepper gets its own row, so "Add to bag · ₹…"
+            has the full width and never breaks (audit #15) */}
+        <div className="flex flex-wrap min-[480px]:flex-nowrap items-stretch gap-3">
           <div className="inline-flex shrink-0 items-center h-[var(--btn-h-lg)] rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
             <Button
               variant="icon"
@@ -220,7 +267,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
             size="lg"
             onClick={handleAddToBag}
             disabled={!canBuy}
-            className="flex-1 min-w-0 whitespace-normal"
+            className="flex-1 basis-full min-[480px]:basis-0 min-w-0 whitespace-normal"
           >
             {canBuy && lineTotal !== null ? (
               <>
@@ -238,9 +285,29 @@ export function ProductDetailClient({ product }: { product: Product }) {
         </Button>
       </div>
 
-      <WishlistButton productId={product.id} name={product.name} variant="text" className="-ml-1 self-start" />
+      <div className="grid justify-items-start gap-3">
+        <WishlistButton productId={product.id} name={product.name} variant="text" className="-ml-1" />
+        {isSaree(product) ? (
+          <Button
+            variant="whatsapp"
+            size="md"
+            icon={<MessageIcon className="w-5 h-5" />}
+            onClick={() =>
+              dispatchWhatsApp(`Namaste Telanganam. I have a question about ${product.name} (${variant.weightOrMeasure}):`)
+            }
+            className="whitespace-normal text-left"
+          >
+            Ask about this saree on WhatsApp
+          </Button>
+        ) : null}
+      </div>
 
       <PurchaseFacts textile={product.category === "handlooms"} />
+      {product.category === "combos" ? (
+        <Notice tone="info">
+          <p>Sending it as a gift? Enter the receiver&apos;s address at checkout and add your message there.</p>
+        </Notice>
+      ) : null}
 
       {status ? (
         <p role="status" className="text-sm font-medium text-[var(--semantic-positive)]">
@@ -269,8 +336,9 @@ export function ProductDetailClient({ product }: { product: Product }) {
 
       {/* Phone purchase bar; the page reserves its height below lg */}
       <div
+        ref={barRef}
         aria-hidden={!showBar}
-        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-200 ease-out motion-reduce:transition-none ${
+        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-[var(--dur-base)] ease-out motion-reduce:transition-none ${
           showBar ? "translate-y-0" : "translate-y-full pointer-events-none"
         }`}
       >
@@ -302,7 +370,7 @@ export function ProductDetailClient({ product }: { product: Product }) {
 function PurchaseFacts({ textile }: { textile: boolean }) {
   const online = useOnlinePayment();
   const { freeDeliveryThresholdHyderabad: hyd, freeDeliveryThresholdIndia: india, returnWindowDays, policies } = SITE_CONFIG;
-  const LINK = "underline underline-offset-4 hover:text-[var(--accent-text)]";
+  const LINK = "text-link";
   const rows: { icon: React.ReactNode; title: string; body: React.ReactNode }[] = [
     {
       icon: <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19.5a1.8 1.8 0 1 0 0-.01M17.5 19.5a1.8 1.8 0 1 0 0-.01" />,
@@ -311,6 +379,7 @@ function PurchaseFacts({ textile }: { textile: boolean }) {
         <>
           Free over {formatInr(hyd)} in Hyderabad city and over {formatInr(india)} across India. The charge for your
           PIN code is shown at checkout.
+          {policies.dispatchTime ? ` Dispatched ${policies.dispatchTime}.` : null}
         </>
       ),
     },
@@ -341,7 +410,7 @@ function PurchaseFacts({ textile }: { textile: boolean }) {
           ? "Shown at checkout."
           : online.enabled
             ? "UPI, card or net banking at checkout."
-            : "Order now; we confirm it and send a UPI payment link.",
+            : "Place your order now. Our team confirms it and sends a UPI payment link on WhatsApp.",
     },
   ];
   return (

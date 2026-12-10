@@ -21,6 +21,9 @@ import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
 import { ProductGallery } from "@/components/shop/ProductGallery";
 import { VegMark } from "@/components/shop/VegMark";
 import { Fill } from "@/components/legal/PolicyPage";
+import { ButtonLink } from "@/components/ui/Button";
+import { Reveal } from "@/components/ui/Reveal";
+import { Notice } from "@/components/ui/Notice";
 
 export function generateStaticParams() {
   return PRODUCTS.map((p) => ({ slug: p.slug }));
@@ -200,7 +203,7 @@ export default async function ProductDetailPage({
           {" · "}
           <Fill value={SITE_CONFIG.phone} label="Phone" />
           {" · "}
-          <Link href="/contact" className="underline underline-offset-4 hover:text-[var(--accent-text)]">
+          <Link href="/contact" className="text-link">
             Contact page
           </Link>
         </>
@@ -209,35 +212,38 @@ export default async function ProductDetailPage({
   ];
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 pt-6 sm:pt-8 pb-24 lg:pb-[72px]">
+    // Phones reserve room under the page for the pinned purchase bar
+    <div className="container-page pt-4 sm:pt-6 pb-[calc(var(--section-y)+88px)] lg:pb-[var(--section-y)]">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: jsonLd(productJsonLd(product, category.label)),
         }}
       />
+      {/* One line on phones (audit #14): the product crumb repeats the h1,
+          so it is visually hidden there but still read */}
       <nav aria-label="Breadcrumb">
-        <ol className="flex flex-wrap items-center gap-1.5 text-sm text-[var(--text-muted)]">
+        <ol className="flex flex-wrap max-sm:flex-nowrap max-sm:overflow-hidden items-center gap-x-1.5 text-sm text-[var(--text-muted)]">
           <li>
             <Link href="/" className="hover:text-[var(--text-primary)] hover:underline underline-offset-4">
               Home
             </Link>
           </li>
-          <li className="flex items-center gap-1.5">
+          <li className="flex shrink-0 items-center gap-1.5">
             <span aria-hidden="true">/</span>
             <Link href={section.href} className="hover:text-[var(--text-primary)] hover:underline underline-offset-4">
               {section.label}
             </Link>
           </li>
           {section.categories.length > 1 ? (
-            <li className="flex items-center gap-1.5">
+            <li className="flex min-w-0 items-center gap-1.5 truncate">
               <span aria-hidden="true">/</span>
               <Link href={categoryHref} className="hover:text-[var(--text-primary)] hover:underline underline-offset-4">
                 {category.label}
               </Link>
             </li>
           ) : null}
-          <li className="flex items-center gap-1.5">
+          <li className="flex items-center gap-1.5 max-sm:sr-only">
             <span aria-hidden="true">/</span>
             <span aria-current="page" className="text-[var(--text-primary)]">
               {product.name}
@@ -246,9 +252,10 @@ export default async function ProductDetailPage({
         </ol>
       </nav>
 
-      <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
-        {/* Media: main photo, plus thumbnails when the product has more */}
-        <figure className="lg:col-span-7 lg:sticky lg:top-[150px]">
+      <div className="mt-4 lg:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-14 items-start">
+        {/* Media: main photo, plus thumbnails when the product has more;
+            sticky under the pinned header from 1024px */}
+        <figure className="lg:col-span-7 lg:sticky lg:top-[calc(var(--header-h,0px)+24px)]">
           <ProductGallery
             photos={productPhotos(product)}
             alt={product.name}
@@ -269,17 +276,15 @@ export default async function ProductDetailPage({
           </figcaption>
         </figure>
 
-        <div className="lg:col-span-5 space-y-6">
+        <div className="lg:col-span-5 min-w-0 space-y-6">
           <div>
-            <h1 className="font-display text-[clamp(2rem,2.4vw,2.25rem)] leading-[1.1] text-[var(--text-primary)]">
-              {product.name}
-            </h1>
+            <h1 className="type-commerce-h1 text-[var(--text-primary)]">{product.name}</h1>
             <p className="mt-2 text-base text-[var(--text-primary)]">{product.shortDesc}</p>
           </div>
 
           {/* Price, size and Add to bag straight after the name, so the price
               is on the first phone screen; the longer story follows */}
-          <ProductDetailClient product={product} />
+          <ProductDetailClient product={product} section={{ href: section.href, label: section.label }} />
 
           <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">{product.story}</p>
 
@@ -311,30 +316,36 @@ export default async function ProductDetailPage({
             </dl>
           </section>
 
-          <section
-            aria-labelledby="delivery-heading"
-            className="rounded-[var(--radius-card)] bg-[var(--surface-subtle)] p-4 text-sm"
-          >
-            <h2 id="delivery-heading" className="font-sans text-sm font-semibold text-[var(--text-primary)]">
-              Need help?
-            </h2>
-            <ul className="mt-2 space-y-1 text-[var(--text-muted)]">
-              <li>
-                Questions about freshness or care?{" "}
-                <Link href="/faq" className="font-medium text-[var(--text-primary)] underline underline-offset-4">
-                  Read the FAQ
-                </Link>
-              </li>
-              <li>
-                <Link href="/track" className="font-medium text-[var(--text-primary)] underline underline-offset-4">
-                  Track an order
-                </Link>
-                {" · "}
-                <Link href="/privacy" className="font-medium text-[var(--text-primary)] underline underline-offset-4">
-                  Privacy policy
-                </Link>
-              </li>
-            </ul>
+          {/* Help box (PD-12, PD-13): info-notice styling (P17) */}
+          <section aria-labelledby="help-heading">
+            <Notice tone="info">
+              <h2 id="help-heading" className="font-sans text-[15px] font-semibold text-[var(--text-primary)]">
+                Questions?
+              </h2>
+              <ul className="mt-1 space-y-1 text-[var(--text-muted)]">
+                <li>
+                  Questions about freshness or care?{" "}
+                  <Link href="/faq" className="text-link">
+                    Read the FAQ
+                  </Link>
+                </li>
+                <li>
+                  Ask us:{" "}
+                  <Link href="/contact" className="text-link">
+                    Contact us
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/track" className="text-link">
+                    Track an order
+                  </Link>
+                  {" · "}
+                  <Link href="/privacy" className="text-link">
+                    Privacy policy
+                  </Link>
+                </li>
+              </ul>
+            </Notice>
           </section>
         </div>
       </div>
@@ -342,19 +353,18 @@ export default async function ProductDetailPage({
       <ProductReviews productId={product.id} productName={product.name} category={product.category} />
 
       {related.length > 0 ? (
-        <section aria-labelledby="related-heading" className="mt-16 lg:mt-[72px]">
-          <div className="flex items-end justify-between gap-4 mb-5">
-            <h2 id="related-heading" className="font-display text-3xl text-[var(--text-primary)]">
+        <section aria-labelledby="related-heading" className="mt-[var(--section-y)]">
+          <div className="section-head flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <h2 id="related-heading" className="type-editorial-l">
               More in {category.label}
             </h2>
-            <Link
-              href={categoryHref}
-              className="shrink-0 inline-flex items-center min-h-11 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
-            >
-              View all
-            </Link>
+            <ButtonLink href={categoryHref} variant="quiet" className="-mr-1">
+              View all {category.label}
+            </ButtonLink>
           </div>
-          <ProductGrid products={related} />
+          <Reveal>
+            <ProductGrid products={related} />
+          </Reveal>
         </section>
       ) : null}
     </div>

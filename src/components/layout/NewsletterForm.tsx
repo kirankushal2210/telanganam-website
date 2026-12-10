@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { isEmail } from "@/lib/validate";
 import { Button } from "@/components/ui/Button";
+import { FieldError } from "@/components/ui/FieldError";
 
 /* Footer newsletter sign-up: festival boxes, new batches and offers. One
    field, a hidden "website" field that only bots fill in, and a clear
@@ -14,14 +15,20 @@ export function NewsletterForm() {
   const [website, setWebsite] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  // Invalid address: shown as a field error (FT-4), not a status line
+  const [invalid, setInvalid] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const address = email.trim();
     if (!isEmail(address)) {
-      setMessage({ kind: "error", text: "Enter a valid email address." });
+      setInvalid(true);
+      setMessage(null);
+      inputRef.current?.focus();
       return;
     }
+    setInvalid(false);
     setBusy(true);
     setMessage(null);
     try {
@@ -68,10 +75,16 @@ export function NewsletterForm() {
           type="email"
           inputMode="email"
           autoComplete="email"
+          ref={inputRef}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            if (invalid) setInvalid(false);
+          }}
+          aria-invalid={invalid ? true : undefined}
+          aria-describedby="newsletter-note"
           placeholder="you@example.com"
-          className="h-12 w-full min-w-0 shrink-0 sm:shrink sm:flex-1 rounded-[var(--radius-button)] border border-[rgba(252,250,248,0.4)] bg-[rgba(252,250,248,0.08)] px-3.5 text-base text-[var(--on-forest)] placeholder:text-[var(--on-forest-muted)] focus:border-[var(--on-forest)]"
+          className="ui-field ui-field--inverse shrink-0 sm:shrink sm:flex-1"
         />
         {/* Only bots fill this in */}
         <input
@@ -84,15 +97,23 @@ export function NewsletterForm() {
           onChange={(e) => setWebsite(e.target.value)}
           className="hidden"
         />
-        <Button type="submit" variant="inverse" size="md" loading={busy} loadingLabel="Adding…" className="shrink-0">
+        <Button type="submit" variant="inverse" size="md" loading={busy} loadingLabel="Signing up…" className="shrink-0">
           Sign up
         </Button>
       </div>
-      <p role={message ? "status" : undefined} aria-live="polite" className={`mt-2 text-sm ${message?.kind === "error" ? "font-medium text-[var(--on-forest)]" : "text-[var(--on-forest-muted)]"}`}>
-        {message
-          ? message.text
-          : <>Unsubscribe any time from the link in every email. See our <Link href="/privacy" className="underline underline-offset-2 hover:text-[var(--on-forest)]">privacy policy</Link>.</>}
-      </p>
+      <div id="newsletter-note" className="mt-2 text-sm">
+        {invalid ? (
+          <FieldError tone="inverse">Enter an email address like name@example.com.</FieldError>
+        ) : message ? (
+          <p role="status" className={message.kind === "error" ? "font-medium text-[var(--on-forest)]" : "text-[var(--on-forest-muted)]"}>
+            {message.text}
+          </p>
+        ) : (
+          <p className="text-[var(--on-forest-muted)]">
+            Unsubscribe any time from the link in every email. See our <Link href="/privacy" className="underline underline-offset-2 hover:text-[var(--on-forest)]">privacy policy</Link>.
+          </p>
+        )}
+      </div>
     </form>
   );
 }

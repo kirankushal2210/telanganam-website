@@ -106,7 +106,8 @@ test.describe("@ecommerce Bag and wishlist", () => {
     await expect(page.locator("header [aria-label^='Wishlist']").first()).toHaveAttribute("aria-label", /1 item/);
     await page.goto("/wishlist");
     await expect(page.locator("main")).toContainText("Mutton Masala");
-    await page.getByRole("button", { name: /remove/i }).first().click();
+    // The heart keeps one name ("Save … to wishlist", WL-6); pressing it again removes
+    await page.getByRole("button", { name: "Save Mutton Masala to wishlist" }).click();
     await expect(page.locator("main")).toContainText("Nothing saved yet");
   });
 

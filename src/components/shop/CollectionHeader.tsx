@@ -6,7 +6,9 @@ export interface Crumb {
   label: string;
 }
 
-// Breadcrumbs, title and one-line description shared by every collection
+/* Collection header (spec §2, SC-14, SC-15): breadcrumb (44px links, from
+   globals), the page's h1 in the editorial serif and the section's one line,
+   first on the page so the title and the products lead (audit #6). */
 export function CollectionHeader({
   crumbs,
   title,
@@ -17,9 +19,9 @@ export function CollectionHeader({
   description: string;
 }) {
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 pt-6 sm:pt-8">
+    <div className="container-page pt-4 sm:pt-6">
       <nav aria-label="Breadcrumb">
-        <ol className="flex flex-wrap items-center gap-1.5 text-sm text-[var(--text-muted)]">
+        <ol className="flex flex-wrap items-center gap-x-1.5 text-sm text-[var(--text-muted)]">
           {crumbs.map((c, i) => (
             <li key={c.label} className="flex items-center gap-1.5">
               {i > 0 ? <span aria-hidden="true">/</span> : null}
@@ -36,8 +38,8 @@ export function CollectionHeader({
           ))}
         </ol>
       </nav>
-      <h1 className="mt-4 font-display text-4xl sm:text-5xl text-[var(--text-primary)]">{title}</h1>
-      <p className="mt-3 max-w-2xl text-[var(--text-muted)]">{description}</p>
+      <h1 className="type-editorial-xl mt-2">{title}</h1>
+      <p className="mt-3 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--text-muted)]">{description}</p>
     </div>
   );
 }

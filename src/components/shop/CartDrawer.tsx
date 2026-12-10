@@ -20,6 +20,8 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { buildCartWhatsAppMessage } from "@/lib/whatsapp";
 import { useOnlinePayment } from "@/lib/payments/client";
+import { announce } from "@/lib/announce";
+import { useWishlist } from "@/lib/wishlist";
 import {
   PointerVelocityTracker,
   TRANSITION_SHEET,
@@ -50,6 +52,17 @@ export function CartDrawer() {
   } = useCart();
   const { remove, notice: removedNotice } = useUndoableRemove();
   const online = useOnlinePayment();
+  const { count: wishlistCount } = useWishlist();
+
+  // Quantity changes are announced (BD-8) in the shared polite region
+  const changeQty = (item: (typeof items)[number], qty: number) => {
+    if (qty < 1) {
+      remove(item);
+      return;
+    }
+    setQty(item.variantId, qty);
+    announce(`${item.name}, ${item.variantLabel}: ${qty} in your bag`);
+  };
 
   const sheetRef = useRef<HTMLElement | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -215,7 +228,7 @@ export function CartDrawer() {
           className="fixed inset-0 z-50 flex justify-end"
           role="dialog"
           aria-modal="true"
-          aria-label="Your Telanganam shopping bag"
+          aria-labelledby="bag-drawer-title"
         >
           <m.button
             type="button"
@@ -225,7 +238,7 @@ export function CartDrawer() {
             exit={{ opacity: 0 }}
             transition={TRANSITION_SHEET}
             style={{ opacity: backdropOpacity }}
-            className="fixed inset-0 bg-[rgba(42,29,22,0.4)] cursor-pointer"
+            className="fixed inset-0 bg-[var(--scrim)] cursor-pointer"
             aria-label="Close shopping bag"
           />
 
@@ -240,16 +253,15 @@ export function CartDrawer() {
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerEnd}
             onPointerCancel={handlePointerEnd}
-            className="relative z-10 flex h-full w-full max-w-[420px] flex-col bg-[var(--bg)] text-[var(--text-primary)] border-l border-[var(--border)] touch-pan-y select-none sm:select-auto"
+            className="relative z-10 flex h-full w-full max-w-[420px] flex-col bg-[var(--surface)] text-[var(--text-primary)] border-l border-[var(--border)] touch-pan-y select-none sm:select-auto"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--border)] bg-[var(--surface)]">
-              <div className="flex items-center gap-2">
-                <BagIcon className="w-4 h-4 text-[var(--text-secondary)]" />
-                <h2 className="font-sans text-lg font-semibold text-[var(--text-primary)]">
+              <div className="flex items-baseline gap-2">
+                <h2 id="bag-drawer-title" className="type-sub text-[var(--text-primary)]">
                   Your bag
                 </h2>
-                <span className="tabular-nums text-sm text-[var(--text-muted)]">
+                <span className="tabular-nums text-[15px] text-[var(--text-muted)]">
                   ({totalCount})
                 </span>
               </div>
@@ -267,15 +279,14 @@ export function CartDrawer() {
               <div className="pt-2">{removedNotice}</div>
               {items.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center py-12">
-                  <div className="w-12 h-12 rounded-xl bg-[var(--surface-subtle)] grid place-items-center text-[var(--text-secondary)] mb-4">
-                    <BagIcon className="w-4 h-4" />
+                  <div className="w-12 h-12 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] grid place-items-center text-[var(--text-muted)] mb-4">
+                    <BagIcon className="w-5 h-5" />
                   </div>
-                  <h3 className="font-sans text-lg font-semibold text-[var(--text-primary)] mb-2">
+                  <h3 className="type-panel text-[var(--text-primary)] mb-2">
                     Your bag is empty
                   </h3>
-                  <p className="text-[15px] text-[var(--text-secondary)] max-w-xs mb-6">
-                    Add masalas, pindi vantalu or handlooms and they will
-                    appear here.
+                  <p className="text-[15px] text-[var(--text-muted)] max-w-xs mb-6">
+                    Add masalas, pindi vantalu, sarees or gift boxes and they&apos;ll appear here.
                   </p>
                   <ButtonLink href="/food" onClick={closeDrawer} variant="primary" size="md">
                     Shop Telanganam Kitchen
@@ -283,6 +294,11 @@ export function CartDrawer() {
                   <ButtonLink href="/handlooms" onClick={closeDrawer} variant="quiet" className="mt-2">
                     Browse handlooms
                   </ButtonLink>
+                  {wishlistCount > 0 ? (
+                    <ButtonLink href="/wishlist" onClick={closeDrawer} variant="quiet">
+                      See your saved items
+                    </ButtonLink>
+                  ) : null}
                 </div>
               ) : (
                 <ul className="divide-y divide-[var(--border)]">
@@ -306,27 +322,27 @@ export function CartDrawer() {
                           <Link
                             href={`/shop/${item.slug}`}
                             onClick={closeDrawer}
-                            className="font-semibold text-base text-[var(--text-primary)] hover:underline underline-offset-2 truncate"
+                            className="font-semibold text-base text-[var(--text-primary)] underline-offset-4 hover:underline focus-visible:underline truncate"
                           >
                             {item.name}
                           </Link>
                           <Button
                             variant="danger"
                             onClick={() => remove(item)}
-                            className="-my-3 -mr-1 shrink-0 text-[15px]"
+                            className="-my-3 -mr-1 shrink-0"
                             aria-label={`Remove ${item.name} (${item.variantLabel})`}
                           >
                             Remove
                           </Button>
                         </div>
-                        <p className="text-sm text-[var(--text-secondary)] mt-0.5">
+                        <p className="text-sm text-[var(--text-muted)] mt-0.5">
                           {item.variantLabel}
                         </p>
                         <div className="mt-3 flex items-center justify-between gap-2">
-                          <div className="inline-flex items-center h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
+                          <div className="inline-flex items-center h-[46px] rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
                             <Button
                               variant="icon"
-                              onClick={() => setQty(item.variantId, item.qty - 1)}
+                              onClick={() => changeQty(item, item.qty - 1)}
                               className="h-full rounded-r-none"
                               aria-label={`Decrease quantity for ${item.name}`}
                             >
@@ -337,7 +353,7 @@ export function CartDrawer() {
                             </span>
                             <Button
                               variant="icon"
-                              onClick={() => setQty(item.variantId, item.qty + 1)}
+                              onClick={() => changeQty(item, item.qty + 1)}
                               disabled={atMax(item)}
                               className="h-full rounded-l-none"
                               aria-label={`Increase quantity for ${item.name}`}
@@ -365,24 +381,24 @@ export function CartDrawer() {
               <div className="border-t border-[var(--border)] bg-[var(--surface)] px-6 py-4 space-y-3">
                 {/* The total is the biggest number in the bag (playbook ch. 04) */}
                 <div className="flex items-baseline justify-between">
-                  <span className="text-[15px] text-[var(--text-secondary)]">
+                  <span className="text-[15px] text-[var(--text-muted)]">
                     Subtotal
                   </span>
                   <span className="tabular-nums text-2xl font-semibold text-[var(--text-primary)]">
-                    {!hasUnpricedItems ? <RollingNumber value={formatInr(subtotal)} /> : "Confirm on WhatsApp"}
+                    {!hasUnpricedItems ? <RollingNumber value={formatInr(subtotal)} /> : "Price on WhatsApp"}
                     {!hasUnpricedItems ? <> <ApproxPrice amount={subtotal} /></> : null}
                   </span>
                 </div>
                 {hasExcludedLines ? (
-                  <p className="text-sm font-medium text-[var(--semantic-error)]">Sold-out or no-longer-sold items, and any amount above what is in stock, are not in this total.</p>
+                  <p className="text-sm font-medium text-[var(--semantic-error)]">Sold-out and withdrawn items, and anything above the stock left, are not in this total.</p>
                 ) : null}
 
                 {/* One line; the details are on the checkout page */}
                 <p className="text-sm text-[var(--text-muted)] leading-snug">
                   {online?.enabled
-                    ? "Delivery added at checkout. Pay by UPI, card or net banking."
-                    : "Delivery added at checkout. No online payment yet: we confirm and send a UPI link."}{" "}
-                  <Link href="/shipping-policy" onClick={closeDrawer} className="underline underline-offset-4 hover:text-[var(--text-primary)]">
+                    ? "Delivery is added at checkout. Pay by UPI, card or net banking."
+                    : "Delivery is added at checkout. There is no online payment yet: we confirm your order and send a UPI link."}{" "}
+                  <Link href="/shipping-policy" onClick={closeDrawer} className="text-link">
                     How delivery works
                   </Link>
                 </p>
@@ -403,7 +419,7 @@ export function CartDrawer() {
                   <ButtonLink href="/cart" onClick={closeDrawer} variant="secondary" size="md" className="px-3">
                     View full bag
                   </ButtonLink>
-                <Button
+                  <Button
                   variant="whatsapp"
                   size="md"
                   className="px-3"

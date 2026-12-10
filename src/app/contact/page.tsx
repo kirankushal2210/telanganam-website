@@ -19,10 +19,19 @@ export default function ContactPage() {
     <PolicyPage
       title="Contact us"
       intro={
-        <p>
-          The quickest way to reach us is WhatsApp. For an order, keep your order number handy; for catering, festivals
-          or artists, <Link href="/book" className={LINK}>send an enquiry</Link> with the date and guest count.
-        </p>
+        SITE_CONFIG.whatsapp ? (
+          <p>
+            The quickest way to reach us is WhatsApp. For an order, keep your order number handy; for catering, festivals
+            or artists, <Link href="/book" className={LINK}>send an enquiry</Link> with the date and guest count.
+          </p>
+        ) : (
+          // CN-1 while the WhatsApp number is blank: the routes that work today
+          <p>
+            To follow an order, use <Link href="/track" className={LINK}>Track your order</Link> with your order number.
+            For events, bulk orders or a price question, <Link href="/book" className={LINK}>send an enquiry</Link> and
+            our team will call you on the number you give.
+          </p>
+        )
       }
     >
       <div className="mt-6">
@@ -31,6 +40,10 @@ export default function ContactPage() {
 
       <h2 className={H2}>Reach us</h2>
       <ul className={UL}>
+        <li>
+          {/* CN-4 */}
+          WhatsApp: {SITE_CONFIG.whatsapp ? `+${SITE_CONFIG.whatsapp}` : <Fill value="" label="WhatsApp number" />}
+        </li>
         <li>
           Phone:{" "}
           {SITE_CONFIG.phone ? (

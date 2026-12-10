@@ -67,15 +67,16 @@ export function ConsentBanner() {
       role="dialog"
       aria-labelledby="consent-heading"
       aria-describedby="consent-text"
-      className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-[640px] rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface)] p-4 shadow-lg sm:inset-x-6 sm:bottom-6"
+      data-page-theme="light"
+      className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-[640px] rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] p-4 sm:p-5 sm:inset-x-6 sm:bottom-6"
     >
-      <p id="consent-heading" className="font-medium text-[var(--text-primary)]">
+      <p id="consent-heading" className="type-sub text-[var(--text-primary)]">
         Cookies for analytics
       </p>
-      <p id="consent-text" className="mt-1 text-sm text-[var(--text-muted)] leading-relaxed">
+      <p id="consent-text" className="mt-1 text-[15px] text-[var(--text-muted)] leading-relaxed">
         We&apos;d like to use Google Analytics to see which pages help people and which don&apos;t. It sets cookies and
         sends anonymised usage data to Google. The shop works the same either way. See our{" "}
-        <Link href="/privacy" className="underline underline-offset-4 hover:text-[var(--text-primary)]">privacy policy</Link>.
+        <Link href="/privacy" className="text-link">privacy policy</Link>.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {/* Equal weight: neither choice is pushed */}

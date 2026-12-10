@@ -40,10 +40,9 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
     links: [
       { href: "/contact", label: "Contact us" },
       { href: "/track", label: "Track your order" },
-      { href: "/faq", label: "Freshness & care FAQ" },
-      { href: "/cart", label: "Shopping bag" },
+      { href: "/faq", label: "Questions and answers" },
+      { href: "/cart", label: "Your bag" },
       { href: "/wishlist", label: "Wishlist" },
-      { href: "/privacy", label: "Privacy policy" },
     ],
   },
 ];
@@ -52,10 +51,10 @@ export function SiteFooter() {
   const { dispatchWhatsApp } = useCart();
 
   return (
-    <footer className="site-footer mt-10 lg:mt-[72px] bg-[var(--forest)] text-[var(--on-forest)]">
+    <footer className="site-footer mt-[var(--section-y)] bg-[var(--forest)] text-[var(--on-forest)]">
       {/* Two link columns side by side on phones, so the footer is about
           one screen of links rather than four */}
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 py-12 lg:py-16 grid grid-cols-2 lg:grid-cols-12 gap-x-6 sm:gap-x-8 gap-y-10">
+      <div className="container-page py-12 lg:py-16 grid grid-cols-2 lg:grid-cols-12 gap-x-6 sm:gap-x-8 gap-y-10">
         <div className="col-span-2 lg:col-span-4">
           <span aria-hidden="true" className="logo-mark h-16 [--logo:var(--on-forest)]" />
           <p className="mt-4 max-w-xs text-sm text-[var(--on-forest-muted)] leading-relaxed">
@@ -103,18 +102,20 @@ export function SiteFooter() {
                 <a href={b.href} target="_blank" rel="noopener noreferrer" className={LINK}>{b.name}</a>
               </li>
             ))}
+            {/* Telangana Dhaba has no website: it links to Book an artist, same tab (FT-9) */}
+            <li><Link href="/events/artists" className={LINK}>Telangana Dhaba</Link></li>
           </ul>
         </nav>
       </div>
 
       <div className="border-t border-[rgba(252,250,248,0.16)]">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 py-8">
+        <div className="container-page py-8">
           <NewsletterForm />
         </div>
       </div>
 
       <div className="border-t border-[rgba(252,250,248,0.16)]">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 py-5 flex flex-col sm:flex-row sm:flex-wrap sm:justify-between gap-1 text-sm text-[var(--on-forest-muted)]">
+        <div className="container-page py-5 flex flex-col sm:flex-row sm:flex-wrap sm:justify-between gap-1 text-sm text-[var(--on-forest-muted)]">
           <p>
             © 2026 {SITE_CONFIG.brandName}, a Pakka Telangana family company
             {SITE_CONFIG.fssai ? ` · FSSAI Lic. No. ${SITE_CONFIG.fssai}` : null}
@@ -134,7 +135,7 @@ export function SiteFooter() {
           </nav>
           <CurrencyPicker className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:basis-full sm:order-last" />
           {SITE_CONFIG.illustrativePhotos ? (
-            <p>Product and event photographs are illustrative until studio photography is ready</p>
+            <p>Product and event photos are illustrative until our studio photos are ready.</p>
           ) : null}
         </div>
       </div>

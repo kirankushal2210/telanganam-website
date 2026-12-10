@@ -7,6 +7,7 @@ import { summarize, type PublicReview } from "@/lib/reviews";
 import { formatDay } from "@/lib/store/dates";
 import { Stars } from "@/components/reviews/Stars";
 import { Button } from "@/components/ui/Button";
+import { LoadingLine } from "@/components/ui/Notice";
 
 type Sort = "newest" | "highest" | "lowest";
 type Load =
@@ -17,7 +18,9 @@ type Load =
 /* Reviews on a product page: rating summary, the score for each part
    (taste, freshness… or weave, colour…), and the reviews themselves. Only
    verified buyers can write one, from their order's tracking link, and each
-   is approved by staff first. */
+   is approved by staff first. Only real, approved reviews ever show
+   (PD-17): none, or no review store, is the empty state (PD-18, PD-16).
+   Loading reserves ~120px; an error offers Try again (PD-15). */
 export function ProductReviews({
   productId,
   productName,
@@ -30,6 +33,8 @@ export function ProductReviews({
   const [load, setLoad] = useState<Load>({ status: "loading" });
   const [sort, setSort] = useState<Sort>("newest");
   const [stars, setStars] = useState(0);
+  // Bumped by "Try again" to fetch once more
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let live = true;
@@ -43,7 +48,7 @@ export function ProductReviews({
     return () => {
       live = false;
     };
-  }, [productId]);
+  }, [productId, attempt]);
 
   const reviews = useMemo(() => (load.status === "ok" ? load.reviews : []), [load]);
   const summary = useMemo(() => summarize(reviews, category), [reviews, category]);
@@ -56,26 +61,39 @@ export function ProductReviews({
   }, [reviews, sort, stars]);
 
   return (
-    <section aria-labelledby="reviews-heading" id="reviews" className="mt-16 lg:mt-[72px] scroll-mt-40">
-      <h2 id="reviews-heading" className="font-display text-3xl text-[var(--text-primary)]">
+    <section aria-labelledby="reviews-heading" id="reviews" className="mt-[var(--section-y)]">
+      <h2 id="reviews-heading" className="type-editorial-l">
         Customer reviews
       </h2>
 
       {load.status === "loading" ? (
-        <p className="mt-4 text-sm text-[var(--text-muted)]">Loading reviews…</p>
+        <div className="mt-4 min-h-[120px]">
+          <LoadingLine>Loading reviews…</LoadingLine>
+        </div>
       ) : load.status === "error" ? (
-        <p className="mt-4 text-sm text-[var(--text-muted)]">Reviews could not be loaded just now.</p>
+        <p role="status" className="mt-4 flex flex-wrap items-center gap-x-2 text-[15px] text-[var(--text-primary)]">
+          Reviews couldn&apos;t load just now.
+          <Button
+            variant="quiet"
+            onClick={() => {
+              setLoad({ status: "loading" });
+              setAttempt((n) => n + 1);
+            }}
+          >
+            Try again
+          </Button>
+        </p>
       ) : summary.count === 0 ? (
-        <div className="mt-4 max-w-[60ch] text-[var(--text-secondary)] leading-relaxed">
-          <p>No reviews of {productName} yet.</p>
-          <HowToReview />
+        <div className="mt-4 max-w-[60ch] text-[15px] leading-relaxed">
+          <p className="text-[var(--text-primary)]">No reviews of {productName} yet.</p>
+          <HowToReview productName={productName} />
         </div>
       ) : (
         <div className="mt-6 grid gap-10 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
           <div className="space-y-5">
             <div>
               <p className="flex items-center gap-3">
-                <span className="font-display text-5xl text-[var(--text-primary)] tabular-nums">{summary.average.toFixed(1)}</span>
+                <span className="font-sans text-5xl font-semibold text-[var(--text-primary)] tabular-nums">{summary.average.toFixed(1)}</span>
                 <span>
                   <Stars value={summary.average} size={20} label={`${summary.average} out of 5 stars`} />
                   <span className="block text-sm text-[var(--text-muted)]">
@@ -126,7 +144,7 @@ export function ProductReviews({
               </dl>
             ) : null}
 
-            <HowToReview />
+            <HowToReview productName={productName} />
           </div>
 
           <div>
@@ -139,12 +157,12 @@ export function ProductReviews({
                   </Button>
                 ) : null}
               </p>
-              <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
+              <label className="flex items-center gap-2 text-[15px] font-semibold text-[var(--text-primary)]">
                 Sort
                 <select
                   value={sort}
                   onChange={(e) => setSort(e.target.value as Sort)}
-                  className="h-10 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-2.5 text-sm"
+                  className="ui-field w-auto cursor-pointer font-normal"
                 >
                   <option value="newest">Newest first</option>
                   <option value="highest">Highest rated</option>
@@ -170,7 +188,7 @@ export function ProductReviews({
                       {r.recommend ? "Recommends this product" : "Does not recommend this product"}
                     </p>
                     {r.reply ? (
-                      <div className="mt-3 rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm">
+                      <div className="mt-3 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] px-4 py-3 text-sm">
                         <p className="font-medium text-[var(--text-primary)]">Reply from Telanganam</p>
                         <p className="mt-1 whitespace-pre-line text-[var(--text-secondary)]">{r.reply.text}</p>
                       </div>
@@ -186,13 +204,15 @@ export function ProductReviews({
   );
 }
 
-function HowToReview() {
+// PD-16
+function HowToReview({ productName }: { productName: string }) {
   return (
-    <p className="mt-3 text-sm text-[var(--text-muted)] leading-relaxed">
-      Bought it? Open your order&apos;s tracking link (on your confirmation page or in our WhatsApp message) and
-      choose <b className="font-medium text-[var(--text-secondary)]">Review</b> beside the product. Only verified buyers can
-      review, and every review is checked by our team before it appears.{" "}
-      <Link href="/track" className="underline underline-offset-2">Track an order</Link>
+    <p className="mt-1 text-[15px] text-[var(--text-muted)] leading-relaxed">
+      Bought it? Open your order&apos;s tracking link and choose Review {productName}. Reviews come only from buyers and
+      are checked before they appear.{" "}
+      <Link href="/track" className="text-link">
+        Track an order
+      </Link>
     </p>
   );
 }

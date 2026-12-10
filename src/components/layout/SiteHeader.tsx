@@ -62,8 +62,8 @@ const SECTIONS = CATEGORY_GROUPS.map((g) => ({
 
 function TopStrip({ pathname }: { pathname: string }) {
   return (
-    <div className="section-switch">
-      <div className={`${CONTAINER} flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 py-2`}>
+    <section className="section-switch" aria-label="Shop sections and delivery">
+      <div className={`${CONTAINER} flex flex-col sm:flex-row sm:max-lg:flex-wrap sm:items-center gap-2 sm:gap-x-6 sm:gap-y-1 py-2`}>
         <nav aria-label="Sections">
           <ul className="flex gap-1 min-[400px]:gap-2 sm:gap-3">
             {SECTIONS.map((s) => {
@@ -90,12 +90,12 @@ function TopStrip({ pathname }: { pathname: string }) {
           </ul>
         </nav>
         {/* Only the delivery rule the checkout actually applies */}
-        <p className="section-switch-note text-center sm:text-left text-xs sm:text-[13px] leading-snug">
+        <p className="section-switch-note min-w-0 text-center sm:text-left text-xs sm:text-[13px] leading-snug">
           Free delivery over {formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)} in Hyderabad city and over{" "}
           {formatInr(SITE_CONFIG.freeDeliveryThresholdIndia)} across India
         </p>
       </div>
-    </div>
+    </section>
   );
 }
 

@@ -5,7 +5,8 @@ import Image from "next/image";
 
 /* Product photos: the main photo, plus thumbnails to switch between them
    once a product has more than one (Product.gallery in the catalogue).
-   With a single photo it shows just that photo, as before. */
+   With a single photo it shows just that photo, as before. The frame keeps
+   its shape with a sand fill if a photo fails. */
 
 export function ProductGallery({
   photos,
@@ -51,7 +52,7 @@ export function ProductGallery({
                 onClick={() => setCurrent(i)}
                 aria-label={`Show photo ${i + 1} of ${photos.length}`}
                 aria-current={i === current ? "true" : undefined}
-                className={`relative block h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-[var(--radius-button)] border-2 bg-[var(--surface-subtle)] transition-colors ${
+                className={`relative block h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-[var(--radius-button)] border-2 bg-[var(--surface-subtle)] transition-colors duration-[var(--dur-fast)] ${
                   i === current ? "border-[var(--ink)]" : "border-transparent hover:border-[var(--border-strong)]"
                 }`}
               >

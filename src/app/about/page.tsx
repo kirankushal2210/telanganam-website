@@ -1,8 +1,8 @@
 import React from "react";
-import { ButtonLink } from "@/components/ui/Button";
-import Image from "next/image";
 import type { Metadata } from "next";
-import { IkatBand } from "@/components/brand/IkatBand";
+import { ButtonLink } from "@/components/ui/Button";
+import { Reveal } from "@/components/ui/Reveal";
+import { StoryBlock } from "@/components/home/StoryBlock";
 import { FAMILY_BRANDS, PROOF_STATS } from "@/data/services";
 
 export const metadata: Metadata = {
@@ -12,128 +12,103 @@ export const metadata: Metadata = {
     "The story behind Telanganam — Pakka Telangana in SR Nagar and Kompally (opened 31 Oct 2025), Telangana Dhaba's ~300 folk artists, stone-ground masalas and Pochampally handlooms.",
 };
 
+// Kitchen and weaver standards: facts from data/ only (owner decision 7)
+const STANDARDS = [
+  {
+    title: "Stone-ground in small batches:",
+    body: "Mutton, Chicken, Boti, and Talakaya masalas roasted and blended in our own kitchen with zero fillers.",
+  },
+  {
+    // AB-1: sakinalu and chekkalu have no jaggery or ghee (catalog.ts)
+    title: "Small-batch pindi vantalu:",
+    body: "Sakinalu, chekkalu, ariselu and sunnundalu, made in small batches. The sweets use jaggery and ghee.",
+  },
+  {
+    title: "Bhoodan Pochampally handlooms:",
+    body: "Named one of the UNWTO’s Best Tourism Villages in 2021. Sourced directly from weaving households.",
+  },
+  {
+    // AB-2
+    title: "Gadwal sarees:",
+    body: "woven in Gadwal, with the body and silk border interlocked on the loom (a GI-tagged weave).",
+  },
+];
+
 export default function AboutPage() {
   return (
     <>
-      <IkatBand />
-      <section>
-        <div className="mx-auto max-w-[1180px] px-4 sm:px-8 pt-12 sm:pt-16 sm:py-16">
-          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-            <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)] max-w-3xl">
-            One Telangana family of kitchens, folk stages &amp; craft looms
-          </h1>
-          </div>
-          <p className="mt-4 text-base text-[var(--text-secondary)] max-w-2xl leading-relaxed">
-            Telanganam brings what we serve at our restaurant tables and dhaba
-            nights directly to your pantry, wardrobe, and family celebrations,
-            without middlemen.
-          </p>
-        </div>
-      </section>
+      <div className="ikat-rule" aria-hidden="true" />
+      <div className="container-page pt-4 pb-10 sm:pt-6">
+        <h1 className="type-editorial-xl mt-2 max-w-[20ch]">One Telangana family of kitchens, folk stages &amp; craft looms</h1>
+        <p className="mt-4 max-w-[var(--measure)] text-[17px] leading-[1.6] text-[var(--text-muted)]">
+          Telanganam brings what we serve at our restaurant tables and dhaba nights directly to your pantry, wardrobe, and
+          family celebrations, without middlemen.
+        </p>
+      </div>
 
-      <section>
-        <div className="mx-auto max-w-[1180px] px-4 sm:px-8 grid grid-cols-2 lg:grid-cols-4 gap-x-6 lg:gap-x-0 lg:divide-x divide-[var(--border)]">
+      <div className="container-page">
+        <dl className="grid grid-cols-2 gap-x-6 border-y border-[var(--border)] lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-[var(--border)]">
           {PROOF_STATS.map((stat) => (
-            <div key={stat.value} className="py-5 lg:px-6 lg:first:pl-0">
-              <strong className="block font-display text-xl font-medium text-[var(--text-primary)] tabular-nums">
-                {stat.value}
-              </strong>
-              <span className="block text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
-                {stat.label}
-              </span>
+            <div key={stat.value} className="flex flex-col-reverse py-5 lg:px-6 lg:first:pl-0">
+              <dt className="mt-1 text-sm text-[var(--text-muted)]">{stat.label}</dt>
+              <dd className="font-sans text-xl font-semibold tabular-nums text-[var(--text-primary)]">{stat.value}</dd>
             </div>
           ))}
-        </div>
-      </section>
+        </dl>
+      </div>
 
-      <section className="py-16 lg:py-24">
-        <div className="mx-auto max-w-[1180px] px-4 sm:px-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+      <section aria-label="Our family" className="container-page section-y">
+        <Reveal className="grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-3">
           {FAMILY_BRANDS.map((brand) => (
-            <article
-              key={brand.id}
-              className="border-t border-[var(--border-strong)] pt-6 flex flex-col"
-            >
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <h2 className="font-display text-2xl font-medium text-[var(--text-primary)]">
-                {brand.name}
-              </h2>
-              </div>
-              <p className="text-xs font-medium text-[var(--text-muted)] mt-1 mb-3">
-                {brand.role}
-              </p>
-              <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-                {brand.description}
-              </p>
-              <ul className="mt-5 space-y-2 text-sm text-[var(--text-secondary)] list-disc pl-4 flex-1">
+            <article key={brand.id} className="flex min-w-0 flex-col border-t border-[var(--border-strong)] pt-6">
+              <h2 className="type-editorial-m">{brand.name}</h2>
+              <p className="mt-1 text-sm font-medium text-[var(--text-muted)]">{brand.role}</p>
+              <p className="mt-3 max-w-[var(--measure)] text-[15px] leading-[1.6] text-[var(--text-muted)]">{brand.description}</p>
+              <ul className="mt-4 grid flex-1 content-start gap-2 list-disc pl-5 text-[15px] leading-normal text-[var(--text-muted)]">
                 {brand.details.map((d) => (
                   <li key={d}>{d}</li>
                 ))}
               </ul>
               {brand.href && brand.linkLabel ? (
-                <a
-                  href={brand.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 inline-flex min-h-11 items-center text-base font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
-                >
-                  {brand.linkLabel}
-                </a>
+                <p className="mt-3">
+                  <a href={brand.href} target="_blank" rel="noopener noreferrer" className="text-link inline-flex min-h-11 items-center">
+                    {brand.linkLabel}
+                  </a>
+                </p>
               ) : null}
             </article>
           ))}
-        </div>
+        </Reveal>
       </section>
 
-      <section className="py-16 lg:py-24">
-        <div className="mx-auto max-w-[1180px] px-4 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          <div className="lg:col-span-6 relative aspect-[16/10] rounded-xl overflow-hidden bg-[var(--surface)]">
-            <Image
-              src="/images/talakaya-masala.jpg"
-              alt="Stone-ground Telangana masala in mortar and pestle"
-              fill
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
-            />
-          </div>
-          <div className="lg:col-span-6 space-y-4">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h2 className="font-display text-3xl sm:text-4xl font-semibold text-[var(--text-primary)]">
-              Kitchen &amp; weaver standards
-            </h2>
-            </div>
-            <ul className="space-y-3 text-sm sm:text-base text-[var(--text-secondary)] list-disc pl-5">
-              <li>
-                <strong className="font-medium text-[var(--text-primary)]">
-                  Stone-ground in small batches:
-                </strong>{" "}
-                Mutton, Chicken, Boti, and Talakaya masalas roasted and blended
-                in our own kitchen with zero fillers.
-              </li>
-              <li>
-                <strong className="font-medium text-[var(--text-primary)]">
-                  Small-batch pindi vantalu:
-                </strong>{" "}
-                Sakinalu, Ariselu, Chekkalu, and Sunnundalu made fresh with
-                jaggery, sesame, and pure ghee.
-              </li>
-              <li>
-                <strong className="font-medium text-[var(--text-primary)]">
-                  Bhoodan Pochampally handlooms:
-                </strong>{" "}
-                Named one of the UNWTO&apos;s Best Tourism Villages in 2021. Sourced directly from weaving households.
-              </li>
-            </ul>
-            <div className="pt-2 flex flex-wrap gap-3">
-              <ButtonLink href="/shop" variant="primary" size="md">
-                Browse the shop
-              </ButtonLink>
-              <ButtonLink href="/book" variant="secondary" size="md">
-                Plan an event
-              </ButtonLink>
-            </div>
-          </div>
-        </div>
-      </section>
+      <div className="container-page pb-[var(--section-y)]">
+          <StoryBlock
+            image="/images/talakaya-masala.jpg"
+            alt="Stone-ground Telangana masala in mortar and pestle"
+            ratio="3/2"
+            title="Kitchen & weaver standards"
+            titleSize="l"
+            body={
+              <ul className="grid list-disc gap-3 pl-5 text-base">
+                {STANDARDS.map((s) => (
+                  <li key={s.title}>
+                    <strong className="font-semibold text-[var(--text-primary)]">{s.title}</strong> {s.body}
+                  </li>
+                ))}
+              </ul>
+            }
+            actions={
+              <>
+                <ButtonLink href="/shop" variant="primary" size="md">
+                  Browse the shop
+                </ButtonLink>
+                <ButtonLink href="/book" variant="secondary" size="md">
+                  Plan an event
+                </ButtonLink>
+              </>
+            }
+          />
+      </div>
     </>
   );
 }
