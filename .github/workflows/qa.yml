@@ -26,6 +26,9 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      # A throwaway key for this run only, so the test server can seal orders
+      # into tracking links (the live site's own key is never used here)
+      - run: echo "ORDER_RECEIPT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -42,6 +45,9 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      # A throwaway key for this run only, so the test server can seal orders
+      # into tracking links (the live site's own key is never used here)
+      - run: echo "ORDER_RECEIPT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -70,6 +76,9 @@ jobs:
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
+      # A throwaway key for this run only, so the test server can seal orders
+      # into tracking links (the live site's own key is never used here)
+      - run: echo "ORDER_RECEIPT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
