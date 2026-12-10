@@ -30,13 +30,13 @@ Warm off-white (#FCFAF8) is the dominant canvas; white (#FFFFFF) lifts cards and
 
 ## Layout
 
-Use a centered 1440px maximum content container, 24–48px desktop gutters and 16px mobile gutters. Breakpoints: 480, 768, 1024, 1280px (adapt existing framework conventions where practical). Four product columns desktop, three tablet where space permits, two mobile; use one column if content cannot fit at 320px. Section spacing 72px desktop, 40px mobile. Product grid gap 20–24px desktop and 12px mobile. No page-level horizontal overflow. Flat surfaces, subtle borders, 8px card corners, 4px buttons, 14px larger editorial surfaces. No decorative drop shadows; overlays may use a restrained scrim. Keep primary controls at least 44px high.
+Use a centered 1440px maximum content container, 24–48px desktop gutters and 16px mobile gutters. Breakpoints: 480, 768, 1024, 1280px (adapt existing framework conventions where practical). Four product columns desktop, three tablet where space permits, two mobile; use one column if content cannot fit at 320px. Section spacing 72px desktop, 40px mobile. Product grid gap 20–24px desktop and 12px mobile. No page-level horizontal overflow. Flat surfaces, subtle borders, 8px card corners, 4px buttons, 14px larger editorial surfaces. No decorative drop shadows; overlays may use a restrained scrim. Keep every control at least 44px high (buttons: see Buttons below); text fields and selects are 48px with 16px text (`.ui-field`), so phones don't zoom in. A grid item that holds a field or select gets `min-w-0`, so a long option can never push the page sideways.
 
 ## Homepage composition
 
 1. Slim announcement bar (verified promotions only).
 2. Main header: brand, Events, Telanganam Kitchen, Handlooms, Gifts, Our Story, search and bag; account only if supported. Mobile drawer in the same order.
-3. Photography-led hero with the brand message; Plan an event primary CTA, Shop Telanganam Kitchen secondary.
+3. Photography-led hero with the brand message; Plan an event primary CTA, Shop Telanganam Kitchen secondary, both 52px at every width.
 4. Category discovery in the mandatory order: Events, Telanganam Kitchen, Handlooms, Gifts.
 5. Section 01, Events & Celebrations: deep earth band, immersive event photography, service cards (not product cards), prominent enquiry CTA.
 6. Section 02, Telanganam Kitchen: cream band, category tabs (Masalas, Pindi Vantalu) with product cards, prices, variants and add to bag.
@@ -49,13 +49,50 @@ Use a centered 1440px maximum content container, 24–48px desktop gutters and 1
 
 ## Components and states
 
-- **Header:** categories in the mandatory order; accessible dropdowns, keyboard navigation, sticky behavior only if useful; compact mobile header. Search must use existing catalog and actual routes; no dead controls.
+- **Header:** categories in the mandatory order; accessible dropdowns, keyboard navigation, sticky behavior only if useful; compact mobile header. Search must use existing catalog and actual routes; no dead controls. The top strip shows all four sections as tabs ("Kitchen" on phones). The desktop category row is the one place labels stay in capitals. Bag and wishlist badges appear only when the count is above zero. The account icon shows only while customer accounts are switched on. A search with no match offers featured products and the four sections instead of a dead end.
 - **Product card:** consistent 1:1 food images, 4:5 handloom images within separate grids; image link, English name, Telugu name if available, actual variant, actual price in INR, genuine rating only if backed by data, add-to-bag button. Keep price and CTA aligned. Render out-of-stock, pending and error states from real data. Use existing inventory and variant logic. Never create fake reviews, crossed-out prices, discounts or badges.
 - **Collection page:** breadcrumbs, title, product count, data-backed sorting and filters, responsive filter drawer, empty states. Food filters and textile filters differ according to real catalog fields.
 - **Product detail:** responsive media gallery, accessible variant selection, price, stock, quantity, add to bag, product details, ingredients/allergens/storage or fabric/weave/care only when verified. Existing shipping and return policy, relevant products. Mobile purchase bar must not cover content.
-- **Cart:** existing bag state and persistence, selected variants, quantity changes, remove, totals, supported checkout action. No invented shipping thresholds or payment integrations. Keep service enquiry separate from physical product checkout.
+- **Cart:** existing bag state and persistence, selected variants, quantity changes, remove, totals, supported checkout action. No invented shipping thresholds or payment integrations. Keep service enquiry separate from physical product checkout. One subtotal, the largest number in the summary. Remove acts at once and offers Undo for 5 seconds (no "Are you sure?"); only Clear bag asks first. On phones a checkout bar pins to the bottom once the summary's own button scrolls away. Bag and checkout show a step line (Bag → Delivery → Pay → Done; Pay only when online payment is on).
+- **Forms and errors:** an error is red text plus an alert icon under its field (`FieldError`), never colour alone, and the field gets `aria-invalid` (red border). Checkbox rows are the whole 44px row, not the 16px box.
 - **Event cards:** meaningful photographs, service summary, enquiry CTA. Preserve current form fields, validation, consent, submission and privacy links; do not invent response guarantees.
 - **Footer:** dark brown (#241008) with warm off-white text, existing contact and policy links, navigation and family brands. Newsletter only if backed by real integration.
+
+## Buttons
+
+One component, `src/components/ui/Button.tsx`: `Button` for actions, `ButtonLink` (next/link) for navigation that looks like a button, and `buttonClasses()` for the rare span inside a larger link (category tiles). No page builds its own button classes; the old `.btn*` and `.choice` classes are gone. Styles live in `globals.css` under `.ui-btn`.
+
+**Variants, and when to use each**
+
+| Variant | Looks | Use for |
+| --- | --- | --- |
+| `primary` | terracotta fill, white text | The one action that moves an order or enquiry forward: Add to bag on a product page, Go to checkout, Place order / Pay, Send enquiry, Plan an event. **At most one per view.** |
+| `secondary` | ink outline on white | Every other real choice: Buy now, View full bag, Add to bag on product cards (a grid of cards stays calm), Book catering on the three event cards, Apply, Copy, Keep my order. |
+| `quiet` | underlined text, 44px hit area | Small or repeated moves: View all, Edit bag, Undo, Print summary, Keep shopping, Use a different email. |
+| `danger` | red underlined text; outlined at md/lg | Remove, Clear bag; outlined md for Cancel order and Yes, cancel order. |
+| `chip` | white with hairline; ink outline on beige when on | Choices among options: pack sizes, filters, areas, dishes, packages. Needs `aria-pressed` (or `aria-checked`). |
+| `icon` | 44×44, transparent | Close, steppers, search, header icons, rail arrows. Always an `aria-label`; glyphs 20–24px. |
+| `whatsapp` | ink outline, green chat glyph | A secondary route to WhatsApp (Order on WhatsApp, Ask price, Also send it on WhatsApp). |
+| `whatsappSolid` | WhatsApp green fill | Only where WhatsApp is the page's main action (Contact page). |
+| `inverse` | light outline on the dark footer | Actions on forest/brown surfaces (newsletter Sign up). |
+
+**Sizes:** `lg` 52px (the main commerce action, sticky bars), `md` 48px (forms, sheets, a second button beside a large one), `sm` 44px (cards, chips, quiet, danger), `icon` 44×44. Nothing smaller. Label 16px/600 (chips 15px/500, 600 when on); `full` makes it full width.
+
+**States**
+- Hover: colour only, 150ms, and only on devices that hover (`@media (hover: hover)`).
+- Pressed: darker fill (`--accent-pressed`) and 1px down, at once; no scaling or bounce.
+- Focus: a 2px `--focus-ring` outline, 2px offset; each dark surface sets its own ring colour.
+- Disabled: grey and readable, never terracotta; uses `aria-disabled` so it stays focusable and can explain itself; clicks are ignored.
+- Loading: spinner plus `loadingLabel` ("Placing order…"), `aria-busy`; the click is ignored while busy.
+- Success: check plus `successLabel` ("Copied", "Link copied") for a moment.
+- Loading and success labels share a grid cell with the normal label, so the button never changes width.
+
+**Wording**
+- Sentence case, a verb first, saying what happens: "Add to bag", "Go to checkout · ₹1,240", "Place order · ₹489", "Pay ₹489", "Send enquiry", "Track order".
+- Put the amount in the label when money moves.
+- Name the thing in repeated buttons: "Book catering", "Review Sakinalu"; give a repeated short label a full `aria-label`, such as "Add to bag: Sakinalu, 250 g box" or "Remove filter: Cotton".
+- No "Submit", "Click here", "Shop now" or "Proceed". No capitals except the desktop category row.
+- A confirmation names both outcomes ("Yes, cancel order" / "Keep my order").
 
 ## Photography and art direction
 
@@ -63,7 +100,7 @@ Original Telangana imagery: spice textures, brass vessels, pindi vantalu, ikat t
 
 ## Motion and accessibility
 
-Transitions 150–200ms, ease-out; respect prefers-reduced-motion. No auto-playing carousel by default. Visible keyboard focus, meaningful alt text, accessible dialogs with focus restoration, labeled forms, proper heading order, lang attributes, status announcements for bag changes. Never hide essential controls on mobile.
+Transitions 150–200ms, ease-out; respect prefers-reduced-motion. Two small details, both under 1s and both off under reduced motion: adding to the bag (or wishlist) flies a small copy of the photo to the header icon, whose badge then pops (`src/lib/fly-to-bag.ts`); bag, checkout and free-delivery amounts roll their digits to the new value (`RollingNumber`), and the real number is in the page text once. No auto-playing carousel by default. Visible keyboard focus, meaningful alt text, accessible dialogs with focus restoration, labeled forms, proper heading order, lang attributes, status announcements for bag changes. Never hide essential controls on mobile.
 
 ## Do and don't
 

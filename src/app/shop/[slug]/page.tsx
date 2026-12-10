@@ -8,6 +8,7 @@ import {
   getProductBySlug,
   isExportable,
   productPhotos,
+  showsVegMark,
   type Product,
 } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
@@ -155,7 +156,7 @@ export default async function ProductDetailPage({
   const food = product.veg !== undefined;
   const legal = SITE_CONFIG.legal;
   const packInfo: { label: string; value: React.ReactNode }[] = [
-    ...(food && product.veg
+    ...(food && product.veg && showsVegMark(product)
       ? [{ label: "Type", value: <VegMark kind={product.veg} /> }]
       : []),
     ...(food
@@ -247,7 +248,7 @@ export default async function ProductDetailPage({
 
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
         {/* Media: main photo, plus thumbnails when the product has more */}
-        <figure className="lg:col-span-7 lg:sticky lg:top-28">
+        <figure className="lg:col-span-7 lg:sticky lg:top-[150px]">
           <ProductGallery
             photos={productPhotos(product)}
             alt={product.name}
@@ -270,14 +271,17 @@ export default async function ProductDetailPage({
 
         <div className="lg:col-span-5 space-y-6">
           <div>
-            <h1 className="font-display text-[clamp(2rem,3.6vw,2.75rem)] leading-[1.1] text-[var(--text-primary)]">
+            <h1 className="font-display text-[clamp(2rem,2.4vw,2.25rem)] leading-[1.1] text-[var(--text-primary)]">
               {product.name}
             </h1>
             <p className="mt-2 text-base text-[var(--text-primary)]">{product.shortDesc}</p>
-            <p className="mt-3 text-sm text-[var(--text-muted)] leading-relaxed">{product.story}</p>
           </div>
 
+          {/* Price, size and Add to bag straight after the name, so the price
+              is on the first phone screen; the longer story follows */}
           <ProductDetailClient product={product} />
+
+          <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">{product.story}</p>
 
           <section aria-labelledby="details-heading" className="border-t border-[var(--border)] pt-5">
             <h2 id="details-heading" className="font-sans text-base font-semibold text-[var(--text-primary)]">

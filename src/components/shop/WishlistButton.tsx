@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useWishlist } from "@/lib/wishlist";
+import { Button } from "@/components/ui/Button";
+import { flyTo } from "@/lib/fly-to-bag";
 
 export function HeartIcon({ filled = false, className = "w-5 h-5" }: { filled?: boolean; className?: string }) {
   return (
@@ -35,10 +37,13 @@ export function WishlistButton({
 }) {
   const { has, toggle } = useWishlist();
   const saved = has(productId);
-  // Pop only after a tap that saves, not when a saved heart first loads
+  // Pop only after a tap that saves, not when a saved heart first loads;
+  // a heart on a card photo also sends the photo to the header heart
   const [pop, setPop] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
   const press = () => {
     setPop(!saved);
+    if (!saved && variant === "icon") flyTo(ref.current?.closest(".card-media"), "wishlist");
     toggle(productId);
   };
   const heart = (
@@ -50,27 +55,22 @@ export function WishlistButton({
 
   if (variant === "text") {
     return (
-      <button
-        type="button"
-        aria-pressed={saved}
-        onClick={press}
-        className={`${className} inline-flex items-center gap-2 min-h-11 text-sm font-semibold cursor-pointer hover:underline underline-offset-4 ${saved ? "text-[var(--accent-text)]" : "text-[var(--text-primary)]"}`}
-      >
-        {heart}
-        <span>{saved ? "Saved to wishlist" : "Save to wishlist"}</span>
+      <Button variant="quiet" aria-pressed={saved} onClick={press} icon={heart} className={className}>
+        <span>{saved ? "Saved" : "Save to wishlist"}</span>
         <span className="sr-only">: {name}</span>
-      </button>
+      </Button>
     );
   }
   return (
-    <button
-      type="button"
+    <Button
+      ref={ref}
+      variant="icon"
       aria-pressed={saved}
       aria-label={label}
       onClick={press}
-      className={`${className} grid place-items-center w-10 h-10 rounded-full bg-[var(--surface)]/90 shadow-[0_2px_8px_rgba(37,33,30,0.14)] cursor-pointer transition-colors duration-150 hover:bg-[var(--surface)] ${saved ? "text-[var(--accent)]" : "text-[var(--ink)]"}`}
+      className={`${className} rounded-full bg-[var(--surface)]/90 shadow-[0_2px_8px_rgba(37,33,30,0.14)] hover:bg-[var(--surface)] ${saved ? "text-[var(--accent)]" : "text-[var(--ink)]"}`}
     >
       {heart}
-    </button>
+    </Button>
   );
 }

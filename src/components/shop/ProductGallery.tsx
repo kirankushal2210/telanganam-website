@@ -18,7 +18,10 @@ export function ProductGallery({
 }) {
   const [current, setCurrent] = useState(0);
   const shown = photos[current] ?? photos[0];
-  const frame = textile ? "aspect-[4/5] max-w-[640px]" : "aspect-square max-w-[720px]";
+  // Shorter on phones so the name and price reach the first screen
+  const frame = textile
+    ? "aspect-square sm:aspect-[4/5] max-w-[640px]"
+    : "aspect-[4/3] sm:aspect-square max-w-[720px]";
 
   return (
     <div>
@@ -48,8 +51,8 @@ export function ProductGallery({
                 onClick={() => setCurrent(i)}
                 aria-label={`Show photo ${i + 1} of ${photos.length}`}
                 aria-current={i === current ? "true" : undefined}
-                className={`relative block h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-lg border-2 bg-[var(--surface-subtle)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
-                  i === current ? "border-[var(--accent)]" : "border-transparent hover:border-[var(--border)]"
+                className={`relative block h-16 w-16 sm:h-20 sm:w-20 overflow-hidden rounded-[var(--radius-button)] border-2 bg-[var(--surface-subtle)] transition-colors ${
+                  i === current ? "border-[var(--ink)]" : "border-transparent hover:border-[var(--border-strong)]"
                 }`}
               >
                 <Image src={src} alt="" fill sizes="80px" className="object-cover" />

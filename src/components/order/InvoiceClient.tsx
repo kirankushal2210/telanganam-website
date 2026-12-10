@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SITE_CONFIG } from "@/data/config";
 import { useStore } from "@/lib/store/store";
@@ -13,6 +12,7 @@ import { formatInrPaise } from "@/lib/format";
 import { countryName } from "@/lib/international";
 import { Fill } from "@/components/legal/PolicyPage";
 import type { Order } from "@/lib/store/types";
+import { Button, ButtonLink } from "@/components/ui/Button";
 
 /* The invoice page (/invoice?no=… on the device the order was placed from,
    or /invoice?r=… from a tracking link). "Download PDF" opens the browser's
@@ -25,8 +25,6 @@ type Linked =
   | { status: "ok"; order: Order }
   | { status: "error"; error: string };
 
-const BTN =
-  "control-transition inline-flex min-h-11 items-center rounded-lg px-5 text-sm font-medium cursor-pointer";
 
 export function InvoiceClient() {
   const params = useSearchParams();
@@ -73,9 +71,9 @@ export function InvoiceClient() {
             ? linked.error
             : "Open the invoice from your order page, or from the tracking link in your confirmation message."}
         </p>
-        <Link href="/track" className={`${BTN} mt-6 bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]`}>
+        <ButtonLink href="/track" variant="primary" size="md" className="mt-6">
           Track an order
-        </Link>
+        </ButtonLink>
       </div>
     );
   }
@@ -93,15 +91,13 @@ export function InvoiceClient() {
   return (
     <div className="mx-auto max-w-[900px] px-4 sm:px-8 py-8 sm:py-12 space-y-6">
       <div className="no-print flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => window.print()} className={`${BTN} bg-[var(--accent)] text-white hover:bg-[var(--accent-hover)]`}>
-          Download PDF
-        </button>
-        <Link
-          href={token ? `/track?r=${token}` : `/order?no=${encodeURIComponent(order.number)}`}
-          className={`${BTN} border border-[var(--border-strong)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]`}
-        >
+        {/* Says what really happens: the print dialog, where "Save as PDF" is */}
+        <Button variant="primary" size="md" onClick={() => window.print()}>
+          Print or save as PDF
+        </Button>
+        <ButtonLink href={token ? `/track?r=${token}` : `/order?no=${encodeURIComponent(order.number)}`} variant="quiet">
           Back to the order
-        </Link>
+        </ButtonLink>
         <p className="basis-full text-sm text-[var(--text-muted)]">
           {invoice.kind === "proforma"
             ? "This is a proforma invoice: the tax invoice is issued once your payment is received."

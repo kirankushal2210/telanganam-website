@@ -14,6 +14,8 @@ import { useVariantStock } from "@/lib/store/hooks";
 import { effectivePrice, isHidden, useStore } from "@/lib/store/store";
 import { formatDay } from "@/lib/store/dates";
 import { WishlistButton } from "@/components/shop/WishlistButton";
+import { Button } from "@/components/ui/Button";
+import { RollingNumber } from "@/components/ui/RollingNumber";
 
 /* Purchase panel on the product page: price of the chosen size, size
    choice (radio group), real stock, quantity (capped by stock and the
@@ -41,6 +43,8 @@ export function ProductDetailClient({ product }: { product: Product }) {
   const canBuy = !hidden && !loading && !soldOut && !unpriced && room > 0;
   const qtyShown = Math.max(1, Math.min(qty, room || 1));
 
+  // The label says what happens and what it costs (research §4.6)
+  const lineTotal = typeof price === "number" ? price * qtyShown : null;
   const buttonLabel = loading
     ? "Checking stock…"
     : soldOut
@@ -115,13 +119,14 @@ export function ProductDetailClient({ product }: { product: Product }) {
     <div className="space-y-6">
       <div>
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span aria-live="polite" className="text-3xl font-semibold text-[var(--text-primary)] tabular-nums">
+          {/* The price is the biggest thing in the buy box (playbook ch. 03) */}
+          <span aria-live="polite" className="text-[2.25rem] leading-tight font-semibold text-[var(--text-primary)] tabular-nums">
             {formatPrice(price)}
           </span>
           <ApproxPrice amount={typeof price === "number" ? price : null} className="text-sm text-[var(--text-muted)] tabular-nums" />
           {perUnit ? <span className="text-sm text-[var(--text-muted)] tabular-nums">({perUnit})</span> : null}
         </p>
-        <p className="mt-1 text-xs text-[var(--text-muted)]">
+        <p className="mt-1 text-sm text-[var(--text-muted)]">
           For {variant.unitLabel} · MRP, inclusive of all taxes
         </p>
       </div>
@@ -129,14 +134,14 @@ export function ProductDetailClient({ product }: { product: Product }) {
       {/* Size choice */}
       {product.variants.length > 1 ? (
         <fieldset>
-          <legend className="mb-2 text-sm font-semibold text-[var(--text-primary)]">
+          <legend className="mb-2 text-base font-semibold text-[var(--text-primary)]">
             {sizeName}: <span className="font-normal text-[var(--text-muted)]">{variant.weightOrMeasure}</span>
           </legend>
           <div role="radiogroup" aria-label={sizeName} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {product.variants.map((v, idx) => (
-              <button
+              <Button
                 key={v.id}
-                type="button"
+                variant="chip"
                 role="radio"
                 aria-checked={idx === selectedIdx}
                 onClick={() => {
@@ -144,13 +149,13 @@ export function ProductDetailClient({ product }: { product: Product }) {
                   setQty(1);
                   setStatus("");
                 }}
-                className="choice min-h-14 flex-col items-start px-3 py-2 text-left"
+                className="min-h-14 flex-col items-start justify-center gap-0 px-3 py-2 text-left whitespace-normal"
               >
-                <span className="block text-sm font-semibold">{v.weightOrMeasure}</span>
-                <span className="block text-xs font-normal tabular-nums text-[var(--text-muted)]">
+                <span className="block text-base font-semibold">{v.weightOrMeasure}</span>
+                <span className="block text-sm font-normal tabular-nums text-[var(--text-muted)]">
                   {formatPrice(effectivePrice(state, v.id, v.price))}
                 </span>
-              </button>
+              </Button>
             ))}
           </div>
         </fieldset>
@@ -181,49 +186,59 @@ export function ProductDetailClient({ product }: { product: Product }) {
       </div>
 
       {/* Quantity and Add to bag on one row, Buy now under them */}
+      {/* Quantity and Add to bag on one row (both 52px), Buy now under them
+          as the quieter second choice, so only one terracotta button shows */}
       <div className="grid gap-3">
-      <div className="flex items-stretch gap-3">
-        <div className="inline-flex shrink-0 items-center h-12 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
-          <button
-            type="button"
-            onClick={() => setQty(Math.max(1, qtyShown - 1))}
-            disabled={!canBuy || qtyShown <= 1}
-            className="grid place-items-center w-11 h-full text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label="Decrease quantity"
+        <div className="flex items-stretch gap-3">
+          <div className="inline-flex shrink-0 items-center h-[var(--btn-h-lg)] rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
+            <Button
+              variant="icon"
+              onClick={() => setQty(Math.max(1, qtyShown - 1))}
+              disabled={!canBuy || qtyShown <= 1}
+              className="h-full rounded-r-none"
+              aria-label="Decrease quantity"
+            >
+              <MinusIcon className="w-5 h-5" />
+            </Button>
+            <span aria-live="polite" aria-label={`Quantity ${qtyShown}`} className="w-10 text-center text-base font-semibold tabular-nums">
+              {qtyShown}
+            </span>
+            <Button
+              variant="icon"
+              onClick={() => setQty(Math.min(room, qtyShown + 1))}
+              disabled={!canBuy || qtyShown >= room}
+              className="h-full rounded-l-none"
+              aria-label="Increase quantity"
+            >
+              <PlusIcon className="w-5 h-5" />
+            </Button>
+          </div>
+
+          <Button
+            ref={mainButtonRef}
+            variant="primary"
+            size="lg"
+            onClick={handleAddToBag}
+            disabled={!canBuy}
+            className="flex-1 min-w-0 whitespace-normal"
           >
-            <MinusIcon className="w-4 h-4" />
-          </button>
-          <span aria-live="polite" aria-label={`Quantity ${qtyShown}`} className="w-10 text-center text-sm font-semibold tabular-nums">
-            {qtyShown}
-          </span>
-          <button
-            type="button"
-            onClick={() => setQty(Math.min(room, qtyShown + 1))}
-            disabled={!canBuy || qtyShown >= room}
-            className="grid place-items-center w-11 h-full text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-            aria-label="Increase quantity"
-          >
-            <PlusIcon className="w-4 h-4" />
-          </button>
+            {canBuy && lineTotal !== null ? (
+              <>
+                {"Add to bag · "}
+                <RollingNumber value={formatInr(lineTotal)} />
+              </>
+            ) : (
+              buttonLabel
+            )}
+          </Button>
         </div>
 
-        <button
-          ref={mainButtonRef}
-          type="button"
-          onClick={handleAddToBag}
-          disabled={!canBuy}
-          className="btn btn-primary btn-lg flex-1 min-w-0 whitespace-normal"
-        >
-          {buttonLabel}
-        </button>
-      </div>
-
-        <button type="button" onClick={handleBuyNow} disabled={!canBuy} className="btn btn-ink btn-lg w-full">
+        <Button variant="secondary" size="lg" full onClick={handleBuyNow} disabled={!canBuy}>
           Buy now
-        </button>
+        </Button>
       </div>
 
-      <WishlistButton productId={product.id} name={product.name} variant="text" />
+      <WishlistButton productId={product.id} name={product.name} variant="text" className="-ml-1 self-start" />
 
       <PurchaseFacts textile={product.category === "handlooms"} />
 
@@ -234,23 +249,22 @@ export function ProductDetailClient({ product }: { product: Product }) {
       ) : null}
 
       {unpriced ? (
-        <button
-          type="button"
-          onClick={() => askOnWhatsApp(false)}
-          className="inline-flex items-center gap-2 min-h-11 text-sm font-semibold text-[var(--forest)] hover:underline cursor-pointer"
-        >
-          <MessageIcon className="w-4 h-4" /> Ask the price on WhatsApp
-        </button>
+        <Button variant="whatsapp" size="md" icon={<MessageIcon className="w-5 h-5" />} onClick={() => askOnWhatsApp(false)}>
+          Ask price on WhatsApp
+        </Button>
       ) : null}
       {product.bulkAvailable ? (
-        <button
-          type="button"
-          onClick={() => askOnWhatsApp(true)}
-          className="inline-flex items-center gap-2 min-h-11 text-sm font-semibold text-[var(--forest)] hover:underline cursor-pointer"
-        >
-          <MessageIcon className="w-4 h-4" />
-          <span>Ordering 10+ packs for an event? Request bulk pricing</span>
-        </button>
+        <div className="text-[15px] text-[var(--text-muted)]">
+          <p>Ordering 10+ packs for an event?</p>
+          <Button
+            variant="quiet"
+            icon={<MessageIcon className="w-5 h-5 text-[var(--whatsapp)]" />}
+            onClick={() => askOnWhatsApp(true)}
+            className="-ml-1 whitespace-normal text-left"
+          >
+            Ask for bulk pricing on WhatsApp
+          </Button>
+        </div>
       ) : null}
 
       {/* Phone purchase bar; the page reserves its height below lg */}
@@ -262,20 +276,21 @@ export function ProductDetailClient({ product }: { product: Product }) {
       >
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[var(--text-primary)]">{product.name}</p>
-            <p className="text-xs text-[var(--text-muted)] tabular-nums">
+            <p className="truncate text-[15px] font-semibold text-[var(--text-primary)]">{product.name}</p>
+            <p className="text-sm text-[var(--text-muted)] tabular-nums">
               {variant.weightOrMeasure} · {formatPrice(price)}
             </p>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="lg"
             tabIndex={showBar ? 0 : -1}
             onClick={handleAddToBag}
             disabled={!canBuy}
-            className="btn btn-primary btn-lg shrink-0"
+            className="shrink-0 px-5"
           >
-            {canBuy ? "Add to bag" : buttonLabel}
-          </button>
+            {canBuy && lineTotal !== null ? `Add ${variant.weightOrMeasure} · ${formatInr(lineTotal)}` : buttonLabel}
+          </Button>
         </div>
       </div>
     </div>
@@ -332,7 +347,7 @@ function PurchaseFacts({ textile }: { textile: boolean }) {
   return (
     <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
       {rows.map((r) => (
-        <li key={r.title} className="flex gap-3 py-3 text-sm">
+        <li key={r.title} className="flex gap-3 py-3 text-[15px]">
           <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 w-5 h-5 shrink-0 text-[var(--ink)]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
             {r.icon}
           </svg>

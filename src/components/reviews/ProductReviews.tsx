@@ -6,6 +6,7 @@ import type { ProductCategory } from "@/data/catalog";
 import { summarize, type PublicReview } from "@/lib/reviews";
 import { formatDay } from "@/lib/store/dates";
 import { Stars } from "@/components/reviews/Stars";
+import { Button } from "@/components/ui/Button";
 
 type Sort = "newest" | "highest" | "lowest";
 type Load =
@@ -133,9 +134,9 @@ export function ProductReviews({
               <p className="text-sm text-[var(--text-muted)]" aria-live="polite">
                 {stars ? `${shown.length} with ${stars} star${stars > 1 ? "s" : ""}` : `${shown.length} ${shown.length === 1 ? "review" : "reviews"}`}
                 {stars ? (
-                  <button type="button" onClick={() => setStars(0)} className="ml-2 underline underline-offset-2 cursor-pointer">
-                    Show all
-                  </button>
+                  <Button variant="quiet" onClick={() => setStars(0)} className="ml-1 -my-3 text-sm">
+                    Show all reviews
+                  </Button>
                 ) : null}
               </p>
               <label className="flex items-center gap-2 text-sm text-[var(--text-secondary)]">
@@ -189,7 +190,7 @@ function HowToReview() {
   return (
     <p className="mt-3 text-sm text-[var(--text-muted)] leading-relaxed">
       Bought it? Open your order&apos;s tracking link (on your confirmation page or in our WhatsApp message) and
-      choose <b className="font-medium text-[var(--text-secondary)]">Write a review</b>. Only verified buyers can
+      choose <b className="font-medium text-[var(--text-secondary)]">Review</b> beside the product. Only verified buyers can
       review, and every review is checked by our team before it appears.{" "}
       <Link href="/track" className="underline underline-offset-2">Track an order</Link>
     </p>

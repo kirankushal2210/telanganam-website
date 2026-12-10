@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { Button } from "@/components/ui/Button";
 import { GA_ID, analyticsConfigured, onConsentChange, readConsent, writeConsent, type Consent } from "@/lib/consent";
 
 /* The cookie banner and, after "Accept", Google Analytics. Nothing from
@@ -66,7 +67,7 @@ export function ConsentBanner() {
       role="dialog"
       aria-labelledby="consent-heading"
       aria-describedby="consent-text"
-      className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-[640px] rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] p-4 shadow-lg sm:inset-x-6 sm:bottom-6"
+      className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-[640px] rounded-[var(--radius-card)] border border-[var(--border-strong)] bg-[var(--surface)] p-4 shadow-lg sm:inset-x-6 sm:bottom-6"
     >
       <p id="consent-heading" className="font-medium text-[var(--text-primary)]">
         Cookies for analytics
@@ -77,20 +78,13 @@ export function ConsentBanner() {
         <Link href="/privacy" className="underline underline-offset-4 hover:text-[var(--text-primary)]">privacy policy</Link>.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
-        <button
-          type="button"
-          onClick={() => choose("accepted")}
-          className="control-transition h-11 rounded-lg bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer"
-        >
+        {/* Equal weight: neither choice is pushed */}
+        <Button variant="secondary" size="md" onClick={() => choose("accepted")}>
           Accept analytics
-        </button>
-        <button
-          type="button"
-          onClick={() => choose("declined")}
-          className="control-transition h-11 rounded-lg border border-[var(--border-strong)] px-5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
-        >
+        </Button>
+        <Button variant="secondary" size="md" onClick={() => choose("declined")}>
           Decline
-        </button>
+        </Button>
       </div>
     </div>
   );

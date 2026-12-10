@@ -2,6 +2,7 @@
 
 import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 import { PRODUCTS } from "@/data/catalog";
 import { SHOP_SECTIONS } from "@/data/sections";
 import { ProductGrid } from "@/components/shop/ProductRail";
@@ -58,19 +59,22 @@ export default function WishlistPage() {
               <HeartIcon />
             </div>
             <h2 className="font-sans text-xl font-semibold text-[var(--text-primary)] mb-2">Nothing saved yet</h2>
-            <p className="text-sm text-[var(--text-muted)] max-w-md mx-auto mb-6">
+            <p className="text-base text-[var(--text-muted)] max-w-md mx-auto mb-6">
               Tap the heart on any product to keep it here for later.
             </p>
-            <div className="flex flex-wrap justify-center gap-3">
-              {SHOP_SECTIONS.map((s, i) => (
-                <Link
-                  key={s.id}
-                  href={s.href}
-                  className={`btn ${i === 0 ? "btn-ink" : "btn-outline"}`}
-                >
-                  {s.label}
-                </Link>
-              ))}
+            {/* One clear way on (primary), the other sections as quiet links */}
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
+              {SHOP_SECTIONS.map((s, i) =>
+                i === 0 ? (
+                  <ButtonLink key={s.id} href={s.href} variant="primary" size="md">
+                    Shop {s.label}
+                  </ButtonLink>
+                ) : (
+                  <ButtonLink key={s.id} href={s.href} variant="quiet" size="md">
+                    Browse {s.label.toLowerCase()}
+                  </ButtonLink>
+                ),
+              )}
             </div>
           </div>
         ) : (

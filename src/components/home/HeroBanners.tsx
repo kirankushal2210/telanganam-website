@@ -118,7 +118,10 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
           opacity, with nothing moving across the screen. */}
       {/* Plain divs: a list item may not take role="group", and the slide
           role is what screen readers need here (WAI-ARIA carousel pattern) */}
-      <div className="relative aspect-[16/9] sm:aspect-[1600/629]" aria-live="off">
+      {/* The whole picture fits on screen under the header (about 190px with
+          the strip above it): on wide, short screens the banner narrows and
+          sits in the middle instead of running below the fold */}
+      <div className="relative mx-auto w-full max-w-[calc((100svh-200px)*2)] aspect-[2/1]" aria-live="off">
         {banners.map((b, i) => (
           <div
             key={b.src}

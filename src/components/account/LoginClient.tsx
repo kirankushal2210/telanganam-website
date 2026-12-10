@@ -6,17 +6,15 @@ import { safeNext } from "@/lib/safe-next";
 import { browserSupabase } from "@/lib/supabase/browser";
 import type { SupabasePublicConfig } from "@/lib/supabase/env";
 import { isEmail } from "@/lib/validate";
+import { Button } from "@/components/ui/Button";
+import { FieldError } from "@/components/ui/FieldError";
 
 /* Sign in with a 6-digit code sent by email (Supabase Auth). No password to
    remember and nothing to set up on the customer's phone. A first sign-in
    creates the account. */
 
-const INPUT =
-  "h-11 w-full rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-base text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]";
-const PRIMARY =
-  "control-transition inline-flex h-11 items-center justify-center rounded-lg bg-[var(--accent)] px-6 text-sm font-medium text-white hover:bg-[var(--accent-hover)] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer";
-const SECONDARY =
-  "control-transition inline-flex h-11 items-center justify-center rounded-lg border border-[var(--border-strong)] px-5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] disabled:opacity-60 cursor-pointer";
+const INPUT = "ui-field";
+const LABEL = "grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]";
 
 // Supabase's messages in plain words
 function explain(message: string): string {
@@ -94,7 +92,7 @@ export function LoginClient({ config }: { config: SupabasePublicConfig }) {
   if (!sentTo) {
     return (
       <form onSubmit={sendCode} noValidate className="grid gap-4">
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <label className={LABEL}>
           Email address
           <input
             type="email"
@@ -103,13 +101,14 @@ export function LoginClient({ config }: { config: SupabasePublicConfig }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="you@example.com"
+            aria-invalid={error ? true : undefined}
             className={INPUT}
           />
         </label>
-        {error ? <p role="alert" className="text-sm font-medium text-[var(--accent-text)]">{error}</p> : null}
-        <button type="submit" disabled={busy} className={PRIMARY}>
-          {busy ? "Sending…" : "Send me a code"}
-        </button>
+        {error ? <p role="alert"><FieldError>{error}</FieldError></p> : null}
+        <Button type="submit" variant="primary" size="md" loading={busy} loadingLabel="Sending…">
+          Send me a code
+        </Button>
         <p className="text-sm text-[var(--text-muted)]">
           We email you a 6-digit code. No password needed; your first sign-in creates your account.
         </p>
@@ -122,7 +121,7 @@ export function LoginClient({ config }: { config: SupabasePublicConfig }) {
       <p role="status" className="text-sm text-[var(--text-secondary)]">
         We sent a code to <b className="text-[var(--text-primary)]">{sentTo}</b>. It works for a few minutes.
       </p>
-      <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+      <label className={LABEL}>
         6-digit code
         <input
           type="text"
@@ -133,20 +132,21 @@ export function LoginClient({ config }: { config: SupabasePublicConfig }) {
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
           placeholder="123456"
+          aria-invalid={error ? true : undefined}
           className={`${INPUT} font-mono tracking-[0.3em]`}
         />
       </label>
-      {error ? <p role="alert" className="text-sm font-medium text-[var(--accent-text)]">{error}</p> : null}
-      <div className="flex flex-wrap gap-3">
-        <button type="submit" disabled={busy} className={PRIMARY}>
-          {busy ? "Checking…" : "Sign in"}
-        </button>
-        <button type="button" disabled={busy || resendIn > 0} onClick={() => sendCode()} className={SECONDARY}>
+      {error ? <p role="alert"><FieldError>{error}</FieldError></p> : null}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" variant="primary" size="md" loading={busy} loadingLabel="Checking…">
+          Sign in
+        </Button>
+        <Button variant="quiet" disabled={busy || resendIn > 0} onClick={() => sendCode()}>
           {resendIn > 0 ? `Send again in ${resendIn}s` : "Send a new code"}
-        </button>
-        <button type="button" onClick={() => { setSentTo(""); setError(""); }} className="text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 cursor-pointer">
-          Use another email
-        </button>
+        </Button>
+        <Button variant="quiet" onClick={() => { setSentTo(""); setError(""); }}>
+          Use a different email
+        </Button>
       </div>
     </form>
   );

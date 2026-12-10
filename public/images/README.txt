@@ -9,14 +9,13 @@ portrait (4:5) for sarees, dupattas and fabric.
                     bellam-gavvalu.jpg  nuvvula-undalu.jpg  sunnundalu.jpg
   Handlooms         ikat-silk-saree.jpg  ikat-cotton-saree.jpg  gadwal-saree-photo.jpg
                     ikat-dupatta.jpg  ikat-fabric.jpg
-  Home banners      hero-main-banner.png (shown first; 1916 x 821, words across the
-                    middle, so phones show its centre)  hero-telangana-sweets.png
-                    hero-folk-heritage-celebration.png  hero-handloom-sarees.png
-                    hero-gifts-festivals.jpg (a stand-in made from the dupatta photo: replace it)
-                    hero-telangana-flavours.png (shape 1600 x 629; export at 3200 x 1258 or more so they stay
-                    sharp on large and high-resolution screens; words on the right or left third;
-                    they are listed in src/data/banners.ts). Paste a replacement under the same name;
-                    for a changed picture use a new name and update banners.ts so browsers refetch it.
+  Home banners      "Hero banner.png" (shown first)
+                    "Telangana’s Folk Heritage Celebration.png"
+                    "Telangana Handloom Sarees Heritage.png"
+                    "Telangana Sweets and Savouries Tradition.png"
+                    "Telangana Masalas_ Heritage Kitchen Flavours (1).png"
+                    (shape 2:1, such as 1774 x 887; they are listed in src/data/banners.ts).
+                    For a changed picture use a new name and update banners.ts so browsers refetch it.
   Sections          catering.jpg  events.jpg  hero-telanganam.jpg  hero-celebration-crop.webp
                     service-catering-thali.jpg  service-corporate.jpg  service-folk.jpg
                     service-pandugas-bonalu.jpg

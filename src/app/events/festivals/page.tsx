@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { IkatBand } from "@/components/brand/IkatBand";
@@ -38,18 +38,12 @@ export default function FestivalsPage() {
               of the Telangana Dhaba stage.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                href="/book?service=Maisamma+%2F+Yellamma+festival"
-                className="control-transition inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-6 py-3 text-sm font-medium text-white hover:bg-[var(--accent-hover)]"
-              >
+              <ButtonLink href="/book?service=Maisamma+%2F+Yellamma+festival" variant="primary" size="md">
                 Book a festival
-              </Link>
-              <Link
-                href="/events/artists"
-                className="control-transition inline-flex items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-6 py-3 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg)]"
-              >
+              </ButtonLink>
+              <ButtonLink href="/events/artists" variant="secondary" size="md">
                 Book folk artists
-              </Link>
+              </ButtonLink>
             </div>
           </div>
 
@@ -100,12 +94,14 @@ export default function FestivalsPage() {
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
-                <Link
+                <ButtonLink
                   href={`/book?service=${encodeURIComponent(pkg.serviceOption)}`}
-                  className="control-transition mt-6 inline-flex items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg)] w-fit"
+                  variant="secondary"
+                  size="md"
+                  className="mt-6 w-fit"
                 >
                   Enquire about {pkg.title}
-                </Link>
+                </ButtonLink>
               </article>
             ))}
           </div>
@@ -147,12 +143,14 @@ export default function FestivalsPage() {
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
-                <Link
+                <ButtonLink
                   href={`/book?service=${encodeURIComponent(pkg.serviceOption)}`}
-                  className="control-transition mt-6 inline-flex items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg)] w-fit"
+                  variant="secondary"
+                  size="md"
+                  className="mt-6 w-fit"
                 >
                   Plan celebration
-                </Link>
+                </ButtonLink>
               </article>
             ))}
           </div>
@@ -196,12 +194,14 @@ export default function FestivalsPage() {
                     <li key={item}>{item}</li>
                   ))}
                 </ul>
-                <Link
+                <ButtonLink
                   href={`/book?service=${encodeURIComponent(pkg.serviceOption)}`}
-                  className="control-transition mt-6 inline-flex items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-5 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg)] w-fit"
+                  variant="secondary"
+                  size="md"
+                  className="mt-6 w-fit"
                 >
                   Add a {pkg.title}
-                </Link>
+                </ButtonLink>
               </article>
             ))}
           </div>

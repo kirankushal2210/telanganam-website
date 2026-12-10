@@ -47,10 +47,11 @@ export default function GlobalError({
                 background: "#954d41",
                 color: "#fff",
                 border: 0,
-                borderRadius: 8,
-                padding: "12px 24px",
-                fontSize: 15,
-                fontWeight: 500,
+                borderRadius: 4,
+                minHeight: 48,
+                padding: "0 24px",
+                fontSize: 16,
+                fontWeight: 600,
                 cursor: "pointer",
               }}
             >
@@ -62,11 +63,15 @@ export default function GlobalError({
               href="/"
               style={{
                 color: "#f6eade",
-                border: "1px solid rgba(246,234,222,0.3)",
-                borderRadius: 8,
-                padding: "12px 24px",
-                fontSize: 15,
-                fontWeight: 500,
+                border: "1px solid #f6eade",
+                borderRadius: 4,
+                minHeight: 48,
+                boxSizing: "border-box",
+                display: "inline-flex",
+                alignItems: "center",
+                padding: "0 24px",
+                fontSize: 16,
+                fontWeight: 600,
                 textDecoration: "none",
               }}
             >

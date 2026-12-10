@@ -39,7 +39,7 @@ export function CurrencyPicker({ className, compact = false }: { className?: str
           aria-label="Show prices in"
           value={currency}
           onChange={(e) => setCurrency(e.target.value)}
-          className="h-9 rounded-md border border-current/30 bg-transparent px-2 text-xs font-medium text-inherit cursor-pointer focus:outline-none focus:border-current"
+          className="h-11 rounded-[var(--radius-button)] border border-current/40 bg-transparent px-2 text-base font-medium text-inherit cursor-pointer focus:border-current"
         >
           {options.map((c) => (
             <option key={c} value={c} className="text-[var(--text-primary)] bg-[var(--bg)]">

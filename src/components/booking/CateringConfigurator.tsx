@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { CATERING_DISHES, CATERING_TIERS } from "@/data/services";
 import { BookingForm } from "@/components/booking/BookingForm";
 import { CheckIcon, PlusIcon } from "@/components/brand/Icons";
+import { Button } from "@/components/ui/Button";
 
 export function CateringConfigurator() {
   const [dietFilter, setDietFilter] = useState<"All" | "Veg" | "Non-Veg">(
@@ -45,10 +46,10 @@ export function CateringConfigurator() {
           return (
             <article
               key={tier.id}
-              className={`border-t pt-6 flex flex-col control-transition ${
+              className={`border-t-2 pt-6 flex flex-col transition-colors duration-150 ${
                 active
-                  ? "border-[var(--accent)]"
-                  : "border-[var(--border-strong)]"
+                  ? "border-[var(--ink)]"
+                  : "border-[var(--border)]"
               }`}
             >
               <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -56,20 +57,26 @@ export function CateringConfigurator() {
                 {tier.name}
               </h3>
               </div>
-              <p className="mt-1 text-xs font-medium text-[var(--text-muted)] tabular-nums">
+              <p className="mt-1 text-sm font-medium text-[var(--text-muted)] tabular-nums">
                 {tier.guestsRange}
               </p>
-              <p className="mt-3 text-sm text-[var(--text-secondary)] leading-relaxed">
+              <p className="mt-3 text-[15px] text-[var(--text-secondary)] leading-relaxed">
                 {tier.summary}
               </p>
-              <ul className="mt-4 space-y-2 text-sm text-[var(--text-secondary)] list-disc pl-4 flex-1">
+              <ul className="mt-4 space-y-2 text-[15px] text-[var(--text-secondary)] list-disc pl-4 flex-1">
                 {tier.highlights.map((h) => (
                   <li key={h}>{h}</li>
                 ))}
               </ul>
-              <button
-                type="button"
+              {/* A choice, not a send: secondary until chosen, then it shows
+                  the chosen state (ink, with a check) */}
+              <Button
+                variant="chip"
+                size="md"
+                full
                 aria-pressed={active}
+                icon={active ? <CheckIcon className="w-5 h-5" /> : undefined}
+                className="mt-6"
                 onClick={() => {
                   setSelectedTierId(tier.id);
                   setSelectedService(tier.serviceOption);
@@ -92,21 +99,9 @@ export function CateringConfigurator() {
                       behavior: reduceMotion ? "auto" : "smooth",
                     });
                 }}
-                className={`control-transition mt-6 w-full inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium cursor-pointer border ${
-                  active
-                    ? "bg-[var(--accent-tint)] text-[var(--accent-text)] border-[var(--accent)]"
-                    : "border-[var(--border-strong)] bg-[var(--surface)] text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
-                }`}
               >
-                {active ? (
-                  <>
-                    <CheckIcon className="w-4 h-4" />
-                    <span>Selected</span>
-                  </>
-                ) : (
-                  "Select format"
-                )}
-              </button>
+                {active ? "Chosen" : "Choose this package"}
+              </Button>
             </article>
           );
         })}
@@ -117,30 +112,21 @@ export function CateringConfigurator() {
         id="catering-quote-form"
         className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start"
       >
-        <div className="lg:col-span-5 rounded-xl surface-card p-6">
+        <div className="lg:col-span-5 rounded-[var(--radius-card)] surface-card p-5 sm:p-6">
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
             <h2 className="font-display text-2xl font-medium text-[var(--text-primary)]">
             Shortlist your menu
           </h2>
           </div>
-          <p className="mt-2 text-sm text-[var(--text-secondary)]">
+          <p className="mt-2 text-[15px] text-[var(--text-secondary)]">
             Select any signature dish to include it in your catering quote.
           </p>
 
-          <div className="mt-4 inline-flex gap-1 rounded-lg bg-[var(--surface-subtle)] p-1 border border-[var(--border)]">
+          <div role="group" aria-label="Show dishes" className="mt-4 flex flex-wrap gap-2">
             {(["All", "Non-Veg", "Veg"] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setDietFilter(tab)}
-                className={`control-transition rounded-[var(--radius-button)] min-h-11 px-3 py-1.5 text-sm font-medium cursor-pointer ${
-                  dietFilter === tab
-                    ? "bg-[var(--surface)] text-[var(--text-primary)] shadow-xs"
-                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                {tab}
-              </button>
+              <Button key={tab} variant="chip" aria-pressed={dietFilter === tab} onClick={() => setDietFilter(tab)}>
+                {tab === "Non-Veg" ? "Non-veg" : tab}
+              </Button>
             ))}
           </div>
 
@@ -151,33 +137,34 @@ export function CateringConfigurator() {
                 <button
                   key={dish.name}
                   type="button"
+                  aria-pressed={selected}
                   onClick={() => toggleDish(dish.name)}
-                  className={`control-transition flex items-center justify-between rounded-lg px-4 py-3 text-left border cursor-pointer ${
+                  className={`flex min-h-12 items-center justify-between rounded-[var(--radius-button)] px-4 py-2.5 text-left border cursor-pointer transition-colors duration-150 ${
                     selected
-                      ? "bg-[var(--accent-tint)] border-[var(--accent)]"
-                      : "bg-[var(--bg)] border-[var(--border)] hover:border-[var(--border-strong)]"
+                      ? "bg-[var(--surface)] border-[var(--ink)] shadow-[inset_0_0_0_1px_var(--ink)]"
+                      : "bg-[var(--bg)] border-[var(--border-strong)] hover:border-[var(--ink)]"
                   }`}
                 >
                   <div>
-                    <span className="block text-sm font-medium text-[var(--text-primary)]">
+                    <span className="block text-base font-medium text-[var(--text-primary)]">
                       {dish.name}
                     </span>
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-xs text-[var(--text-muted)]">
+                    <span className="text-sm text-[var(--text-muted)]">
                       {dish.dietary}
                     </span>
                     <span
                       className={
                         selected
-                          ? "text-[var(--accent-text)]"
+                          ? "text-[var(--text-primary)]"
                           : "text-[var(--text-muted)]"
                       }
                     >
                       {selected ? (
-                        <CheckIcon className="w-4 h-4" />
+                        <CheckIcon className="w-5 h-5" />
                       ) : (
-                        <PlusIcon className="w-4 h-4" />
+                        <PlusIcon className="w-5 h-5" />
                       )}
                     </span>
                   </div>

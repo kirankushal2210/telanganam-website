@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 import type { Metadata } from "next";
 import { IkatBand } from "@/components/brand/IkatBand";
 import { EventTiles } from "@/components/home/EventTiles";
@@ -33,12 +33,9 @@ export default function EventsPage() {
             <p className="text-sm text-[var(--text-muted)] max-w-xl">
               Not sure what you need? Tell us the date and the number of guests, and we&apos;ll put together catering, a festival or artists for you.
             </p>
-            <Link
-              href="/book"
-              className="control-transition shrink-0 inline-flex h-11 items-center justify-center rounded-[var(--radius-button)] bg-[var(--accent)] px-5 text-sm font-semibold text-white hover:bg-[var(--accent-hover)]"
-            >
+            <ButtonLink href="/book" variant="primary" size="md" className="shrink-0">
               Send an enquiry
-            </Link>
+            </ButtonLink>
           </div>
         </div>
       </section>

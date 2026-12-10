@@ -8,6 +8,8 @@ import { MessageIcon } from "@/components/brand/Icons";
 import { saveEnquiry } from "@/lib/store/enquiries";
 import { istDate } from "@/lib/store/dates";
 import { checkEnquiry, sendEnquiry, type EnquiryDraft, type EnquiryField } from "@/lib/enquiry-rules";
+import { Button } from "@/components/ui/Button";
+import { FieldError } from "@/components/ui/FieldError";
 
 interface BookingFormProps {
   defaultService?: string;
@@ -178,9 +180,9 @@ Reference: ${enquiry.ref}`,
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="relative overflow-hidden rounded-xl surface-card p-6 sm:p-8 grid gap-4"
+      className="relative overflow-hidden rounded-[var(--radius-card)] surface-card p-5 sm:p-8 grid gap-4"
     >
-      <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+      <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
         Service required *
         <select
           name="service"
@@ -190,11 +192,7 @@ Reference: ${enquiry.ref}`,
             clearError("service");
           }}
           aria-invalid={serviceInvalid}
-          className={`h-11 rounded-lg border bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] ${
-            serviceInvalid
-              ? "border-[var(--accent)]"
-              : "border-[var(--border-strong)]"
-          }`}
+          className="ui-field"
         >
           <option value="">Choose a service</option>
           {BOOKING_SERVICES.map((opt) => (
@@ -204,14 +202,14 @@ Reference: ${enquiry.ref}`,
           ))}
         </select>
         {serviceInvalid ? (
-          <span className="text-xs font-medium text-[var(--accent-text)]">
+          <FieldError>
             {errors.service}
-          </span>
+          </FieldError>
         ) : null}
       </label>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
           Event date
           <input
             type="date"
@@ -228,13 +226,13 @@ Reference: ${enquiry.ref}`,
             }}
             onBlur={() => recheck("date")}
             aria-invalid={Boolean(errors.date)}
-            className={`h-11 rounded-lg border ${errors.date ? "border-[var(--accent)]" : "border-[var(--border-strong)]"} bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]`}
+            className="ui-field"
           />
           {errors.date ? (
-            <span className="text-xs font-medium text-[var(--accent-text)]">{errors.date}</span>
+            <FieldError>{errors.date}</FieldError>
           ) : null}
         </label>
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
           Estimated guests
           <input
             type="number"
@@ -250,16 +248,16 @@ Reference: ${enquiry.ref}`,
             }}
             onBlur={() => recheck("guests")}
             aria-invalid={Boolean(errors.guests)}
-            className={`h-11 rounded-lg border ${errors.guests ? "border-[var(--accent)]" : "border-[var(--border-strong)]"} bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] tabular-nums focus:outline-none focus:border-[var(--accent)]`}
+            className="ui-field tabular-nums"
           />
           {errors.guests ? (
-            <span className="text-xs font-medium text-[var(--accent-text)]">{errors.guests}</span>
+            <FieldError>{errors.guests}</FieldError>
           ) : null}
         </label>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
           Area / Venue
           <input
             type="text"
@@ -267,16 +265,16 @@ Reference: ${enquiry.ref}`,
             placeholder="e.g. Kompally, Hyderabad"
             value={area}
             onChange={(e) => setArea(e.target.value)}
-            className="h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+            className="ui-field"
           />
         </label>
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
           Serving style
           <select
             name="servingStyle"
             value={servingStyle}
             onChange={(e) => setServingStyle(e.target.value)}
-            className="h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+            className="ui-field"
           >
             <option value="">Decide together on call</option>
             <option value="Traditional istharaku floor seating">
@@ -302,19 +300,9 @@ Reference: ${enquiry.ref}`,
             {CATERING_DISHES.map((dish) => {
               const selected = selectedDishes.includes(dish.name);
               return (
-                <button
-                  key={dish.name}
-                  type="button"
-                  onClick={() => toggleDish(dish.name)}
-                  aria-pressed={selected}
-                  className={`control-transition rounded-[var(--radius-button)] min-h-11 px-3 py-1.5 text-sm font-medium cursor-pointer border ${
-                    selected
-                      ? "bg-[var(--accent-tint)] text-[var(--accent-text)] border-[var(--accent)]"
-                      : "bg-[var(--bg)] text-[var(--text-secondary)] border-[var(--border)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
+                <Button key={dish.name} variant="chip" onClick={() => toggleDish(dish.name)} aria-pressed={selected}>
                   {dish.name}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -322,7 +310,7 @@ Reference: ${enquiry.ref}`,
       ) : null}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
           Your name *
           <input
             type="text"
@@ -337,19 +325,15 @@ Reference: ${enquiry.ref}`,
             }}
             onBlur={() => recheck("name")}
             aria-invalid={nameInvalid}
-            className={`h-11 rounded-lg border bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] ${
-              nameInvalid
-                ? "border-[var(--accent)]"
-                : "border-[var(--border-strong)]"
-            }`}
+            className="ui-field"
           />
           {nameInvalid ? (
-            <span className="text-xs font-medium text-[var(--accent-text)]">
+            <FieldError>
               {errors.name}
-            </span>
+            </FieldError>
           ) : null}
         </label>
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
           Phone / WhatsApp *
           <input
             type="tel"
@@ -365,21 +349,17 @@ Reference: ${enquiry.ref}`,
             }}
             onBlur={() => recheck("phone")}
             aria-invalid={phoneInvalid}
-            className={`h-11 rounded-lg border bg-[var(--bg)] px-3.5 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)] ${
-              phoneInvalid
-                ? "border-[var(--accent)]"
-                : "border-[var(--border-strong)]"
-            }`}
+            className="ui-field"
           />
           {phoneInvalid ? (
-            <span className="text-xs font-medium text-[var(--accent-text)]">
+            <FieldError>
               {errors.phone}
-            </span>
+            </FieldError>
           ) : null}
         </label>
       </div>
 
-      <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+      <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
         Additional notes
         <textarea
           name="notes"
@@ -391,23 +371,24 @@ Reference: ${enquiry.ref}`,
             setNotes(e.target.value);
             clearError("notes");
           }}
-          className="rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 py-3 text-base font-normal text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]"
+          className="ui-field"
         />
         {errors.notes ? (
-          <span className="text-xs font-medium text-[var(--accent-text)]">{errors.notes}</span>
+          <FieldError>{errors.notes}</FieldError>
         ) : null}
       </label>
       {errors.dishes || errors.area || errors.servingStyle ? (
-        <p className="text-xs font-medium text-[var(--accent-text)]">
-          {errors.dishes ?? errors.area ?? errors.servingStyle}
+        <p>
+          <FieldError>{errors.dishes ?? errors.area ?? errors.servingStyle}</FieldError>
         </p>
       ) : null}
 
-      <label className="flex items-start gap-3 text-sm font-normal text-[var(--text-primary)] cursor-pointer">
-        <input type="checkbox" name="offers" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[var(--accent)]" />
+      {/* The whole row is the tap target (at least 44px), not just the box */}
+      <label className="flex min-h-11 items-center gap-3 text-[15px] font-normal text-[var(--text-primary)] cursor-pointer">
+        <input type="checkbox" name="offers" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--ink)]" />
         <span>Send me offers and festival updates on WhatsApp or email. You can stop any time.</span>
       </label>
-      <p className="-mt-2 text-xs text-[var(--text-muted)]">
+      <p className="-mt-2 text-sm text-[var(--text-muted)]">
         We use your details to reply to this enquiry. See our{" "}
         <a href="/privacy" className="underline underline-offset-2 hover:text-[var(--accent-text)]">privacy policy</a>.
       </p>
@@ -424,13 +405,13 @@ Reference: ${enquiry.ref}`,
       />
 
       {formError ? (
-        <p role="alert" className="text-sm font-medium text-[var(--accent-text)]">
-          {formError}
+        <p role="alert">
+          <FieldError>{formError}</FieldError>
         </p>
       ) : null}
 
       {submittedRef ? (
-        <div role="status" className="grid gap-3 text-sm text-[var(--semantic-positive)] bg-[var(--semantic-positive-tint)] rounded-lg px-3.5 py-3">
+        <div role="status" className="grid gap-3 text-[15px] text-[var(--semantic-positive)] bg-[var(--semantic-positive-tint)] rounded-[var(--radius-card)] px-4 py-3">
           <p className="font-medium">
             Enquiry received. Your reference is <span className="font-mono whitespace-nowrap">{submittedRef}</span>. Our team will call
             you on the number you gave to plan the details.
@@ -441,26 +422,23 @@ Reference: ${enquiry.ref}`,
               WhatsApp below so it reaches us.
             </p>
           ) : null}
-          <button
-            type="button"
+          <Button
+            variant="whatsapp"
+            size="md"
             onClick={() => dispatchWhatsApp(whatsAppMessage)}
-            className="control-transition inline-flex items-center justify-center gap-2 justify-self-start min-h-11 rounded-lg border border-[var(--semantic-positive)] px-4 text-sm font-medium text-[var(--semantic-positive)] hover:bg-[var(--semantic-positive)] hover:text-white cursor-pointer"
+            icon={<MessageIcon className="w-5 h-5" />}
+            className="justify-self-start"
           >
-            <MessageIcon className="w-4 h-4" />
-            <span>Also send it on WhatsApp</span>
-          </button>
+            Also send it on WhatsApp
+          </Button>
         </div>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={sending}
-        aria-busy={sending}
-        className="control-transition inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--semantic-positive)] px-6 py-3.5 text-base font-medium text-white hover:bg-[var(--semantic-positive-hover)] cursor-pointer disabled:opacity-70 disabled:cursor-wait"
-      >
-        <MessageIcon className="w-4 h-4" />
-        <span>{sending ? "Sending your enquiry…" : submittedRef ? "Send another enquiry" : "Send enquiry"}</span>
-      </button>
+      {/* The form sends to our team (not WhatsApp), so the main button is
+          the brand primary, with no chat glyph */}
+      <Button type="submit" variant="primary" size="lg" full loading={sending} loadingLabel="Sending your enquiry…">
+        {submittedRef ? "Send another enquiry" : "Send enquiry"}
+      </Button>
     </form>
   );
 }

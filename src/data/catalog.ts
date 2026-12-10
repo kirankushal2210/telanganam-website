@@ -1015,3 +1015,8 @@ export function productPhotos(product: Product): string[] {
 export function getCategoryMeta(id: ProductCategory): CategoryMeta {
   return CATEGORIES.find((c) => c.id === id) ?? CATEGORIES[0];
 }
+
+// The masalas, and the box that holds only masalas, show no veg / non-veg
+// mark: they are spice blends, so the mark only confuses
+export const showsVegMark = (p: Product) =>
+  p.veg !== undefined && p.category !== "masalas" && p.slug !== "telangana-masala-combo";

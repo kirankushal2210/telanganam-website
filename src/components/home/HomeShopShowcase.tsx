@@ -2,6 +2,7 @@
 
 import React, { useRef, useState } from "react";
 import Link from "next/link";
+import { buttonClasses } from "@/components/ui/Button";
 import { PRODUCTS, type Product, type ProductCategory } from "@/data/catalog";
 import { ProductGrid, ProductRow } from "@/components/shop/ProductRail";
 import { useHiddenProducts } from "@/lib/store/hooks";
@@ -81,7 +82,7 @@ export function CategoryTabs({
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActive(i)}
                 onKeyDown={(e) => onKey(e, i)}
-                className={`shrink-0 h-11 px-4 -mb-px border-b-2 text-sm font-semibold cursor-pointer transition-colors duration-150 ${
+                className={`shrink-0 h-12 px-4 -mb-px border-b-2 text-base font-semibold cursor-pointer transition-colors duration-150 ${
                   selected
                     ? "border-[var(--ink)] text-[var(--text-primary)]"
                     : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
@@ -94,7 +95,7 @@ export function CategoryTabs({
         </div>
         <Link
           href={current.href}
-          className="inline-flex items-center min-h-11 text-sm font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]"
+          className={buttonClasses({ variant: "quiet", className: "-mr-1" })}
         >
           View all{current.id === "all" ? "" : ` ${current.label.toLowerCase()}`}
         </Link>

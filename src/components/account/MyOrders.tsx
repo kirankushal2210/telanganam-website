@@ -2,6 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 import { useStore } from "@/lib/store/store";
 import { STATUS_LABEL } from "@/lib/store/orders";
 import { formatInr } from "@/lib/format";
@@ -53,9 +54,13 @@ export function MyOrders({ email }: { email: string }) {
             <span className="rounded-full bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
               {STATUS_LABEL[o.status]} · {PAYMENT[o.payment] ?? o.payment}
             </span>
-            <Link href={`/order?no=${encodeURIComponent(o.number)}`} className={LINK}>View</Link>
+            <ButtonLink href={`/order?no=${encodeURIComponent(o.number)}`} variant="quiet" aria-label={`View order ${o.number}`}>
+              View order
+            </ButtonLink>
             {o.status !== "cancelled" ? (
-              <Link href={`/invoice?no=${encodeURIComponent(o.number)}`} className={LINK}>Invoice</Link>
+              <ButtonLink href={`/invoice?no=${encodeURIComponent(o.number)}`} variant="quiet" aria-label={`Invoice for order ${o.number}`}>
+                Invoice
+              </ButtonLink>
             ) : null}
           </div>
         </li>

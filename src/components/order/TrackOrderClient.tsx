@@ -16,6 +16,9 @@ import { SITE_CONFIG } from "@/data/config";
 import { openReceipt, orderFromReceipt } from "@/lib/receipt";
 import { formatDateTime } from "@/lib/store/dates";
 import type { Order } from "@/lib/store/types";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { FieldError } from "@/components/ui/FieldError";
+import { AlertIcon } from "@/components/brand/Icons";
 
 type LinkState =
   | { status: "none" }
@@ -23,8 +26,9 @@ type LinkState =
   | { status: "ok"; order: Order; issuedAt: string }
   | { status: "error"; error: string };
 
-const INPUT =
-  "h-11 rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-3.5 text-base text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]";
+// Fields: 48px, 16px text (.ui-field in globals.css)
+const INPUT = "ui-field";
+const LABEL = "grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]";
 
 export function TrackOrderClient() {
   const params = useSearchParams();
@@ -97,20 +101,22 @@ export function TrackOrderClient() {
         </p>
       </header>
 
-      <form onSubmit={handleTrack} noValidate className="rounded-xl surface-card p-6 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end max-w-[860px]">
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+      <form onSubmit={handleTrack} noValidate className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end max-w-[860px]">
+        <label className={LABEL}>
           Order number
-          <input value={number} onChange={(e) => setNumber(e.target.value.toUpperCase())} placeholder="TLG-251127-001ABC" className={`${INPUT} font-mono`} />
+          <input value={number} onChange={(e) => setNumber(e.target.value.toUpperCase())} placeholder="TLG-251127-001ABC" aria-invalid={error ? true : undefined} className={`${INPUT} font-mono`} />
         </label>
-        <label className="grid gap-2 text-sm font-medium text-[var(--text-primary)]">
+        <label className={LABEL}>
           Mobile number
-          <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98xxxxxxxx" className={INPUT} />
+          <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98xxxxxxxx" aria-invalid={error ? true : undefined} className={INPUT} />
         </label>
-        <button type="submit" className="control-transition h-11 rounded-lg bg-[var(--accent)] px-6 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer">
-          Track
-        </button>
+        <Button type="submit" variant="primary" size="md">
+          Track order
+        </Button>
         {error ? (
-          <p role="alert" className="sm:col-span-3 text-sm font-medium text-[var(--accent-text)]">{error}</p>
+          <p role="alert" className="sm:col-span-3">
+            <FieldError>{error}</FieldError>
+          </p>
         ) : null}
       </form>
 
@@ -118,11 +124,14 @@ export function TrackOrderClient() {
         <p role="status" className="text-sm text-[var(--text-muted)]">Opening your order…</p>
       ) : null}
       {linked.status === "error" && !order ? (
-        <p role="alert" className="max-w-[860px] text-sm font-medium text-[var(--accent-text)]">{linked.error}</p>
+        <p role="alert" className="max-w-[860px] flex items-start gap-2 text-[15px] font-medium text-[var(--semantic-error)]">
+          <AlertIcon className="mt-0.5 w-5 h-5 shrink-0" />
+          <span>{linked.error}</span>
+        </p>
       ) : null}
       {linkedOnly ? (
         <div className="space-y-6">
-          <p role="status" className="max-w-[860px] rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-secondary)]">
+          <p role="status" className="max-w-[860px] rounded-[var(--radius-card)] bg-[var(--surface)] px-4 py-3 text-[15px] text-[var(--text-secondary)]">
             This is your order as it was placed on {formatDateTime(linkedOnly.createdAt)}, opened from your tracking
             link. For the latest status, or to cancel or change it, message us on WhatsApp with order number{" "}
             <span className="font-mono">{linkedOnly.number}</span>.
@@ -138,45 +147,47 @@ export function TrackOrderClient() {
           {order.receipt ? <ReviewLinks order={order} token={order.receipt} /> : null}
 
           {canCancel(order) ? (
-            <div className="rounded-xl surface-card p-6 max-w-[860px]">
-              <h2 className="font-medium text-[var(--text-primary)]">Cancel this order</h2>
-              <p className="mt-1 text-sm text-[var(--text-muted)]">
+            <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Cancel this order</h2>
+              <p className="mt-1 text-[15px] text-[var(--text-muted)]">
                 You can cancel until it ships. Anything already paid is refunded to the same account.
               </p>
               {confirmCancel ? (
+                // Cancelling can't be undone, so it asks once; the two answers
+                // name what they do, and keeping the order is the safe default
                 <div className="mt-4 flex flex-wrap gap-3">
-                  <button type="button" onClick={() => { cancelOrder(order.number, "customer"); setConfirmCancel(false); }} className="control-transition h-10 rounded-lg bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer">
-                    Yes, cancel the order
-                  </button>
-                  <button type="button" onClick={() => setConfirmCancel(false)} className="control-transition h-10 rounded-lg border border-[var(--border-strong)] px-5 text-sm font-medium text-[var(--text-primary)] cursor-pointer">
-                    Keep it
-                  </button>
+                  <Button variant="danger" size="md" onClick={() => { cancelOrder(order.number, "customer"); setConfirmCancel(false); }}>
+                    Yes, cancel order
+                  </Button>
+                  <Button variant="secondary" size="md" onClick={() => setConfirmCancel(false)}>
+                    Keep my order
+                  </Button>
                 </div>
               ) : (
-                <button type="button" onClick={() => setConfirmCancel(true)} className="control-transition mt-4 h-10 rounded-lg border border-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-tint)] cursor-pointer">
+                <Button variant="danger" size="md" onClick={() => setConfirmCancel(true)} className="mt-4">
                   Cancel order
-                </button>
+                </Button>
               )}
             </div>
           ) : null}
 
           {canRequestReturn(order) ? (
-            <div className="rounded-xl surface-card p-6 max-w-[860px]">
-              <h2 className="font-medium text-[var(--text-primary)]">Return a handloom item</h2>
-              <p className="mt-1 text-sm text-[var(--text-muted)]">
+            <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
+              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Return a handloom item</h2>
+              <p className="mt-1 text-[15px] text-[var(--text-muted)]">
                 Handlooms can be returned unused within {SITE_CONFIG.returnWindowDays} days of delivery. Food items can&apos;t be returned.
               </p>
               {showReturn ? (
                 <div className="mt-4 grid gap-3">
-                  <textarea rows={2} value={returnReason} onChange={(e) => setReturnReason(e.target.value)} placeholder="What's wrong with it?" className={`${INPUT} h-auto py-3`} />
-                  <button type="button" onClick={() => { requestReturn(order.number, returnReason); setShowReturn(false); }} className="control-transition h-10 w-fit rounded-lg bg-[var(--accent)] px-5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer">
+                  <textarea rows={2} value={returnReason} onChange={(e) => setReturnReason(e.target.value)} placeholder="What's wrong with it?" aria-label="What's wrong with it?" className={INPUT} />
+                  <Button variant="primary" size="md" onClick={() => { requestReturn(order.number, returnReason); setShowReturn(false); }} className="w-fit">
                     Send return request
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <button type="button" onClick={() => setShowReturn(true)} className="control-transition mt-4 h-10 rounded-lg border border-[var(--accent)] px-5 text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent-tint)] cursor-pointer">
+                <Button variant="secondary" size="md" onClick={() => setShowReturn(true)} className="mt-4">
                   Request a return
-                </button>
+                </Button>
               )}
             </div>
           ) : null}
@@ -193,9 +204,9 @@ function ReviewLinks({ order, token }: { order: Order; token: string }) {
   const seen = new Set<string>();
   const products = order.items.filter((i) => (seen.has(i.productId) ? false : (seen.add(i.productId), true)));
   return (
-    <div className="rounded-xl surface-card p-6 max-w-[860px]">
-      <h2 className="font-medium text-[var(--text-primary)]">Review what you bought</h2>
-      <p className="mt-1 text-sm text-[var(--text-muted)]">
+    <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
+      <h2 className="text-lg font-semibold text-[var(--text-primary)]">Review what you bought</h2>
+      <p className="mt-1 text-[15px] text-[var(--text-muted)]">
         Your review helps other families choose. It appears on the product page, marked Verified buyer, once our team
         has checked it.
       </p>
@@ -204,9 +215,9 @@ function ReviewLinks({ order, token }: { order: Order; token: string }) {
           <li key={i.productId}>
             <a
               href={`/review?r=${token}&p=${encodeURIComponent(i.productId)}`}
-              className="control-transition inline-flex min-h-11 items-center rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
+              className={buttonClasses({ variant: "secondary", size: "sm" })}
             >
-              Write a review: {i.name}
+              Review {i.name}
             </a>
           </li>
         ))}

@@ -1,5 +1,5 @@
 import React from "react";
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 import Image from "next/image";
 import type { Metadata } from "next";
 import { IkatBand } from "@/components/brand/IkatBand";
@@ -54,13 +54,15 @@ export default function ArtistsPage() {
                   </div>
                   <p className="text-xs font-medium text-[var(--text-muted)]">{a.art}</p>
                   <p className="mt-2 text-sm text-[var(--text-secondary)] leading-relaxed flex-1">{a.summary}</p>
-                  <p className="mt-3 text-xs text-[var(--text-muted)]">Good for: {a.suits.join(", ")}</p>
-                  <Link
+                  <p className="mt-3 text-sm text-[var(--text-muted)]">Good for: {a.suits.join(", ")}</p>
+                  <ButtonLink
                     href={`/book?service=${encodeURIComponent("Folk performance")}&notes=${encodeURIComponent(`Artist: ${a.name}`)}`}
-                    className="control-transition mt-4 inline-flex h-9 items-center justify-center rounded-lg border border-[var(--accent)] text-sm font-semibold text-[var(--accent-text)] hover:bg-[var(--accent)] hover:text-white"
+                    variant="secondary"
+                    size="sm"
+                    className="mt-4"
                   >
                     Book {a.name}
-                  </Link>
+                  </ButtonLink>
                 </div>
               </li>
             ))}

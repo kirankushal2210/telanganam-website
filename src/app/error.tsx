@@ -1,12 +1,7 @@
 "use client"; // Error boundaries must be Client Components
 
 import { useEffect } from "react";
-import Link from "next/link";
-
-const PRIMARY_BUTTON =
-  "control-transition inline-flex items-center justify-center rounded-lg bg-[var(--accent)] px-6 py-3 text-sm sm:text-base font-medium text-white hover:bg-[var(--accent-hover)] cursor-pointer";
-const SECONDARY_BUTTON =
-  "control-transition inline-flex items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--bg)] px-6 py-3 text-sm sm:text-base font-medium text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]";
+import { Button, ButtonLink } from "@/components/ui/Button";
 
 // Shown inside the normal header and footer when a page fails to render.
 // The bag is kept, so nothing the customer picked is lost.
@@ -37,15 +32,15 @@ export default function Error({
         on from the shop.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">
-        <button type="button" onClick={() => retry()} className={PRIMARY_BUTTON}>
+        <Button variant="primary" size="md" onClick={() => retry()}>
           Try again
-        </button>
-        <Link href="/shop" className={SECONDARY_BUTTON}>
-          Go to the shop
-        </Link>
+        </Button>
+        <ButtonLink href="/shop" variant="secondary" size="md">
+          Browse the shop
+        </ButtonLink>
       </div>
       {digest ? (
-        <p className="mt-10 text-xs text-[var(--text-muted)]">
+        <p className="mt-10 text-sm text-[var(--text-muted)]">
           Reference: <span className="font-mono">{digest}</span>
         </p>
       ) : null}
