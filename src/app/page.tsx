@@ -228,7 +228,7 @@ export default function HomePage() {
       <nav aria-labelledby="sections-heading" id="sections" className="pt-[var(--section-y)]">
         <div className="container-page">
           <div className="section-head text-center">
-            <h2 id="sections-heading" className="type-editorial-l">
+            <h2 id="sections-heading" className="type-editorial-l font-sans font-semibold tracking-[-0.02em]">
               Everything Telangana, in one place
             </h2>
           </div>
