@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, Cormorant_Garamond, DM_Sans, Inter } from "next/font/google";
+import { Cinzel, DM_Sans, Inter } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { MotionProvider } from "@/components/layout/MotionProvider";
@@ -34,17 +34,6 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   display: "swap",
-  preload: false,
-});
-
-// Cormorant Garamond: large editorial headings only, 28px and up (owner
-// decision 2), through the `font-editorial` utility and `.type-editorial-*`.
-const cormorant = Cormorant_Garamond({
-  variable: "--font-cormorant",
-  subsets: ["latin"],
-  weight: ["500", "600"],
-  display: "swap",
-  // Not preloaded: the home banner picture must load first
   preload: false,
 });
 
@@ -101,7 +90,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cinzel.variable} ${inter.variable} ${cormorant.variable} ${dmSans.variable} h-full`}
+      className={`${cinzel.variable} ${inter.variable} ${dmSans.variable} h-full`}
       // The before-paint script sets data-site-theme, which the server
       // HTML doesn't have
       suppressHydrationWarning

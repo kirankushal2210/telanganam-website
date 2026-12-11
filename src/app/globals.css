@@ -187,8 +187,9 @@ html[data-site-theme="brown"] {
   /* Headings use the same sans as the header menu (DM Sans) */
   --font-display: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* Large editorial headings only, 28px and up (P2) */
-  --font-editorial: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  /* Section and page headings: DM Sans too (owner, 11 Dec 2026: no serif
+     outside the home banner picture) */
+  --font-editorial: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-hero: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), system-ui, sans-serif;
   --font-inscription: var(--font-cinzel), "Trajan Pro", Georgia, serif;
@@ -968,15 +969,15 @@ html[data-site-theme="brown"] .brown-menu {
    names instead of writing their own CSS.
    ========================================================================== */
 
-/* Editorial type scale (P2). Serif only from 28px up; -xl/-l/-m are for
-   page and section headings, the DM Sans three are for commerce screens. */
+/* Heading scale (P2). -xl/-l/-m are page and section headings; the other
+   three are for commerce screens. All DM Sans (owner, 11 Dec 2026). */
 @layer components {
   .type-editorial-xl,
   .type-editorial-l,
   .type-editorial-m {
     font-family: var(--font-editorial);
-    font-weight: 500;
-    letter-spacing: 0;
+    font-weight: 600;
+    letter-spacing: -0.02em;
     color: var(--text-primary);
     text-wrap: balance;
   }
