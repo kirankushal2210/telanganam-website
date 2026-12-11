@@ -3,16 +3,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store/store";
-import { findOrder, markPaid } from "@/lib/store/orders";
+import { findOrder, markPaid, paymentDeadline } from "@/lib/store/orders";
+import { formatDateTime } from "@/lib/store/dates";
 import { useCart } from "@/context/CartContext";
 import { formatInr } from "@/lib/format";
 import { OrderView } from "@/components/order/OrderView";
-import { CheckIcon, MessageIcon } from "@/components/brand/Icons";
+import { MessageIcon } from "@/components/brand/Icons";
 import { trackingLink } from "@/lib/receipt";
 import { payOrder, useOnlinePayment, type PayResult } from "@/lib/payments/client";
 import { SITE_CONFIG } from "@/data/config";
 import type { Order } from "@/lib/store/types";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { LoadingLine, Notice } from "@/components/ui/Notice";
 
 const COPIED = "Tracking link copied.";
 
@@ -30,24 +32,25 @@ export function OrderConfirmedClient() {
 
   if (!state.ready) {
     return (
-      <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-16 text-sm text-[var(--text-muted)]">
-        Loading your order…
+      <div className="container-page min-h-[60vh] py-16">
+        <LoadingLine>Loading your order…</LoadingLine>
       </div>
     );
   }
 
   if (!order) {
     return (
-      <div className="mx-auto max-w-[900px] px-4 sm:px-8 py-16">
-        <h1 className="font-display text-3xl font-medium text-[var(--text-primary)]">
-          We couldn&apos;t find that order on this device
-        </h1>
-        <p className="mt-3 text-[var(--text-muted)]">
-          Use order tracking with your order number and mobile number.
-        </p>
-        <ButtonLink href="/track" variant="primary" size="md" className="mt-6">
-          Track an order
-        </ButtonLink>
+      <div className="container-page py-12 sm:py-16">
+        <div className="empty-panel mx-auto max-w-[720px]">
+          <h1 className="type-panel text-[var(--text-primary)]">We couldn&apos;t find that order on this device</h1>
+          <p className="mt-2 text-base text-[var(--text-muted)]">
+            Open the tracking link from your confirmation or our WhatsApp message. Or track with your order number on the
+            device you ordered from.
+          </p>
+          <ButtonLink href="/track" variant="primary" size="md" className="mt-6">
+            Track an order
+          </ButtonLink>
+        </div>
       </div>
     );
   }
@@ -76,8 +79,8 @@ export function OrderConfirmedClient() {
   };
 
   return (
-    <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-12 sm:py-16 space-y-8">
-      <header className="relative">
+    <div className="container-page py-12 sm:py-16 space-y-8">
+      <header className="relative max-w-[720px]">
         {isNew ? (
           <span aria-hidden="true" className="juice-burst">
             {[[-70, -30], [-40, -55], [0, -64], [44, -52], [72, -24], [60, 30], [-56, 34], [14, 46]].map(([x, y]) => (
@@ -85,16 +88,22 @@ export function OrderConfirmedClient() {
             ))}
           </span>
         ) : null}
-        <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">
+        <h1 className="type-commerce-h1 text-[var(--text-primary)]">
           {isNew ? "Thank you, your order is placed" : "Your order"}
         </h1>
-        {isNew && !paid ? (
-          <p className="mt-3 max-w-[60ch] text-[var(--text-muted)] leading-relaxed">
-            Keep your order number to track it. We&apos;ll confirm the order on WhatsApp or a call to {order.customer.phone}.
+        {/* The thing to keep goes first (OC-2): large and selectable */}
+        <p className="mt-3 text-[1.375rem] sm:text-2xl font-medium text-[var(--text-primary)]">
+          Order <span className="font-mono select-all">{order.number}</span>
+        </p>
+        {isNew && !paid && !online?.enabled ? (
+          <p className="mt-3 measure text-[var(--text-muted)] leading-relaxed">
+            What happens next: our team confirms your order on WhatsApp or a call to {order.customer.phone}, then sends a
+            UPI payment link. Please pay by {formatDateTime(paymentDeadline(order).toISOString())}. Unpaid orders are
+            cancelled after {SITE_CONFIG.paymentWindowHours} hours.
           </p>
         ) : null}
 
-        <PaymentPanel order={order} autoPay={autoPay && isNew} />
+        <PaymentPanel order={order} autoPay={autoPay && isNew} merged={isNew} />
 
         {/* Next steps: tracking (the main one), WhatsApp, then the small ones */}
         <div className="mt-6 flex flex-wrap items-center gap-3">
@@ -114,21 +123,26 @@ export function OrderConfirmedClient() {
             </Button>
           ) : null}
           <Button variant="quiet" onClick={() => window.print()}>
-            Print summary
+            Print this order
           </Button>
           <ButtonLink href="/shop" variant="quiet">
             Keep shopping
           </ButtonLink>
         </div>
         {copied ? (
-          <p role="status" className="mt-3 text-[15px] text-[var(--text-secondary)]">{copied}</p>
+          <p role="status" className="mt-3 text-[15px] text-[var(--text-muted)]">{copied}</p>
         ) : null}
         {isNew ? (
-          <p className="mt-3 max-w-[60ch] text-sm text-[var(--text-muted)]">
-            {link
-              ? "Your tracking link opens this order on any phone or computer. It is also in the WhatsApp message."
-              : "Track this order from this device with your order number and mobile number."}
-          </p>
+          link ? (
+            <p className="mt-3 measure text-[15px] text-[var(--text-muted)]">
+              Keep this link. It opens your order on any phone or computer, and you&apos;ll need it to leave a review.
+              It&apos;s also in the WhatsApp message.
+            </p>
+          ) : (
+            <Notice tone="info" className="mt-4">
+              Tracking works on this device only. Note your order number: <span className="font-mono">{order.number}</span>.
+            </Notice>
+          )
         ) : null}
       </header>
       <OrderView order={order} />
@@ -139,7 +153,7 @@ export function OrderConfirmedClient() {
 /* Payment: a Pay ₹total button that opens Razorpay when online payment is on
    (started on its own straight after checkout), with success and failure
    messages; otherwise the UPI-link note. */
-function PaymentPanel({ order, autoPay }: { order: Order; autoPay: boolean }) {
+function PaymentPanel({ order, autoPay, merged }: { order: Order; autoPay: boolean; merged: boolean }) {
   const online = useOnlinePayment();
   const [result, setResult] = useState<PayResult | null>(null);
   const [paying, setPaying] = useState(false);
@@ -165,51 +179,53 @@ function PaymentPanel({ order, autoPay }: { order: Order; autoPay: boolean }) {
 
   if (order.payment === "paid" || order.payment === "refund-due" || order.payment === "refunded") {
     return (
-      <div role="status" className="mt-5 flex max-w-[60ch] items-start gap-3 rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm">
-        <span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--semantic-positive)] text-white">
-          <CheckIcon className="w-3.5 h-3.5" />
-        </span>
-        <div>
-          <p className="font-medium text-[var(--text-primary)]">
-            {order.payment === "paid" ? `Payment of ${formatInr(order.total)} received. Thank you!` : "Payment received; a refund is being processed."}
-          </p>
-          {order.payment === "paid" ? (
-            <p className="mt-0.5 text-[var(--text-muted)]">We&apos;ll pack your order and send the courier details. Your GST invoice is below.</p>
-          ) : null}
-        </div>
-      </div>
+      <Notice tone="success" role="status" className="mt-5">
+        <p className="font-medium text-[var(--text-primary)]">
+          {order.payment === "paid" ? `Payment of ${formatInr(order.total)} received. Thank you!` : "Payment received; a refund is being processed."}
+        </p>
+        {order.payment === "paid" ? (
+          <p className="mt-0.5 text-[var(--text-muted)]">We&apos;ll pack your order and send the courier details. Your GST invoice is below.</p>
+        ) : null}
+      </Notice>
     );
   }
 
   if (!online?.enabled) {
+    // A new order already says this in "What happens next" (OC-3)
+    if (merged) return null;
     return (
-      <p className="mt-5 max-w-[60ch] rounded-lg bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--text-secondary)] leading-relaxed">
-        Our team confirms the order and sends a UPI payment link on WhatsApp. Unpaid orders are cancelled after{" "}
+      <Notice tone="info" className="mt-5">
+        Our team confirms the order and sends a UPI payment link on WhatsApp. Please pay by{" "}
+        {formatDateTime(paymentDeadline(order).toISOString())}. Unpaid orders are cancelled after{" "}
         {SITE_CONFIG.paymentWindowHours} hours.
-      </p>
+      </Notice>
     );
   }
 
-  const failed = result && result.status !== "paid" && result.status !== "dismissed";
+  const deadline = formatDateTime(paymentDeadline(order).toISOString());
+  const failed = result?.status === "failed";
   return (
-    <div className={`mt-5 max-w-[60ch] rounded-lg px-4 py-4 text-sm ${failed ? "bg-[var(--accent-tint)]" : "bg-[var(--surface-subtle)]"}`}>
+    <div className={`ui-notice mt-5 block py-4 ${failed ? "ui-notice--accent" : ""}`}>
       {result?.status === "failed" ? (
-        <p role="alert" className="font-medium text-[var(--text-primary)]">
-          Your payment didn&apos;t go through: {result.reason}
-        </p>
+        <div role="alert">
+          <p className="font-medium">Your payment didn&apos;t go through.</p>
+          <p className="mt-0.5 font-normal">{result.reason}</p>
+        </div>
       ) : result?.status === "unavailable" ? (
         <p role="alert" className="font-medium text-[var(--text-primary)]">
           Online payment isn&apos;t available for this order right now. {result.reason}
         </p>
       ) : result?.status === "dismissed" ? (
-        <p role="status" className="font-medium text-[var(--text-primary)]">Payment not completed yet.</p>
+        <p role="status" className="font-medium text-[var(--text-primary)]">
+          Payment not completed yet. Pay by {deadline} to keep your order.
+        </p>
       ) : (
         <p className="font-medium text-[var(--text-primary)]">Pay {formatInr(order.total)} to confirm your order.</p>
       )}
       <p className="mt-1 text-[var(--text-muted)] leading-relaxed">
         {result?.status === "unavailable"
           ? "Our team will send a UPI payment link on WhatsApp instead."
-          : `UPI, cards and net banking, in a secure Razorpay window. Unpaid orders are cancelled after ${SITE_CONFIG.paymentWindowHours} hours.`}
+          : `Pay by UPI, card or net banking in a secure Razorpay window. Please pay by ${deadline}. Unpaid orders are cancelled after ${SITE_CONFIG.paymentWindowHours} hours.`}
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {result?.status !== "unavailable" ? (

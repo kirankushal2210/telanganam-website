@@ -10,9 +10,23 @@ import { openReceipt } from "@/lib/receipt";
 import { StarInput } from "@/components/reviews/Stars";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/FieldError";
+import { ErrorSummary, type ErrorSummaryItem } from "@/components/ui/ErrorSummary";
+import { LoadingLine, Notice } from "@/components/ui/Notice";
 
 // Fields: 48px, 16px text, red border when invalid (.ui-field in globals.css)
 const INPUT = "ui-field";
+const LABEL = "grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]";
+
+// Error summary order and link labels (RV-7); ids of the fields they focus
+const FIELD_ORDER: ReviewField[] = ["rating", "aspects", "title", "body", "recommend", "name", "city"];
+const FIELD_LABEL: Record<Exclude<ReviewField, "aspects">, string> = {
+  rating: "Overall rating",
+  title: "Title",
+  body: "Your review",
+  recommend: "Recommend",
+  name: "Your name",
+  city: "City",
+};
 
 type Gate =
   | { status: "checking" }
@@ -58,21 +72,46 @@ export function ReviewForm() {
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
   const [done, setDone] = useState<"" | "pending" | "received">("");
+  // Focus the error summary's heading once it renders (P17)
+  const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusSummary = useRef(false);
+  useEffect(() => {
+    if (!focusSummary.current) return;
+    focusSummary.current = false;
+    summaryHeadingRef.current?.focus();
+  });
 
+  // Dead ends get a form alert and one way on (RV-2, RV-3; review D18)
   if (!product) {
-    return <Shell><p className="text-[var(--text-secondary)]">This product could not be found.</p></Shell>;
+    return (
+      <Shell>
+        <Notice tone="error">We couldn&apos;t find this product.</Notice>
+        <ButtonLink href="/shop" variant="primary" size="md" className="mt-6">
+          Browse the shop
+        </ButtonLink>
+      </Shell>
+    );
   }
   if (gate.status === "checking") {
-    return <Shell><p role="status" className="text-sm text-[var(--text-muted)]">Checking your order…</p></Shell>;
+    return (
+      <Shell>
+        <div className="min-h-[50vh]">
+          <LoadingLine>Checking your order…</LoadingLine>
+        </div>
+      </Shell>
+    );
   }
   if (gate.status === "error") {
     return (
       <Shell>
-        <p role="alert" className="font-medium text-[var(--accent-text)]">{gate.error}</p>
-        <p className="mt-3 text-sm text-[var(--text-muted)]">
+        <Notice tone="error">{gate.error}</Notice>
+        <p className="mt-3 measure text-[15px] text-[var(--text-muted)]">
           Only people who bought a product can review it. Your tracking link is on your order confirmation page and in our
           WhatsApp message.
         </p>
+        <ButtonLink href="/track" variant="primary" size="md" className="mt-6">
+          Track an order
+        </ButtonLink>
       </Shell>
     );
   }
@@ -90,7 +129,7 @@ export function ReviewForm() {
     const local = checkReview(draft, product.category);
     if (!local.ok) {
       setErrors(local.errors);
-      setFormError("Please check the highlighted parts.");
+      focusSummary.current = true;
       return;
     }
     sendingRef.current = true;
@@ -108,8 +147,12 @@ export function ReviewForm() {
         setDone(data.status ?? "pending");
         return;
       }
-      setErrors(data?.errors ?? {});
-      setFormError(data?.error ?? "Please check the highlighted parts.");
+      if (data?.errors && Object.values(data.errors).some(Boolean)) {
+        setErrors(data.errors);
+        focusSummary.current = true;
+      } else {
+        setFormError(data?.error ?? "Your review could not be sent. Check your connection and try again.");
+      }
     } catch {
       setFormError("Your review could not be sent. Check your connection and try again.");
     } finally {
@@ -121,25 +164,25 @@ export function ReviewForm() {
   if (done) {
     return (
       <Shell>
-        <div role="status" className="rounded-xl bg-[var(--semantic-positive-tint)] px-5 py-4 text-[var(--semantic-positive)]">
+        <Notice tone="success" role="status">
           <p className="font-medium">Thank you for reviewing {product.name}.</p>
-          <p className="mt-1 text-sm">
+          <p className="mt-1">
             {done === "pending"
               ? "It will appear on the product page once our team has checked it."
               : "We have received it. Reviews will appear on the site once our review system is switched on."}
           </p>
-        </div>
+        </Notice>
         {others.length > 0 ? (
           <div className="mt-6">
-            <p className="text-sm font-medium text-[var(--text-primary)]">Review the other items in this order</p>
+            <p className="text-[15px] font-medium text-[var(--text-primary)]">Review the other items in this order</p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {others.map((id) => {
                 const p = PRODUCTS.find((x) => x.id === id);
                 return p ? (
                   <li key={id}>
-                    <a href={`/review?r=${token}&p=${id}`} className="inline-flex min-h-11 items-center rounded-lg border border-[var(--border-strong)] px-4 text-sm font-medium hover:bg-[var(--surface-subtle)]">
-                      {p.name}
-                    </a>
+                    <ButtonLink href={`/review?r=${token}&p=${id}`} variant="secondary" size="sm">
+                      Review {p.name}
+                    </ButtonLink>
                   </li>
                 ) : null;
               })}
@@ -154,7 +197,19 @@ export function ReviewForm() {
   }
 
   const err = (k: ReviewField) =>
-    errors[k] ? <FieldError>{errors[k]}</FieldError> : null;
+    errors[k] ? <FieldError id={`rv-${k}-err`}>{errors[k]}</FieldError> : null;
+  const described = (k: ReviewField) => (errors[k] ? `rv-${k}-err` : undefined);
+
+  // Error summary (RV-4, RV-7): "{label}: {error}", in form order
+  const productAspects = ASPECTS[product.category];
+  const badAspect = productAspects.find((a) => aspects[a.key] !== undefined && !(Number(aspects[a.key]) >= 1)) ?? productAspects[0];
+  const summaryItems: ErrorSummaryItem[] = FIELD_ORDER.filter((k) => errors[k]).map((k) => ({
+    fieldId: `rv-${k}`,
+    label: k === "aspects" ? `${badAspect?.label ?? "Part"} rating` : FIELD_LABEL[k],
+    message: errors[k]!,
+  }));
+  const summaryHeading =
+    summaryItems.length === 1 ? "1 thing to fix: see the note below it." : `${summaryItems.length} things to fix: see the notes below each one.`;
   // A field that needs fixing gets aria-invalid; .ui-field turns it red
   const invalid = (k: ReviewField) => (errors[k] ? true : undefined);
   const clear = (k: ReviewField) => setErrors((e) => (e[k] ? { ...e, [k]: undefined } : e));
@@ -162,18 +217,20 @@ export function ReviewForm() {
   return (
     <Shell>
       <div className="flex items-center gap-4">
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-[var(--surface-subtle)]">
+        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]">
           <Image src={product.image} alt="" fill sizes="80px" className="object-cover" />
         </div>
         <div>
           <p className="text-sm text-[var(--text-muted)]">Your review of</p>
-          <p className="font-display text-2xl text-[var(--text-primary)]">{product.name}</p>
-          <p className="text-xs font-medium text-[var(--forest)]">Verified buyer</p>
+          <p className="type-panel text-[var(--text-primary)]">{product.name}</p>
+          <p className="text-sm font-medium text-[var(--forest)]">Verified buyer</p>
         </div>
       </div>
 
-      <form onSubmit={submit} noValidate className="mt-8 grid gap-6 rounded-xl surface-card p-6 sm:p-8">
-        <div>
+      <form onSubmit={submit} noValidate className="mt-8 grid gap-6 rounded-[var(--radius-card)] surface-card p-5 sm:p-8">
+        <ErrorSummary heading={summaryHeading} items={summaryItems} headingRef={summaryHeadingRef} />
+        {/* tabIndex -1: the summary's link can focus the group */}
+        <div id="rv-rating" tabIndex={-1}>
           <StarInput
             name="rating"
             legend="Overall rating *"
@@ -201,12 +258,14 @@ export function ReviewForm() {
               }}
             />
           ))}
-          <div className="sm:col-span-3 -mt-2">{err("aspects")}</div>
+          <div id="rv-aspects" tabIndex={-1} className="sm:col-span-3 -mt-2">{err("aspects")}</div>
         </div>
 
-        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
+        <label className={LABEL}>
           Title *
           <input
+            id="rv-title"
+            aria-describedby={described("title")}
             name="title"
             value={title}
             maxLength={REVIEW_LIMITS.title}
@@ -220,9 +279,11 @@ export function ReviewForm() {
           {err("title")}
         </label>
 
-        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
+        <label className={LABEL}>
           Your review *
           <textarea
+            id="rv-body"
+            aria-describedby={described("body")}
             name="body"
             rows={6}
             value={body}
@@ -246,7 +307,7 @@ export function ReviewForm() {
           {err("body")}
         </label>
 
-        <fieldset>
+        <fieldset id="rv-recommend" tabIndex={-1} aria-describedby={described("recommend")}>
           <legend className="text-[15px] font-medium text-[var(--text-primary)]">Would you recommend it? *</legend>
           <div className="mt-2 flex gap-3">
             {[
@@ -281,9 +342,11 @@ export function ReviewForm() {
         </fieldset>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
+          <label className={LABEL}>
             Your name *
             <input
+              id="rv-name"
+              aria-describedby={described("name")}
               name="name"
               value={shownName}
               autoComplete="name"
@@ -298,9 +361,11 @@ export function ReviewForm() {
             </span>
             {err("name")}
           </label>
-          <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
+          <label className={LABEL}>
             City
             <input
+              id="rv-city"
+              aria-describedby={described("city")}
               name="city"
               value={shownCity}
               onChange={(e) => {
@@ -316,12 +381,11 @@ export function ReviewForm() {
         <p className="text-sm text-[var(--text-muted)] leading-relaxed">
           Our team reads every review before it appears and may reply. We don&apos;t edit what you write; reviews with
           personal details, links or abuse are not published. See our{" "}
-          <a href="/privacy" className="underline underline-offset-2">privacy policy</a>.
+          <a href="/privacy" className="text-link">privacy policy</a>.
         </p>
 
-        {formError ? (
-          <p role="alert"><FieldError>{formError}</FieldError></p>
-        ) : null}
+        {/* Server or connection errors: a form alert; the text is kept */}
+        {formError ? <Notice tone="error">{formError}</Notice> : null}
 
         <Button type="submit" variant="primary" size="md" loading={sending} loadingLabel="Sending your review…" className="justify-self-start">
           Send review
@@ -333,8 +397,8 @@ export function ReviewForm() {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-[760px] px-4 sm:px-8 py-12 sm:py-16">
-      <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">Write a review</h1>
+    <div className="container-page max-w-[856px] py-12 sm:py-16">
+      <h1 className="type-commerce-h1 text-[var(--text-primary)]">Write a review</h1>
       <div className="mt-6">{children}</div>
     </div>
   );

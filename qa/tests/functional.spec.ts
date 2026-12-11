@@ -30,7 +30,7 @@ test.describe("@functional Every product page", () => {
       expect(res?.status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
       await expect(page.locator("main")).toContainText("₹");
-      await expect(page.getByRole("button", { name: /^Add to bag$/ }).first()).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Add to bag · ₹/ }).first()).toBeVisible();
       await expect(page.locator("main img").first()).toBeVisible();
       expect(watch.pageErrors).toEqual([]);
       expect(watch.failedRequests).toEqual([]);

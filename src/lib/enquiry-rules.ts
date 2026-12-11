@@ -50,7 +50,7 @@ export function checkEnquiry(raw: unknown, today: string = istDate()): EnquiryCh
   const errors: Partial<Record<EnquiryField, string>> = {};
 
   const service = str(b.service);
-  if (!service) errors.service = "Please select a service.";
+  if (!service) errors.service = "Choose what you need from the list.";
   else if (!SERVICES.has(service)) errors.service = "Please choose a service from the list.";
 
   const name = str(b.name).replace(/\s+/g, " ");
@@ -67,7 +67,7 @@ export function checkEnquiry(raw: unknown, today: string = istDate()): EnquiryCh
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(`${date}T00:00:00Z`))) {
       errors.date = "Choose a valid date.";
     } else if (date < today) {
-      errors.date = "The event date has already passed.";
+      errors.date = "Choose today or a later date.";
     } else if (date > addDays(today, MAX_DAYS_AHEAD)) {
       errors.date = "Choose a date within the next two years.";
     }

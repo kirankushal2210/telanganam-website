@@ -10,6 +10,8 @@ import { effectivePrice, isHidden, useStore } from "@/lib/store/store";
 import { matchesQuery } from "@/lib/search";
 import { SHOP_SECTIONS, type ShopSection } from "@/data/sections";
 import { Button, ButtonLink } from "@/components/ui/Button";
+import { NoMatchSuggestions } from "@/components/shop/NoMatchSuggestions";
+import { Reveal } from "@/components/ui/Reveal";
 
 /* Collection listing for Telanganam Kitchen, Handlooms, Gifts and All
    products / search. Every filter comes from real catalog fields and lives
@@ -20,7 +22,10 @@ import { Button, ButtonLink } from "@/components/ui/Button";
      fabric    silk | cotton | fabric            (Handlooms: subtype)
      section   food | handlooms | gifts          (All products)
      q         search text                       (All products)
-     sort      featured | price-asc | price-desc */
+     sort      featured | price-asc | price-desc
+   Layout (spec §2): title first, then the filters (chips from 1024px, a
+   bottom sheet on phones), the count / Filter / Sort row (pinned under the
+   header on phones), the grid and the bulk row. */
 
 type Sort = "featured" | "price-asc" | "price-desc";
 
@@ -55,7 +60,7 @@ function filterGroupsFor(section: ShopSection | undefined): FilterGroup[] {
       },
       {
         key: "diet",
-        label: "Veg / non-veg",
+        label: "Veg or non-veg",
         options: [
           { value: "veg", label: "Veg" },
           { value: "non-veg", label: "Non-veg" },
@@ -63,7 +68,7 @@ function filterGroupsFor(section: ShopSection | undefined): FilterGroup[] {
       },
       {
         key: "taste",
-        label: "Pindi vantalu",
+        label: "Sweet or savoury",
         options: [
           { value: "savoury", label: "Savoury" },
           { value: "sweet", label: "Sweet" },
@@ -84,7 +89,7 @@ function filterGroupsFor(section: ShopSection | undefined): FilterGroup[] {
         options: [
           { value: "silk", label: "Silk" },
           { value: "cotton", label: "Cotton" },
-          { value: "fabric", label: "By the metre" },
+          { value: "fabric", label: "Fabric by the metre" },
         ],
       },
     ];
@@ -230,18 +235,17 @@ export function CatalogView({
   }, []);
   const hasFilters = groups.length > 0 || !section;
 
-  const controls = (
+  // The controls show twice (row and phone sheet), so ids get a prefix
+  const controls = (idPrefix: string) => (
     <>
       {!section ? (
         <div>
-          <label
-            htmlFor="catalog-search"
-            className="block text-xs font-semibold uppercase tracking-[0.1em] text-[var(--text-muted)]"
-          >
-            Search
+          <label htmlFor={`${idPrefix}search`} className="block text-[15px] font-semibold text-[var(--text-primary)]">
+            Search products
           </label>
           <form
             role="search"
+            aria-label="Products"
             className="relative mt-2"
             onSubmit={(e) => {
               e.preventDefault();
@@ -251,7 +255,7 @@ export function CatalogView({
           >
             <SearchIcon className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
-              id="catalog-search"
+              id={`${idPrefix}search`}
               name="q"
               type="search"
               defaultValue={query}
@@ -269,7 +273,7 @@ export function CatalogView({
             {g.options.map((o) => {
               const on = active[g.key] === o.value;
               return (
-                <Button key={o.value} variant="chip" aria-pressed={on} onClick={() => setParam(g.key, on ? null : o.value)}>
+                <Button key={o.value} variant="chip" size="sm" aria-pressed={on} onClick={() => setParam(g.key, on ? null : o.value)}>
                   {o.label}
                 </Button>
               );
@@ -283,18 +287,18 @@ export function CatalogView({
   return (
     <>
       <CollectionHeader {...header} />
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 pt-6 pb-10 lg:pb-[72px]">
+      <div className="container-page pt-6 lg:pt-8 pb-[var(--section-y)]">
         {/* Desktop filters */}
-        {hasFilters ? <div className="hidden lg:flex flex-wrap items-end gap-x-10 gap-y-5 mb-6">{controls}</div> : null}
+        {hasFilters ? <div className="hidden lg:flex flex-wrap items-end gap-x-10 gap-y-5 mb-6">{controls("d-")}</div> : null}
 
         {/* Count, mobile filter button and sort */}
         {/* On phones this row stays pinned under the header while the grid
             scrolls, so Filter and sort are always one tap away */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4 max-lg:sticky max-lg:top-[var(--header-h,0px)] max-lg:z-20 max-lg:-mx-4 max-lg:px-4 max-lg:pt-3 max-lg:bg-[var(--bg)] sm:max-lg:-mx-6 sm:max-lg:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] pb-4 max-lg:sticky max-lg:top-[var(--header-h,0px)] max-lg:z-20 max-lg:-mx-[var(--gutter)] max-lg:px-[var(--gutter)] max-lg:pt-3 max-lg:bg-[var(--bg)]">
           <p aria-live="polite" className="text-[15px] text-[var(--text-muted)]">
             {results.length} {results.length === 1 ? "product" : "products"}
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 min-w-0">
             {hasFilters ? (
               <Button
                 ref={filterButtonRef}
@@ -308,14 +312,16 @@ export function CatalogView({
                 {activeCount ? ` (${activeCount})` : ""}
               </Button>
             ) : null}
-            <label htmlFor="catalog-sort" className="sr-only">
-              Sort products
+            {/* SC-7: a visible "Sort"; screen readers keep the full name */}
+            <label htmlFor="catalog-sort" className="text-[15px] font-semibold text-[var(--text-primary)]">
+              <span aria-hidden="true">Sort</span>
+              <span className="sr-only">Sort products</span>
             </label>
             <select
               id="catalog-sort"
               value={sort}
               onChange={(e) => setParam("sort", e.target.value === "featured" ? null : e.target.value)}
-              className="ui-field h-11 w-auto cursor-pointer"
+              className="ui-field w-auto max-w-full min-w-0 cursor-pointer"
             >
               <option value="featured">Featured</option>
               <option value="price-asc">Price: low to high</option>
@@ -329,9 +335,10 @@ export function CatalogView({
             {query ? (
               <Button
                 variant="chip"
-                aria-pressed={true}
+                size="sm"
                 onClick={() => setParam("q", null)}
                 aria-label={`Remove search: ${query}`}
+                className="is-selected"
                 iconAfter={<CloseIcon className="w-4 h-4" />}
               >
                 &ldquo;{query}&rdquo;
@@ -340,12 +347,14 @@ export function CatalogView({
             {Object.entries(active).map(([k, v]) => {
               const label = groups.find((g) => g.key === k)?.options.find((o) => o.value === v)?.label ?? v;
               return (
+                // No aria-pressed: a remove chip is not a toggle (review D8)
                 <Button
                   key={k}
                   variant="chip"
-                  aria-pressed={true}
+                  size="sm"
                   onClick={() => setParam(k, null)}
                   aria-label={`Remove filter: ${label}`}
+                  className="is-selected"
                   iconAfter={<CloseIcon className="w-4 h-4" />}
                 >
                   {label}
@@ -373,22 +382,39 @@ export function CatalogView({
                   <p className="font-medium text-[var(--text-primary)]">
                     No products match {query ? <>&ldquo;{query}&rdquo;</> : "these filters"}.
                   </p>
-                  <p className="mt-1 text-sm text-[var(--text-muted)]">Try fewer filters or another word.</p>
+                  <p className="mt-1 text-sm text-[var(--text-muted)]">
+                    Remove a filter, or try another word, like sakinalu or saree.
+                  </p>
+                  {/* A search with no match offers a way on (SC-11, P18) */}
+                  {query ? <NoMatchSuggestions className="mx-auto mt-4 flex max-w-[44rem] flex-col items-center [&_ul]:justify-center" /> : null}
                 </>
               )}
-              <Button variant="secondary" size="md" onClick={clearAll} className="mt-5">
-                Clear filters
-              </Button>
+              {/* SC-12: say what the button clears */}
+              {query && activeCount === 0 ? (
+                <Button variant="secondary" size="md" onClick={() => setParam("q", null)} className="mt-5">
+                  Clear search
+                </Button>
+              ) : (
+                <Button variant="secondary" size="md" onClick={clearAll} className="mt-5">
+                  Clear filters
+                </Button>
+              )}
             </div>
           ) : grouped ? (
-            <div className="space-y-12">
+            <div className="space-y-12 lg:space-y-[72px]">
               {grouped.map((g, i) => (
                 <section key={g.section.id} aria-labelledby={`grp-${g.section.id}`}>
-                  <h2 id={`grp-${g.section.id}`} className="mb-4 font-display text-2xl sm:text-3xl text-[var(--text-primary)]">
+                  <h2 id={`grp-${g.section.id}`} className="type-editorial-m mb-6">
                     {g.section.label}{" "}
                     <span className="font-sans text-sm font-normal text-[var(--text-muted)]">({g.items.length})</span>
                   </h2>
-                  <ProductGrid products={g.items} priorityCount={i === 0 ? 2 : 0} />
+                  {i === 0 ? (
+                    <ProductGrid products={g.items} priorityCount={2} />
+                  ) : (
+                    <Reveal>
+                      <ProductGrid products={g.items} />
+                    </Reveal>
+                  )}
                 </section>
               ))}
             </div>
@@ -416,8 +442,8 @@ export function CatalogView({
         </div>
 
         {drawerOpen ? (
-          <FilterDrawer onClose={closeDrawer} count={results.length}>
-            {controls}
+          <FilterDrawer onClose={closeDrawer} onClear={clearAll} count={results.length}>
+            {controls("m-")}
           </FilterDrawer>
         ) : null}
       </div>
@@ -427,7 +453,17 @@ export function CatalogView({
 
 // Mobile filter drawer: focus moves in, Tab stays inside, Escape closes and
 // focus returns to the Filter button
-function FilterDrawer({ onClose, count, children }: { onClose: () => void; count: number; children: React.ReactNode }) {
+function FilterDrawer({
+  onClose,
+  onClear,
+  count,
+  children,
+}: {
+  onClose: () => void;
+  onClear: () => void;
+  count: number;
+  children: React.ReactNode;
+}) {
   const panelRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const panel = panelRef.current;
@@ -463,24 +499,30 @@ function FilterDrawer({ onClose, count, children }: { onClose: () => void; count
 
   return (
     <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-labelledby="filter-drawer-title">
-      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(42,29,22,0.4)]" />
+      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[var(--scrim)]" />
       <div
         ref={panelRef}
         className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[var(--radius-editorial)] bg-[var(--surface)] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-between">
-          <h2 id="filter-drawer-title" className="font-sans text-lg font-semibold text-[var(--text-primary)]">
-            Filter
+          <h2 id="filter-drawer-title" className="type-sub">
+            Filter products
           </h2>
           <Button variant="icon" onClick={onClose} aria-label="Close filters" className="-mr-2">
             <CloseIcon className="w-6 h-6" />
           </Button>
         </div>
         <div className="mt-2 space-y-6">{children}</div>
-        {/* The button says what you get: the live count */}
-        <Button variant="primary" size="lg" full onClick={onClose} className="mt-6">
-          Show {count} {count === 1 ? "product" : "products"}
-        </Button>
+        {/* Clear all (SC-8) resets without closing; the main button says what
+            you get: the live count */}
+        <div className="mt-6 flex items-center gap-3">
+          <Button variant="quiet" onClick={onClear} className="shrink-0">
+            Clear all
+          </Button>
+          <Button variant="primary" size="lg" onClick={onClose} className="min-w-0 flex-1">
+            Show {count} {count === 1 ? "product" : "products"}
+          </Button>
+        </div>
       </div>
     </div>
   );

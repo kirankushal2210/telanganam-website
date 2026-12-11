@@ -53,8 +53,8 @@ const HANDLOOMS: HeroBanner = {
 // Home page, in the order they show
 export const HOME_BANNERS: HeroBanner[] = [ORIGINAL_TASTE, PINDI_VANTALU, FOLK_HERITAGE, HANDLOOMS, MASALAS];
 
-// Shop pages: the pictures for that part of the shop. Gifts has no banner of
-// its own yet, so it shows the main one
+// Shop pages: the pictures for that part of the shop. Each page shows one
+// still picture below its products; /gifts shows none (owner decision 11)
 export const SHOP_BANNERS: Record<string, HeroBanner[]> = {
   food: [PINDI_VANTALU, MASALAS],
   handlooms: [HANDLOOMS],

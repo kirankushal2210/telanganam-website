@@ -15,7 +15,7 @@ export function BagLineNotice({ item }: { item: BagLine }) {
     return (
       <p role="status" className={`${NOTE} text-[var(--semantic-error)]`}>
         {item.problem === "sold-out" ? "Sold out." : "No longer available."}
-        <Button variant="danger" onClick={() => removeItem(item.variantId)} className="-my-2 text-sm">
+        <Button variant="danger" onClick={() => removeItem(item.variantId)} className="-my-2">
           Remove
         </Button>
       </p>
@@ -26,9 +26,9 @@ export function BagLineNotice({ item }: { item: BagLine }) {
     return (
       <p role="status" className={`${NOTE} text-[var(--text-primary)]`}>
         {capped
-          ? `At most ${item.maxQty} per order; message us for a bulk quote.`
+          ? `You can order up to ${item.maxQty} of one size. For more, ask us for a bulk quote.`
           : `Only ${item.maxQty} left.`}
-        <Button variant="quiet" onClick={() => setQty(item.variantId, item.maxQty!)} className="-my-2 text-sm">
+        <Button variant="quiet" onClick={() => setQty(item.variantId, item.maxQty!)} className="-my-2">
           Change to {item.maxQty}
         </Button>
       </p>
@@ -52,12 +52,24 @@ export const atMax = (item: BagLine) => item.maxQty !== null && item.qty >= item
 export function useUndoableRemove() {
   const { removeItem, addItem } = useCart();
   const [last, setLast] = useState<BagLine | null>(null);
+  // After Undo the same line says BN-3 for 5 seconds
+  const [back, setBack] = useState<BagLine | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const undoRef = useRef<HTMLButtonElement>(null);
+  const focusUndo = useRef(false);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  // The removed line's buttons are gone, so focus moves to Undo
+  useEffect(() => {
+    if (!focusUndo.current) return;
+    focusUndo.current = false;
+    undoRef.current?.focus();
+  });
 
   const remove = (item: BagLine) => {
     removeItem(item.variantId);
+    setBack(null);
     setLast(item);
+    focusUndo.current = true;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setLast(null), 5000);
   };
@@ -79,6 +91,8 @@ export function useUndoableRemove() {
     );
     window.clearTimeout(timer.current);
     setLast(null);
+    setBack(last);
+    timer.current = window.setTimeout(() => setBack(null), 5000);
   };
 
   const notice = (
@@ -88,10 +102,14 @@ export function useUndoableRemove() {
           <span>
             Removed {last.name} ({last.variantLabel}).
           </span>
-          <Button variant="quiet" onClick={undo} className="-my-2">
+          <Button ref={undoRef} variant="quiet" onClick={undo} className="-my-2">
             Undo
           </Button>
         </>
+      ) : back ? (
+        <span>
+          {back.name} ({back.variantLabel}) is back in your bag.
+        </span>
       ) : null}
     </p>
   );

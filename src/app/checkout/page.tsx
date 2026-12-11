@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -56,8 +56,12 @@ import { computeTax } from "@/lib/store/tax";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { FieldError } from "@/components/ui/FieldError";
-import { AlertIcon } from "@/components/brand/Icons";
+import { ErrorSummary, type ErrorSummaryItem } from "@/components/ui/ErrorSummary";
+import { LoadingLine, Notice } from "@/components/ui/Notice";
+import { ChevronDownIcon } from "@/components/brand/Icons";
 import { CheckoutSteps } from "@/components/shop/CheckoutSteps";
+
+const noop = () => () => {};
 
 const CHECKOUT_KEY = "telanganam_checkout_key";
 
@@ -83,6 +87,11 @@ const INPUT = "ui-field";
 // Every label is a grid item: min-w-0 lets it (and its select) shrink to the
 // column instead of pushing the page sideways on phones
 const LABEL = "grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]";
+// The hint under a field (CO-7)
+const HINT = "text-sm font-normal text-[var(--text-muted)]";
+
+// The fields that can fail, in form order (CO-23)
+const FIELD_ORDER = ["name", "phone", "email", "pincode", "city", "region", "address"] as const;
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -108,9 +117,25 @@ export default function CheckoutPage() {
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [couponMessage, setCouponMessage] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [submitError, setSubmitError] = useState("");
+  // A server or bag problem after submit (form alert). `kind` adds its way
+  // out: "bag" an Edit bag link (CO-16), "price" a Refresh prices button (CO-17)
+  const [submitError, setSubmitErrorState] = useState<{ text: string; kind?: "bag" | "price" } | null>(null);
+  const setSubmitError = (text: string, kind?: "bag" | "price") => setSubmitErrorState(text ? { text, kind } : null);
   const [placing, setPlacing] = useState(false);
+  // The error summary shows after a failed Place order and updates as fields
+  // are fixed (CO-15, CO-22; audit #3)
+  const [triedSubmit, setTriedSubmit] = useState(false);
+  const summaryHeadingRef = useRef<HTMLHeadingElement>(null);
+  const focusSummary = useRef(false);
+  useEffect(() => {
+    if (!focusSummary.current) return;
+    focusSummary.current = false;
+    summaryHeadingRef.current?.focus();
+  });
   const online = useOnlinePayment();
+  // The bag lives in this browser: until the page runs there, say it is
+  // loading instead of flashing the empty state (CO-1)
+  const inBrowser = useSyncExternalStore(noop, () => true, () => false);
   // Signed-in customers get their email filled in, so the order shows in
   // their account
   useEffect(() => {
@@ -261,7 +286,7 @@ export default function CheckoutPage() {
       : abroad
         ? "Enter your number with the country code, e.g. +971 50 123 4567."
         : "Enter a 10-digit mobile number.",
-    email: email.trim() && !isEmail(email) ? "Check the email address." : "",
+    email: email.trim() && !isEmail(email) ? "Enter an email like name@example.com, or leave it empty." : "",
     address:
       address.trim().length < 5
         ? "Enter your house or flat number and street."
@@ -275,7 +300,7 @@ export default function CheckoutPage() {
       : !isPin(pincode)
         ? "Enter a 6-digit PIN code."
         : found?.status === "not-found"
-          ? "We couldn't find this PIN code. Please check it."
+          ? "We couldn't find this PIN code. Check the 6 digits."
           : "",
   };
   const show = (k: keyof typeof errors) => (touched[k] ? errors[k] : "");
@@ -295,6 +320,7 @@ export default function CheckoutPage() {
       setCouponMessage(check.reason);
     }
   };
+  const couponError = coupon ? (coupon.ok ? "" : coupon.reason) : couponMessage;
 
   // A second tap while the first is still being checked is ignored
   const submitting = useRef(false);
@@ -303,6 +329,7 @@ export default function CheckoutPage() {
     e.preventDefault();
     if (submitting.current) return;
     setSubmitError("");
+    setTriedSubmit(true);
     setTouched({
       name: true,
       phone: true,
@@ -312,10 +339,15 @@ export default function CheckoutPage() {
       region: true,
       pincode: true,
     });
-    if (Object.values(errors).some(Boolean)) return;
+    if (Object.values(errors).some(Boolean)) {
+      // Focus the summary's heading once it renders, so it is read once
+      focusSummary.current = true;
+      return;
+    }
     if (bag.hasProblems) {
       setSubmitError(
-        "Some items in your bag need changing first (see the notes beside them).",
+        "Some items in your bag have changed. Check the notes beside them, or edit your bag.",
+        "bag",
       );
       return;
     }
@@ -357,8 +389,9 @@ export default function CheckoutPage() {
       submitting.current = false;
       setSubmitError(
         server.ok
-          ? `Prices have changed since this page opened: the total is now ${formatInr(server.total)}. Please refresh the page and check your bag.`
+          ? `Prices have changed since this page opened: the total is now ${formatInr(server.total)}. Refresh the prices and check your bag.`
           : server.error,
+        server.ok ? "price" : undefined,
       );
       return;
     } else {
@@ -406,47 +439,90 @@ export default function CheckoutPage() {
     );
   };
 
+  if (!inBrowser) {
+    return (
+      <div className="container-page py-12 sm:py-16">
+        <h1 className="type-commerce-h1 text-[var(--text-primary)]">Checkout</h1>
+        <div className="mt-8 min-h-[70vh]">
+          <LoadingLine>Loading your bag…</LoadingLine>
+        </div>
+      </div>
+    );
+  }
+
   if (items.length === 0 && !placing) {
     return (
-      <div className="mx-auto max-w-[900px] px-4 sm:px-8 py-16 text-center">
-        <h1 className="font-display text-3xl font-medium text-[var(--text-primary)] mb-3">
-          Nothing to check out yet
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)] mb-6">
-          Add Telanganam masalas, pindi vantalu, or handlooms to your bag first.
-        </p>
-        <ButtonLink href="/food" variant="primary" size="md">
-          Shop Telanganam Kitchen
-        </ButtonLink>
+      <div className="container-page py-12 sm:py-16">
+        <div className="empty-panel mx-auto max-w-[720px]">
+          <h1 className="type-panel text-[var(--text-primary)] mb-2">Nothing to check out yet</h1>
+          <p className="text-base text-[var(--text-muted)] mb-6">
+            Add something to your bag first: masalas, pindi vantalu, sarees or gift boxes.
+          </p>
+          <ButtonLink href="/food" variant="primary" size="md">
+            Shop Telanganam Kitchen
+          </ButtonLink>
+        </div>
       </div>
     );
   }
 
   // Props for a field: the class, aria-invalid and a link to its message
   const field = (k: keyof typeof errors) => ({
+    id: `f-${k}`,
     className: INPUT,
     "aria-invalid": show(k) ? true : undefined,
     "aria-describedby": show(k) ? `err-${k}` : undefined,
   });
   const errorText = (k: keyof typeof errors) => <FieldError id={`err-${k}`}>{show(k)}</FieldError>;
 
+  // Error summary links: "{label}: {the field's own error}" (CO-22, CO-23)
+  const SUMMARY_LABEL: Record<keyof typeof errors, string> = {
+    name: "Full name",
+    phone: abroad ? "Mobile with country code" : "Mobile number",
+    email: "Email",
+    pincode: abroad ? "Postcode or ZIP" : "PIN code",
+    city: "City or town",
+    region: "State",
+    address: "House or flat and street",
+  };
+  const summaryItems: ErrorSummaryItem[] = triedSubmit
+    ? FIELD_ORDER.filter((k) => show(k)).map((k) => ({ fieldId: `f-${k}`, label: SUMMARY_LABEL[k], message: show(k) }))
+    : [];
+  const summaryHeading =
+    summaryItems.length === 1
+      ? "1 thing to fix before you place the order."
+      : `${summaryItems.length} things to fix before you place the order.`;
+
+  // PIN lookup status, read out in the field's live region (CO-11, CO-12, CO-24)
+  const pinStatus =
+    lookup?.pin === pincode && lookup.result === "loading"
+      ? "Finding your area…"
+      : found?.status === "unavailable"
+        ? stateFromPin(pincode)
+          ? "India Post isn't answering, so we filled in the state from your PIN. Check your city."
+          : "We couldn't check this PIN right now. Type your city and choose your state."
+        : pinKnown
+          ? `Found ${pinKnown.city}, ${pinKnown.state}. ${pinKnown.areas.length > 1 ? "Check the city and pick your area." : "Check the city."}`
+          : "";
+
   return (
-    <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-12 sm:py-16">
+    <div className="container-page py-12 sm:py-16">
       <div className="mb-6 sm:mb-8 grid gap-4">
-        <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">
+        <h1 className="type-commerce-h1 text-[var(--text-primary)]">
           Checkout
         </h1>
         <CheckoutSteps current="details" />
         {/* Phones: what is being bought and the total, before the form
             (the full summary with the coupon follows the form) */}
-        <details className="lg:hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)]">
-          <summary className="flex min-h-12 cursor-pointer items-center justify-between gap-3 px-4 text-[15px] font-semibold text-[var(--text-primary)]">
+        <details className="ui-details lg:hidden">
+          <summary>
             <span>
               Order summary ({totalCount} {totalCount === 1 ? "item" : "items"})
             </span>
-            <span className="tabular-nums">{formatInr(total)}</span>
+            <span className="ml-auto tabular-nums">{formatInr(total)}</span>
+            <ChevronDownIcon className="ui-disclosure-chevron w-5 h-5 shrink-0" />
           </summary>
-          <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)] px-4">
+          <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
             {items.map((item) => {
               const line = bag.lines.find((l) => l.variantId === item.variantId);
               return (
@@ -462,7 +538,7 @@ export default function CheckoutPage() {
               );
             })}
           </ul>
-          <div className="border-t border-[var(--border)] px-3 py-1">
+          <div className="border-t border-[var(--border)] pt-1 pb-0">
             <ButtonLink href="/cart" variant="quiet">
               Edit bag
             </ButtonLink>
@@ -476,9 +552,14 @@ export default function CheckoutPage() {
           noValidate
           className="lg:col-span-7 rounded-[var(--radius-card)] surface-card p-5 sm:p-8 grid gap-4"
         >
-          <h2 className="font-display text-xl font-medium text-[var(--text-primary)]">
-            Delivery
-          </h2>
+          <div>
+            <h2 className="type-panel text-[var(--text-primary)]">Delivery details</h2>
+            <p className="mt-1 text-sm text-[var(--text-muted)]">Fields marked * are needed to deliver your order.</p>
+          </div>
+          <Notice tone="info">
+            Sending a gift? Enter the receiver&apos;s name and address. The mobile number below gets our payment link and the
+            courier&apos;s call, so add any second number in the gift message.
+          </Notice>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className={LABEL}>
@@ -496,7 +577,7 @@ export default function CheckoutPage() {
             <label className={LABEL}>
               {abroad
                 ? "Mobile with country code (WhatsApp) *"
-                : "Mobile (WhatsApp) *"}
+                : "Mobile number (WhatsApp) *"}
               <input
                 type="tel"
                 autoComplete="tel"
@@ -507,6 +588,9 @@ export default function CheckoutPage() {
                 placeholder={abroad ? "+971 50 123 4567" : "98xxxxxxxx"}
                 {...field("phone")}
               />
+              <span id="hint-phone" className={HINT}>
+                We send order updates and the payment link here. The courier may call it.
+              </span>
               {errorText("phone")}
             </label>
           </div>
@@ -531,7 +615,7 @@ export default function CheckoutPage() {
           ) : null}
 
           <label className={LABEL}>
-            Email (optional, for the order receipt)
+            Email (optional)
             <input
               type="email"
               autoComplete="email"
@@ -583,18 +667,17 @@ export default function CheckoutPage() {
                   className={INPUT}
                 />
               </label>
-              <p
-                className="rounded-[var(--radius-card)] bg-[var(--surface)] px-4 py-3 text-[15px] text-[var(--text-primary)] leading-relaxed"
-                data-international-note
-              >
-                Delivery to {countryName(country)}:{" "}
-                {shippingLater
-                  ? "the charge depends on the parcel's weight, so our team confirms it with you on WhatsApp before dispatch. It is not in the total below."
-                  : `${formatInr(shipping)}, included in the total below.`}{" "}
-                Import duties or taxes in {countryName(country)}, if any, are
-                paid by the receiver. Prices are in Indian rupees; your bank
-                converts them.
-              </p>
+              <div data-international-note>
+                <Notice tone="info">
+                  Delivery to {countryName(country)}:{" "}
+                  {shippingLater
+                    ? "the charge depends on the parcel's weight, so our team confirms it with you on WhatsApp before dispatch. It is not in the total below."
+                    : `${formatInr(shipping)}, included in the total below.`}{" "}
+                  Import duties or taxes in {countryName(country)}, if any, are
+                  paid by the receiver. Prices are in Indian rupees; your bank
+                  converts them.
+                </Notice>
+              </div>
             </>
           ) : null}
 
@@ -619,17 +702,8 @@ export default function CheckoutPage() {
                   ) : (
                     errorText("pincode")
                   )}
-                  <span
-                    aria-live="polite"
-                    className="text-sm font-normal text-[var(--text-muted)]"
-                  >
-                    {lookup?.pin === pincode && lookup.result === "loading"
-                      ? "Finding your area…"
-                      : found?.status === "unavailable"
-                        ? stateFromPin(pincode)
-                          ? "We couldn't reach India Post, so we filled in the state from your PIN. Please check your city."
-                          : "We couldn't check this PIN right now. Type your city and choose your state."
-                        : ""}
+                  <span aria-live="polite" className={HINT}>
+                    {pinStatus}
                   </span>
                 </label>
                 <label className={`${LABEL} content-start`}>
@@ -654,11 +728,11 @@ export default function CheckoutPage() {
               </div>
 
               {!abroad && isPin(pincode) && found?.status !== "not-found" ? (
-                <p className="rounded-[var(--radius-card)] bg-[var(--surface)] px-4 py-3 text-[15px] text-[var(--text-primary)] tabular-nums">
+                <Notice tone="info" className="tabular-nums">
                   {shipping === 0
                     ? "Delivery to this PIN code: free."
                     : `Delivery to this PIN code: ${formatInr(shipping)}, free over ${formatInr(freeAt)}.`}
-                </p>
+                </Notice>
               ) : null}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -706,15 +780,24 @@ export default function CheckoutPage() {
           ) : null}
 
           {!abroad && pinKnown && pinKnown.areas.length > 1 ? (
-            <div
-              className="flex flex-wrap gap-2"
-              aria-label="Areas for this PIN code"
-            >
-              {pinKnown.areas.slice(0, 6).map((a) => (
-                <Button key={a} variant="chip" aria-pressed={area === a} onClick={() => setArea(a)}>
-                  {a}
-                </Button>
-              ))}
+            <div className="grid gap-2">
+              <p id="area-chips-label" className="text-[15px] font-medium text-[var(--text-primary)]">
+                Your area (from India Post)
+              </p>
+              {/* aria-labelledby names the group by the visible label; the
+                  aria-label stays as a stable hook for the tests */}
+              <div
+                role="group"
+                className="flex flex-wrap gap-2"
+                aria-labelledby="area-chips-label"
+                aria-label="Areas for this PIN code"
+              >
+                {pinKnown.areas.slice(0, 6).map((a) => (
+                  <Button key={a} variant="chip" aria-pressed={area === a} onClick={() => setArea(a)}>
+                    {a}
+                  </Button>
+                ))}
+              </div>
             </div>
           ) : null}
 
@@ -732,24 +815,23 @@ export default function CheckoutPage() {
           </label>
 
           <label className={LABEL}>
-            Gift or packing note (optional)
+            Gift message or packing note (optional)
             <input
               type="text"
               value={giftNote}
               onChange={(e) => setGiftNote(e.target.value)}
-              placeholder="Greeting card note or spice preference"
+              placeholder="e.g. Happy Sankranti! With love, Asha"
               className={INPUT}
             />
           </label>
 
           {/* The whole row is the tap target (at least 44px), not just the box */}
-          <label className="flex min-h-11 items-center gap-3 text-[15px] text-[var(--text-primary)] cursor-pointer">
+          <label className="check-row text-[var(--text-primary)]">
             <input
               type="checkbox"
               name="offers"
               checked={offers}
               onChange={(e) => setOffers(e.target.checked)}
-              className="h-5 w-5 shrink-0 accent-[var(--ink)]"
             />
             <span>
               Send me offers and new products on WhatsApp or email. You can stop
@@ -759,18 +841,15 @@ export default function CheckoutPage() {
           <p className="-mt-2 text-sm text-[var(--text-muted)]">
             We use your details to deliver this order and keep in touch about
             it. See our{" "}
-            <Link
-              href="/privacy"
-              className="underline underline-offset-2 hover:text-[var(--accent-text)]"
-            >
+            <Link href="/privacy" className="text-link">
               privacy policy
             </Link>
             .
           </p>
 
-          <div className="rounded-[var(--radius-card)] bg-[var(--surface)] px-4 py-3 text-[15px] text-[var(--text-primary)]">
+          <Notice tone="info">
             <p className="font-medium">Payment</p>
-            <p className="mt-1 text-[var(--text-muted)] leading-relaxed">
+            <p className="mt-1 leading-relaxed">
               {abroad
                 ? online?.enabled
                   ? "Pay on the next step by international card in a secure Razorpay window, in Indian rupees. Nothing is charged until then."
@@ -779,16 +858,29 @@ export default function CheckoutPage() {
                   ? "Pay on the next step by UPI, card or net banking, in a secure Razorpay window. Nothing is charged until then."
                   : "Nothing is charged now. After you place the order, our team confirms it on WhatsApp or a call and sends a UPI payment link."}
             </p>
-          </div>
+          </Notice>
+
+          {/* Directly above Place order: focus moves to its heading on a
+              failed submit; no role="alert" so it is read once (audit #3) */}
+          <ErrorSummary heading={summaryHeading} items={summaryItems} headingRef={summaryHeadingRef} />
 
           {submitError ? (
-            <p
-              role="alert"
-              className="flex items-start gap-2 text-[15px] font-medium text-[var(--semantic-error)] bg-[var(--semantic-error-tint)] rounded-[var(--radius-card)] px-4 py-3"
+            <Notice
+              tone="error"
+              action={
+                submitError.kind === "bag" ? (
+                  <ButtonLink href="/cart" variant="quiet">
+                    Edit bag
+                  </ButtonLink>
+                ) : submitError.kind === "price" ? (
+                  <Button variant="secondary" size="md" onClick={() => window.location.reload()}>
+                    Refresh prices
+                  </Button>
+                ) : undefined
+              }
             >
-              <AlertIcon className="mt-0.5 w-5 h-5 shrink-0" />
-              <span>{submitError}</span>
-            </p>
+              {submitError.text}
+            </Notice>
           ) : null}
 
           {/* Says what happens and what it costs: "Pay ₹489" when online
@@ -805,10 +897,13 @@ export default function CheckoutPage() {
           </Button>
         </form>
 
-        <aside className="lg:col-span-5 rounded-[var(--radius-card)] surface-card p-5 sm:p-6 space-y-4">
+        <aside
+          aria-labelledby="checkout-summary-heading"
+          className="lg:col-span-5 lg:sticky lg:top-[calc(var(--header-h,0px)+1rem)] rounded-[var(--radius-card)] surface-card p-5 sm:p-6 space-y-4"
+        >
           <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-medium text-[var(--text-primary)] tabular-nums">
-              Items ({totalCount})
+            <h2 id="checkout-summary-heading" className="type-panel text-[var(--text-primary)] tabular-nums">
+              Your order ({totalCount} {totalCount === 1 ? "item" : "items"})
             </h2>
             <ButtonLink href="/cart" variant="quiet" className="-mr-1">
               Edit bag
@@ -825,7 +920,7 @@ export default function CheckoutPage() {
                   key={item.variantId}
                   className="py-3 flex gap-3 items-center"
                 >
-                  <div className="relative w-14 h-14 rounded-[var(--radius-button)] overflow-hidden bg-[var(--surface)] shrink-0">
+                  <div className="relative w-14 h-14 rounded-[var(--radius-card)] overflow-hidden bg-[var(--surface-subtle)] shrink-0">
                     <Image
                       src={item.image}
                       alt={item.name}
@@ -838,7 +933,7 @@ export default function CheckoutPage() {
                     <p className="text-[15px] font-medium text-[var(--text-primary)] truncate">
                       {item.name}
                     </p>
-                    <p className="text-sm text-[var(--text-secondary)] tabular-nums">
+                    <p className="text-sm text-[var(--text-muted)] tabular-nums">
                       {item.variantLabel} × {item.qty}
                     </p>
                     {line?.problem ? (
@@ -882,37 +977,41 @@ export default function CheckoutPage() {
                 }}
                 placeholder="e.g. WELCOME10"
                 className={`${INPUT} flex-1 uppercase`}
+                aria-invalid={couponError ? true : undefined}
+                aria-describedby={couponMessage ? "coupon-message" : undefined}
               />
               <Button variant="secondary" size="md" onClick={applyCoupon} className="shrink-0">
                 Apply
               </Button>
             </div>
-            {couponMessage ? (
-              <p
-                role="status"
-                className={`mt-2 text-sm font-medium ${coupon && coupon.ok ? "text-[var(--semantic-positive)]" : "text-[var(--semantic-error)]"}`}
-              >
-                {coupon && !coupon.ok ? coupon.reason : couponMessage}
-              </p>
-            ) : null}
+            {/* Not recognised: the field's error; applied: a plain status line */}
+            <div role="status" id="coupon-message" className="mt-2 empty:mt-0">
+              {couponMessage ? (
+                couponError ? (
+                  <FieldError>{couponError}</FieldError>
+                ) : (
+                  <p className="text-sm font-medium text-[var(--text-primary)]">{couponMessage}</p>
+                )
+              ) : null}
+            </div>
           </div>
 
           <div className="space-y-2 border-t border-[var(--border)] pt-4 text-sm">
-            <div className="flex justify-between text-[var(--text-secondary)]">
+            <div className="flex justify-between text-[var(--text-muted)]">
               <span>Subtotal</span>
               <span className="font-medium text-[var(--text-primary)] tabular-nums">
                 {formatInr(bag.subtotal)}
               </span>
             </div>
             {discount > 0 ? (
-              <div className="flex justify-between text-[var(--text-secondary)]">
+              <div className="flex justify-between text-[var(--text-muted)]">
                 <span>Coupon {appliedCoupon}</span>
                 <span className="font-medium text-[var(--semantic-positive)] tabular-nums">
                   −{formatInr(discount)}
                 </span>
               </div>
             ) : null}
-            <div className="flex justify-between text-[var(--text-secondary)]">
+            <div className="flex justify-between text-[var(--text-muted)]">
               <span>Delivery</span>
               <span className="font-medium text-[var(--text-primary)] tabular-nums">
                 {shippingLater

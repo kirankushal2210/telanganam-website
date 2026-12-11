@@ -1,7 +1,7 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
 import { CatalogView, ShopCatalogView } from "@/components/shop/ShopCatalogView";
-import { HeroBanners } from "@/components/home/HeroBanners";
+import { SectionBanner } from "@/components/shop/ShopSectionPage";
 import { SHOP_BANNERS } from "@/data/banners";
 
 export const metadata: Metadata = {
@@ -11,13 +11,16 @@ export const metadata: Metadata = {
     "Buy authentic stone-ground Telangana masalas, handmade pindi vantalu (sakinalu, ariselu, chekkalu, sunnundalu), and Pochampally ikat silk & cotton handlooms online.",
 };
 
+// All products and search: title and products first, then one still banner
+// picture below them (owner decision 11, P21 default: no autoplay)
 export default function ShopPage() {
+  const still = SHOP_BANNERS.all[0];
   return (
     <>
-      <HeroBanners banners={SHOP_BANNERS.all} />
       <Suspense fallback={<CatalogView />}>
         <ShopCatalogView />
       </Suspense>
+      {still ? <SectionBanner banner={still} label="All products highlights" /> : null}
     </>
   );
 }

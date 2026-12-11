@@ -1,15 +1,38 @@
 "use client";
 
-import React, { useRef, useState } from "react";
+import React, { useId, useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
 import { BOOKING_SERVICES, CATERING_DISHES } from "@/data/services";
 import { buildBookingWhatsAppMessage } from "@/lib/whatsapp";
 import { MessageIcon } from "@/components/brand/Icons";
 import { saveEnquiry } from "@/lib/store/enquiries";
 import { istDate } from "@/lib/store/dates";
+import { normalisePhone } from "@/lib/validate";
 import { checkEnquiry, sendEnquiry, type EnquiryDraft, type EnquiryField } from "@/lib/enquiry-rules";
 import { Button } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/FieldError";
+import { Notice } from "@/components/ui/Notice";
+
+/* The enquiry form on /book and /events/catering (spec §10; copy BK-4 to
+   BK-20). Every field error sits under its field, linked by
+   aria-describedby; a failed send moves focus to the first problem.
+   Sent to our team: the form is replaced by the confirmation (decision 9)
+   and "Start a new enquiry" clears it. Server not reached: the form stays
+   filled, says the enquiry isn't with us yet, and offers to try again or
+   send it on WhatsApp (BK-18 to BK-20). */
+
+export const SERVING_STYLES = [
+  "Traditional istharaku floor seating",
+  "Buffet setup",
+  "Packed corporate or home thalis",
+  "Live station or artists only",
+] as const;
+
+// Form order, for "focus the first problem"
+const FIELD_ORDER: EnquiryField[] = ["service", "date", "guests", "area", "servingStyle", "dishes", "name", "phone", "notes"];
+
+const LABEL = "text-[15px] font-medium text-[var(--text-primary)]";
+const FIELD = "grid min-w-0 content-start gap-2";
 
 interface BookingFormProps {
   defaultService?: string;
@@ -25,8 +48,16 @@ interface BookingFormProps {
   onServingStyleChange?: (val: string) => void;
   selectedDishesValue?: string[];
   onToggleDish?: (dishName: string) => void;
-  showDishPicker?: boolean;
+  /** "chips": the form's own dish picker (/book). "summary": a read-only
+      list of the dishes picked elsewhere on the page (/events/catering,
+      owner decision 13: the dishes show once). */
+  dishMode?: "chips" | "summary";
+  /** Called by "Start a new enquiry", so a page that holds some of the
+      values (catering) can clear them too */
+  onReset?: () => void;
 }
+
+type Sent = { ref: string; phone: string; whatsAppMessage: string };
 
 export function BookingForm({
   defaultService = "",
@@ -42,16 +73,18 @@ export function BookingForm({
   onServingStyleChange,
   selectedDishesValue,
   onToggleDish,
-  showDishPicker = false,
+  dishMode = "chips",
+  onReset,
 }: BookingFormProps) {
   const { dispatchWhatsApp } = useCart();
+  const uid = useId();
+  const fid = (k: string) => `${uid}-${k}`;
 
   const [internalService, setInternalService] = useState(defaultService);
   const [date, setDate] = useState("");
   const [internalGuests, setInternalGuests] = useState(defaultGuests);
   const [area, setArea] = useState("");
-  const [internalServingStyle, setInternalServingStyle] =
-    useState(defaultServingStyle);
+  const [internalServingStyle, setInternalServingStyle] = useState(defaultServingStyle);
   const [internalDishes, setInternalDishes] = useState<string[]>(defaultDishes);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -62,37 +95,30 @@ export function BookingForm({
   const [formError, setFormError] = useState("");
   const [sending, setSending] = useState(false);
   const sendingRef = useRef(false);
-  const [submittedRef, setSubmittedRef] = useState("");
-  const [savedOnDeviceOnly, setSavedOnDeviceOnly] = useState(false);
-  const [whatsAppMessage, setWhatsAppMessage] = useState("");
+  // Sent to our team: the confirmation replaces the form
+  const [sent, setSent] = useState<Sent | null>(null);
+  // Server not reached: saved on this device only, the form stays filled
+  const [deviceOnly, setDeviceOnly] = useState<Sent | null>(null);
   // Hidden field only bots fill in; such submissions are dropped quietly
   const [website, setWebsite] = useState("");
   // Marketing is opt-in only: unticked until the visitor ticks it
   const [offers, setOffers] = useState(false);
 
+  const sentHeadingRef = useRef<HTMLHeadingElement>(null);
+  const deviceHeadingRef = useRef<HTMLHeadingElement>(null);
+
   const service = serviceValue ?? internalService;
   const setService = onServiceChange ?? setInternalService;
-
   const guests = guestsValue ?? internalGuests;
   const setGuests = onGuestsChange ?? setInternalGuests;
-
   const servingStyle = servingStyleValue ?? internalServingStyle;
   const setServingStyle = onServingStyleChange ?? setInternalServingStyle;
-
   const selectedDishes = selectedDishesValue ?? internalDishes;
   const toggleDish =
     onToggleDish ??
     ((dishName: string) => {
-      setInternalDishes((prev) =>
-        prev.includes(dishName)
-          ? prev.filter((d) => d !== dishName)
-          : [...prev, dishName],
-      );
+      setInternalDishes((prev) => (prev.includes(dishName) ? prev.filter((d) => d !== dishName) : [...prev, dishName]));
     });
-
-  const serviceInvalid = Boolean(errors.service);
-  const nameInvalid = Boolean(errors.name);
-  const phoneInvalid = Boolean(errors.phone);
 
   const draft = (): EnquiryDraft => ({
     service,
@@ -112,8 +138,38 @@ export function BookingForm({
     const r = checkEnquiry(draft());
     setErrors((e) => ({ ...e, [field]: r.ok ? undefined : r.errors[field] }));
   };
-  const clearError = (field: EnquiryField) =>
-    setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
+  const clearError = (field: EnquiryField) => setErrors((e) => (e[field] ? { ...e, [field]: undefined } : e));
+
+  // aria-invalid + aria-describedby for a field (its hint, then its error)
+  const describe = (field: EnquiryField, hintId?: string) => {
+    const ids = [hintId, errors[field] ? fid(`${field}-error`) : undefined].filter(Boolean).join(" ");
+    return {
+      id: fid(field),
+      "aria-invalid": errors[field] ? true : undefined,
+      "aria-describedby": ids || undefined,
+    } as const;
+  };
+  const errorFor = (field: EnquiryField) => (errors[field] ? <FieldError id={fid(`${field}-error`)}>{errors[field]}</FieldError> : null);
+
+  // On a failed send, focus goes to the first field that needs fixing
+  const focusFirstError = (found: Partial<Record<EnquiryField, string>>) => {
+    const first = FIELD_ORDER.find((f) => found[f]);
+    if (!first) return;
+    window.requestAnimationFrame(() => {
+      const el = document.getElementById(fid(first));
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: "center", behavior: "auto" });
+    });
+  };
+
+  const focusLater = (ref: React.RefObject<HTMLElement | null>) =>
+    window.requestAnimationFrame(() => {
+      const el = ref.current;
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      el.scrollIntoView({ block: "center", behavior: "auto" });
+    });
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -122,6 +178,7 @@ export function BookingForm({
     const local = checkEnquiry(draft());
     if (!local.ok) {
       setErrors(local.errors);
+      focusFirstError(local.errors);
       return;
     }
     if (website) return;
@@ -133,6 +190,7 @@ export function BookingForm({
       if (res && !res.ok) {
         setErrors(res.errors);
         setFormError(res.error ?? "Please check the highlighted fields.");
+        focusFirstError(res.errors);
         return;
       }
       const v = local.value;
@@ -154,10 +212,10 @@ export function BookingForm({
         res?.ok ? res.ref : undefined,
       );
       setErrors({});
-      setSavedOnDeviceOnly(!res);
-      setSubmittedRef(enquiry.ref);
-      setWhatsAppMessage(
-        `${buildBookingWhatsAppMessage({
+      const result: Sent = {
+        ref: enquiry.ref,
+        phone: normalisePhone(v.phone) || v.phone,
+        whatsAppMessage: `${buildBookingWhatsAppMessage({
           service: v.service,
           date: v.date,
           guests: v.guests,
@@ -169,21 +227,83 @@ export function BookingForm({
           notes: v.notes,
         })}
 Reference: ${enquiry.ref}`,
-      );
+      };
+      if (res) {
+        setDeviceOnly(null);
+        setSent(result);
+        focusLater(sentHeadingRef);
+      } else {
+        setDeviceOnly(result);
+        focusLater(deviceHeadingRef);
+      }
     } finally {
       sendingRef.current = false;
       setSending(false);
     }
   };
 
+  // BK-16: clears everything, so the same enquiry can't be sent twice
+  const startNew = () => {
+    setInternalService("");
+    setDate("");
+    setInternalGuests("");
+    setArea("");
+    setInternalServingStyle("");
+    setInternalDishes([]);
+    setName("");
+    setPhone("");
+    setNotes("");
+    setOffers(false);
+    setErrors({});
+    setFormError("");
+    setDeviceOnly(null);
+    setSent(null);
+    if (onServiceChange) onServiceChange("");
+    if (onGuestsChange) onGuestsChange("");
+    if (onServingStyleChange) onServingStyleChange("");
+    onReset?.();
+    window.requestAnimationFrame(() => document.getElementById(fid("service"))?.focus());
+  };
+
+  const whatsAppButton = (message: string) => (
+    <Button variant="whatsapp" size="md" onClick={() => dispatchWhatsApp(message)} icon={<MessageIcon className="w-5 h-5" />} className="whitespace-normal">
+      Also send it on WhatsApp
+    </Button>
+  );
+
+  if (sent) {
+    return (
+      <div className="surface-card grid gap-4 rounded-[var(--radius-card)] p-5 sm:p-8">
+        {/* Focus moves to the heading, so the box has no role (P17) */}
+        <Notice tone="success">
+          <h2 ref={sentHeadingRef} tabIndex={-1} className="text-[17px] font-semibold leading-snug">
+            Enquiry sent
+          </h2>
+          <p className="mt-1">
+            Your reference is <span className="font-mono whitespace-nowrap">{sent.ref}</span>. Our team will call you on{" "}
+            <span className="whitespace-nowrap tabular-nums">{sent.phone}</span> to plan the details.
+          </p>
+        </Notice>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {whatsAppButton(sent.whatsAppMessage)}
+          <Button variant="quiet" onClick={startNew}>
+            Start a new enquiry
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  const labelFor = (field: EnquiryField, text: string) => (
+    <label htmlFor={fid(field)} className={LABEL}>
+      {text}
+    </label>
+  );
+
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="relative overflow-hidden rounded-[var(--radius-card)] surface-card p-5 sm:p-8 grid gap-4"
-    >
-      <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
-        Service required *
+    <form onSubmit={handleSubmit} noValidate className="surface-card relative grid gap-4 overflow-hidden rounded-[var(--radius-card)] p-5 sm:p-8">
+      <div className={FIELD}>
+        {labelFor("service", "What do you need? *")}
         <select
           name="service"
           value={service}
@@ -191,7 +311,8 @@ Reference: ${enquiry.ref}`,
             setService(e.target.value);
             clearError("service");
           }}
-          aria-invalid={serviceInvalid}
+          required
+          {...describe("service")}
           className="ui-field"
         >
           <option value="">Choose a service</option>
@@ -201,16 +322,12 @@ Reference: ${enquiry.ref}`,
             </option>
           ))}
         </select>
-        {serviceInvalid ? (
-          <FieldError>
-            {errors.service}
-          </FieldError>
-        ) : null}
-      </label>
+        {errorFor("service")}
+      </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
-          Event date
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className={FIELD}>
+          {labelFor("date", "Event date (if you know it)")}
           <input
             type="date"
             name="date"
@@ -225,93 +342,126 @@ Reference: ${enquiry.ref}`,
               clearError("date");
             }}
             onBlur={() => recheck("date")}
-            aria-invalid={Boolean(errors.date)}
+            {...describe("date")}
             className="ui-field"
           />
-          {errors.date ? (
-            <FieldError>{errors.date}</FieldError>
-          ) : null}
-        </label>
-        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
-          Estimated guests
+          {errorFor("date")}
+        </div>
+        <div className={FIELD}>
+          {labelFor("guests", "Number of guests (roughly)")}
           <input
             type="number"
             name="guests"
             min={1}
+            max={5000}
             inputMode="numeric"
             placeholder="e.g. 150"
             value={guests}
-            max={5000}
             onChange={(e) => {
               setGuests(e.target.value);
               clearError("guests");
             }}
             onBlur={() => recheck("guests")}
-            aria-invalid={Boolean(errors.guests)}
+            {...describe("guests")}
             className="ui-field tabular-nums"
           />
-          {errors.guests ? (
-            <FieldError>{errors.guests}</FieldError>
-          ) : null}
-        </label>
+          {errorFor("guests")}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
-          Area / Venue
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className={FIELD}>
+          {labelFor("area", "Area or venue")}
           <input
             type="text"
             name="area"
             placeholder="e.g. Kompally, Hyderabad"
             value={area}
-            onChange={(e) => setArea(e.target.value)}
+            onChange={(e) => {
+              setArea(e.target.value);
+              clearError("area");
+            }}
+            {...describe("area")}
             className="ui-field"
           />
-        </label>
-        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
-          Serving style
+          {errorFor("area")}
+        </div>
+        <div className={FIELD}>
+          {labelFor("servingStyle", "Serving style")}
           <select
             name="servingStyle"
             value={servingStyle}
-            onChange={(e) => setServingStyle(e.target.value)}
+            onChange={(e) => {
+              setServingStyle(e.target.value);
+              clearError("servingStyle");
+            }}
+            {...describe("servingStyle")}
             className="ui-field"
           >
-            <option value="">Decide together on call</option>
-            <option value="Traditional istharaku floor seating">
-              Traditional istharaku floor seating
-            </option>
-            <option value="Buffet setup">Buffet setup</option>
-            <option value="Packed corporate or home thalis">
-              Packed corporate or home thalis
-            </option>
-            <option value="Live station or artists only">
-              Live station or artists only
-            </option>
+            <option value="">Not sure yet: decide on the call</option>
+            {SERVING_STYLES.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
           </select>
-        </label>
+          {errorFor("servingStyle")}
+        </div>
       </div>
 
-      {showDishPicker ? (
-        <div className="grid gap-2">
-          <span className="text-sm font-medium text-[var(--text-primary)]">
-            Shortlisted dishes
-          </span>
+      {dishMode === "chips" ? (
+        <div
+          role="group"
+          aria-labelledby={fid("dishes-label")}
+          aria-describedby={errors.dishes ? fid("dishes-error") : undefined}
+          id={fid("dishes")}
+          tabIndex={-1}
+          className={`${FIELD} focus:outline-none`}
+        >
+          <p id={fid("dishes-label")} className={LABEL}>
+            Dishes you&apos;d like (optional)
+          </p>
           <div className="flex flex-wrap gap-2">
-            {CATERING_DISHES.map((dish) => {
-              const selected = selectedDishes.includes(dish.name);
-              return (
-                <Button key={dish.name} variant="chip" onClick={() => toggleDish(dish.name)} aria-pressed={selected}>
-                  {dish.name}
-                </Button>
-              );
-            })}
+            {CATERING_DISHES.map((dish) => (
+              <Button key={dish.name} variant="chip" onClick={() => toggleDish(dish.name)} aria-pressed={selectedDishes.includes(dish.name)}>
+                {dish.name}
+              </Button>
+            ))}
           </div>
+          {errorFor("dishes")}
         </div>
-      ) : null}
+      ) : (
+        // Catering: the dishes are picked in the shortlist panel; here they
+        // are only listed (owner decision 13)
+        <div id={fid("dishes")} tabIndex={-1} className={`${FIELD} focus:outline-none`}>
+          <p id={fid("dishes-label")} className={LABEL}>
+            Dishes you&apos;d like (optional)
+          </p>
+          <Notice icon={null}>
+            {selectedDishes.length > 0 ? (
+              <ul aria-labelledby={fid("dishes-label")} className="flex flex-wrap gap-y-1">
+                {selectedDishes.map((d, i) => (
+                  <li key={d}>
+                    {d}
+                    {i < selectedDishes.length - 1 ? (
+                      <span aria-hidden="true" className="mx-2 text-[var(--text-muted)]">
+                        ·
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-[var(--text-muted)]">Tap dishes to add them to your enquiry.</p>
+            )}
+          </Notice>
+          {errorFor("dishes")}
+        </div>
+      )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
-          Your name *
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className={FIELD}>
+          {labelFor("name", "Your name *")}
           <input
             type="text"
             name="name"
@@ -324,17 +474,13 @@ Reference: ${enquiry.ref}`,
               clearError("name");
             }}
             onBlur={() => recheck("name")}
-            aria-invalid={nameInvalid}
+            {...describe("name")}
             className="ui-field"
           />
-          {nameInvalid ? (
-            <FieldError>
-              {errors.name}
-            </FieldError>
-          ) : null}
-        </label>
-        <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
-          Phone / WhatsApp *
+          {errorFor("name")}
+        </div>
+        <div className={FIELD}>
+          {labelFor("phone", "Mobile number (WhatsApp) *")}
           <input
             type="tel"
             name="phone"
@@ -348,19 +494,15 @@ Reference: ${enquiry.ref}`,
               clearError("phone");
             }}
             onBlur={() => recheck("phone")}
-            aria-invalid={phoneInvalid}
+            {...describe("phone")}
             className="ui-field"
           />
-          {phoneInvalid ? (
-            <FieldError>
-              {errors.phone}
-            </FieldError>
-          ) : null}
-        </label>
+          {errorFor("phone")}
+        </div>
       </div>
 
-      <label className="grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]">
-        Additional notes
+      <div className={FIELD}>
+        {labelFor("notes", "Anything else? (optional)")}
         <textarea
           name="notes"
           rows={3}
@@ -371,26 +513,23 @@ Reference: ${enquiry.ref}`,
             setNotes(e.target.value);
             clearError("notes");
           }}
+          {...describe("notes")}
           className="ui-field"
         />
-        {errors.notes ? (
-          <FieldError>{errors.notes}</FieldError>
-        ) : null}
-      </label>
-      {errors.dishes || errors.area || errors.servingStyle ? (
-        <p>
-          <FieldError>{errors.dishes ?? errors.area ?? errors.servingStyle}</FieldError>
-        </p>
-      ) : null}
+        {errorFor("notes")}
+      </div>
 
       {/* The whole row is the tap target (at least 44px), not just the box */}
-      <label className="flex min-h-11 items-center gap-3 text-[15px] font-normal text-[var(--text-primary)] cursor-pointer">
-        <input type="checkbox" name="offers" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="h-5 w-5 shrink-0 accent-[var(--ink)]" />
+      <label className="check-row">
+        <input type="checkbox" name="offers" checked={offers} onChange={(e) => setOffers(e.target.checked)} />
         <span>Send me offers and festival updates on WhatsApp or email. You can stop any time.</span>
       </label>
       <p className="-mt-2 text-sm text-[var(--text-muted)]">
         We use your details to reply to this enquiry. See our{" "}
-        <a href="/privacy" className="underline underline-offset-2 hover:text-[var(--accent-text)]">privacy policy</a>.
+        <a href="/privacy" className="text-link">
+          privacy policy
+        </a>
+        .
       </p>
 
       <input
@@ -404,40 +543,26 @@ Reference: ${enquiry.ref}`,
         className="absolute -left-[9999px] h-0 w-0 opacity-0"
       />
 
-      {formError ? (
-        <p role="alert">
-          <FieldError>{formError}</FieldError>
-        </p>
-      ) : null}
+      {formError ? <Notice tone="error">{formError}</Notice> : null}
 
-      {submittedRef ? (
-        <div role="status" className="grid gap-3 text-[15px] text-[var(--semantic-positive)] bg-[var(--semantic-positive-tint)] rounded-[var(--radius-card)] px-4 py-3">
-          <p className="font-medium">
-            Enquiry received. Your reference is <span className="font-mono whitespace-nowrap">{submittedRef}</span>. Our team will call
-            you on the number you gave to plan the details.
+      {deviceOnly ? (
+        // BK-18, BK-19: our team doesn't have it yet, so no "we'll call you"
+        <Notice tone="info">
+          <h2 ref={deviceHeadingRef} tabIndex={-1} className="text-[17px] font-semibold leading-snug">
+            Enquiry not sent yet
+          </h2>
+          <p className="mt-1">
+            Our server could not be reached, so we haven&apos;t received it yet. It&apos;s saved on this device as{" "}
+            <span className="font-mono whitespace-nowrap">{deviceOnly.ref}</span>. Try sending it again.
           </p>
-          {savedOnDeviceOnly ? (
-            <p className="text-[var(--text-secondary)]">
-              Our server could not be reached, so this enquiry is saved on this device only. Please also send it on
-              WhatsApp below so it reaches us.
-            </p>
-          ) : null}
-          <Button
-            variant="whatsapp"
-            size="md"
-            onClick={() => dispatchWhatsApp(whatsAppMessage)}
-            icon={<MessageIcon className="w-5 h-5" />}
-            className="justify-self-start"
-          >
-            Also send it on WhatsApp
-          </Button>
-        </div>
+          <div className="mt-3">{whatsAppButton(deviceOnly.whatsAppMessage)}</div>
+        </Notice>
       ) : null}
 
       {/* The form sends to our team (not WhatsApp), so the main button is
           the brand primary, with no chat glyph */}
       <Button type="submit" variant="primary" size="lg" full loading={sending} loadingLabel="Sending your enquiry…">
-        {submittedRef ? "Send another enquiry" : "Send enquiry"}
+        {deviceOnly ? "Try sending again" : "Send enquiry"}
       </Button>
     </form>
   );

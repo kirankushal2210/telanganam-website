@@ -1,17 +1,23 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { getImageProps } from "next/image";
 import Link from "next/link";
 import { preload } from "react-dom";
 import { buttonClasses } from "@/components/ui/Button";
+import { PauseIcon, PlayIcon } from "@/components/brand/Icons";
 
-/* Home and shop banners: one wide picture at a time, each a link to its
-   section. The pictures cross-fade on their own in an endless loop (as on
-   vellankifoods.com), with no dots or arrows on screen. Nothing pauses the
-   loop: an earlier pause while a finger was down could stick on phones,
-   which do not always report the end of a touch. A sideways swipe or the
-   arrow keys still change the picture, and the timer then starts again.
+/* Home banner: one wide picture at a time, each a link to its section. The
+   pictures cross-fade on their own in a loop (owner decision 4), with no
+   dots or arrows on screen. A sideways swipe or the arrow keys change the
+   picture, and the timer then starts again.
+   Pause / play (P10, WCAG 2.2.2): a small ink button in the bottom right
+   corner, inside the printed border, only with 2+ pictures. Its name says
+   what the next press does (HB-1 / HB-2); nothing is announced (HB-4). The
+   loop also holds while a mouse is over the banner or focus is inside it,
+   and it starts paused when the visitor asks for reduced motion (audit #1,
+   #2). A finger never pauses it: phones do not always report the end of a
+   touch, so a touch pause could stick.
    The words on the pictures are repeated in their alt text, so screen
    readers get them too. */
 
@@ -28,6 +34,14 @@ export interface HeroBanner {
 }
 
 const INTERVAL_MS = 5000;
+
+const REDUCED = "(prefers-reduced-motion: reduce)";
+const subscribeReducedMotion = (cb: () => void) => {
+  const mq = window.matchMedia(REDUCED);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
+const readReducedMotion = () => window.matchMedia(REDUCED).matches;
 
 // Position of the button on a picture, as CSS variables (globals.css
 // .banner-cta switches from the phone spot to the wide one at 640px)
@@ -73,6 +87,14 @@ function BannerPicture({ banner, first }: { banner: HeroBanner; first: boolean }
 
 export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
   const [index, setIndex] = useState(0);
+  // Paused by the person (the button). Until they press it, the banner
+  // follows reduced motion: it starts paused when the visitor asks for less
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const reduced = useSyncExternalStore(subscribeReducedMotion, readReducedMotion, () => false);
+  const paused = chosen ?? reduced;
+  // Held while a mouse is over the banner or focus is inside it
+  const [hovered, setHovered] = useState(false);
+  const [focusInside, setFocusInside] = useState(false);
   // The other pictures are added only after the page has loaded, so on a
   // phone they do not compete with the first picture for the connection
   const [restReady, setRestReady] = useState(false);
@@ -92,11 +114,12 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
 
   // `index` is a dependency, so a swipe gives the new picture a full interval.
   // The loop starts once the other pictures are on their way.
+  const holding = paused || hovered || focusInside;
   useEffect(() => {
-    if (count < 2 || !restReady) return;
+    if (count < 2 || !restReady || holding) return;
     const t = setTimeout(() => setIndex((i) => (i + 1) % count), INTERVAL_MS);
     return () => clearTimeout(t);
-  }, [count, index, restReady]);
+  }, [count, index, restReady, holding]);
 
   // Swipe: a sideways drag of 40px or more changes the picture
   const touch = useRef<{ x: number; y: number } | null>(null);
@@ -128,6 +151,12 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       onPointerCancel={() => (touch.current = null)}
+      onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
+      onFocus={() => setFocusInside(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusInside(false);
+      }}
       data-hero-banners
     >
       {/* Slides stacked on top of each other; the current one fades in.
@@ -138,7 +167,9 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
       {/* Full width at every size, in the pictures' own 2:1 shape, so the
           whole picture and its border show (on a laptop the bottom may sit
           just below the first screen) */}
-      <div className="relative w-full aspect-[2/1]" aria-live="off">
+      {/* `@container` (inline-size) lets the pause button sit in from the
+          printed border by a share of the banner's width (globals .hero-pause) */}
+      <div className="@container relative w-full aspect-[2/1]" aria-live="off">
         {banners.map((b, i) => (
           <div
             key={b.src}
@@ -152,7 +183,7 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
             <Link
               href={b.href}
               tabIndex={i === index ? 0 : -1}
-              className="block absolute inset-0 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--accent)]"
+              className="block absolute inset-0 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
             >
               {(i === 0 || restReady) && <BannerPicture banner={b} first={i === 0} />}
               {/* The slide is already the link, so the button is a span that
@@ -169,6 +200,44 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
             </Link>
           </div>
         ))}
+        {count > 1 ? (
+          <button
+            type="button"
+            className="hero-pause"
+            aria-label={paused ? "Play the banner slideshow" : "Pause the banner slideshow"}
+            onClick={() => setChosen(!paused)}
+          >
+            {paused ? <PlayIcon /> : <PauseIcon />}
+          </button>
+        ) : null}
+      </div>
+    </section>
+  );
+}
+
+/* One still banner picture with its own button (section pages, owner's
+   choice P21, default): no autoplay, so no pause button and no carousel
+   roles. Sits below the products at container width, in the picture's own
+   2:1 shape so the printed border and the button spot stay right. */
+export function StillBanner({ banner, label }: { banner: HeroBanner; label: string }) {
+  return (
+    <section aria-label={label} data-hero-banners className="relative overflow-hidden bg-[var(--surface-subtle)]">
+      <div className="relative w-full aspect-[2/1]">
+        <Link
+          href={banner.href}
+          className="block absolute inset-0 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+        >
+          <BannerPicture banner={banner} first={false} />
+          {banner.cta ? (
+            <span
+              aria-hidden="true"
+              style={ctaStyle(banner.cta.at, banner.cta.atPhone ?? banner.cta.at)}
+              className={`banner-cta absolute ${buttonClasses({ variant: "primary", size: "md" })}`}
+            >
+              {banner.cta.label}
+            </span>
+          ) : null}
+        </Link>
       </div>
     </section>
   );

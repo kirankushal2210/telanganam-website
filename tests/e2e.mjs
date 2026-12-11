@@ -304,7 +304,7 @@ try {
   const footerShop = await evaluate(`[...document.querySelectorAll('footer nav')].filter(n => n.querySelector("h2")).map(n => n.querySelector("h2").textContent.trim()).join(",") + " / " + [...document.querySelectorAll('nav[aria-label="Footer: Shop"] a')].map(a => a.textContent.trim()).filter(t => ["Telanganam Kitchen","Handlooms","Gifts"].includes(t)).join(",")`);
   check("Footer puts Events first, then Kitchen, Handlooms, Gifts", footerShop.startsWith("Events,Shop") && footerShop.endsWith("Telanganam Kitchen,Handlooms,Gifts"), footerShop);
   // Home banners: five pictures, the first loaded eagerly, no dots or arrows; they change on their own, and with the arrow keys
-  const bannerState = () => evaluate(`(() => { const s = document.querySelector("[data-hero-banners]"); if (!s) return "none"; const slides = [...s.querySelectorAll("[aria-roledescription=slide]")]; const current = slides.findIndex(l => l.getAttribute("aria-hidden") !== "true"); const imgs = slides.map(l => l.querySelector("img")); return slides.length + ":" + current + ":" + (imgs[0]?.getAttribute("loading") !== "lazy") + ":" + (imgs[0]?.getAttribute("src") || "").includes("Hero%20banner") + ":" + s.querySelectorAll("button").length; })()`);
+  const bannerState = () => evaluate(`(() => { const s = document.querySelector("[data-hero-banners]"); if (!s) return "none"; const slides = [...s.querySelectorAll("[aria-roledescription=slide]")]; const current = slides.findIndex(l => l.getAttribute("aria-hidden") !== "true"); const imgs = slides.map(l => l.querySelector("img")); return slides.length + ":" + current + ":" + (imgs[0]?.getAttribute("loading") !== "lazy") + ":" + (imgs[0]?.getAttribute("src") || "").includes("Hero%20banner") + ":" + s.querySelectorAll("button:not(.hero-pause)").length; })()`);
   check("Home opens on the original-taste banner, first of five, loaded eagerly, with no dots or arrows", (await bannerState()) === "5:0:true:true:0", await bannerState());
   await sleep(5600);
   check("After five seconds the banner moves on by itself to sweets and savouries, linking to the Kitchen", (await bannerState()).startsWith("5:1:") && (await evaluate(`document.querySelector("[data-hero-banners] [aria-roledescription=slide]:nth-child(2) a").getAttribute("href")`)) === "/food?category=pindi-vantalu", await bannerState());
@@ -561,12 +561,12 @@ try {
   await go("/food");
   await evaluate(`document.querySelector('button[aria-label="Save Sakinalu to wishlist"]').click()`);
   await sleep(300);
-  const wish = await evaluate(`localStorage.getItem("telanganam_wishlist_v1") + " | " + Boolean(document.querySelector('header a[href="/wishlist"][aria-label^="Wishlist, 1 item"]')) + " | " + document.querySelector('button[aria-label="Remove Sakinalu from wishlist"]')?.getAttribute("aria-pressed")`);
+  const wish = await evaluate(`localStorage.getItem("telanganam_wishlist_v1") + " | " + Boolean(document.querySelector('header a[href="/wishlist"][aria-label^="Wishlist, 1 item"]')) + " | " + document.querySelector('button[aria-label="Save Sakinalu to wishlist"]')?.getAttribute("aria-pressed")`);
   check("Heart saves Sakinalu and the header shows 1", wish === '["sakinalu"] | true | true', wish);
   await go("/wishlist");
   const wl = await bodyText();
   check("Wishlist page lists the saved product", wl.includes("Your wishlist (1)") && wl.includes("Sakinalu"));
-  await evaluate(`document.querySelector('button[aria-label="Remove Sakinalu from wishlist"]').click()`);
+  await evaluate(`document.querySelector('button[aria-label="Save Sakinalu to wishlist"]').click()`);
   await sleep(300);
   check("Removing it empties the wishlist", (await bodyText()).includes("Nothing saved yet"));
   await go("/");

@@ -30,7 +30,7 @@ export default function ShippingPolicyPage() {
     >
       <h2 className={H2}>Delivery charges</h2>
       <div className="overflow-x-auto">
-        <table className="w-full text-sm border-collapse">
+        <table className="w-full border-collapse text-[15px]">
           <thead>
             <tr className="border-b border-[var(--border-strong)] text-left">
               <th scope="col" className="py-2 pr-4 font-semibold text-[var(--text-primary)]">Where</th>
@@ -38,7 +38,7 @@ export default function ShippingPolicyPage() {
               <th scope="col" className="py-2 font-semibold text-[var(--text-primary)]">Free delivery</th>
             </tr>
           </thead>
-          <tbody className="text-[var(--text-secondary)]">
+          <tbody className="text-[var(--text-muted)]">
             <tr className="border-b border-[var(--border)]">
               <td className="py-2.5 pr-4">Hyderabad city (PIN codes 500001 to 500100)</td>
               <td className="py-2.5 pr-4 tabular-nums">{formatInr(c.standardDeliveryHyderabad)}</td>

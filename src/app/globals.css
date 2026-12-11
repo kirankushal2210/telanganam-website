@@ -9,13 +9,17 @@
      bands and boxes that need highlighting (as on vellankifoods.com),
      earth-brown text, terracotta for commerce actions, forest green for
      secondary actions and the footer, turmeric as a small highlight. */
-  --bg: #ffffff;
+  /* P3: warm canvas, white cards (each carries a --border hairline), sand
+     for placeholders, skeletons, info notices and disabled fills only */
+  --bg: #fcfaf8;
   --surface: #ffffff;
-  --surface-subtle: #f4f4f4;
-  --surface-cream: #f4f4f4;
+  --surface-subtle: #f3eee7;
+  --surface-cream: #f5edd9;
   --surface-deep: #2a1d16;
   --border: rgba(56, 37, 28, 0.12);
   --border-strong: rgba(56, 37, 28, 0.26);
+  /* P12: border of fields and unselected chips, 3:1 on white and the canvas */
+  --border-field: rgba(56, 37, 28, 0.55);
 
   /* Two text colours only: ink and one muted tone (6.2:1 on white).
      --text-secondary is kept as an alias so existing classes resolve. */
@@ -36,7 +40,7 @@
   --on-forest: #fcfaf8;
   --on-forest-muted: #d9e2da;
   --turmeric: #e4b65c; /* highlight only, with brown text */
-  --turmeric-tint: #f4f4f4;
+  --turmeric-tint: #f8ecd0;
   /* Hero text on the light celebration photo (cream ground): earth-brown
      serif paragraph, offerings in bold terracotta for contrast */
   --hero-text: #38251c;
@@ -48,6 +52,8 @@
   --semantic-positive-tint: #e8f4ec;
   --semantic-error: #b42318;
   --semantic-error-tint: #fdecea;
+  /* P13: error text and invalid border on the dark footer (8.97:1) */
+  --semantic-error-on-dark: #f0a38f;
   /* Shapes */
   --radius-button: 4px; /* every button, chip, stepper and field */
   --radius-card: 8px;
@@ -91,9 +97,39 @@
   --craft-turmeric: #e0a21b;
   --craft-maroon: #5a1018;
 
-  /* Shared easing curve & durations */
+  /* Motion tokens (P1, docs/references/motion.md). Feedback timings such as
+     the 100ms press, 260ms status fade and 360ms pop stay literals. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-fast: 150ms; /* colour, button hover, focus, chips */
+  --dur-base: 240ms; /* scrims, second-photo fade, chip select, drawer out */
+  --dur-slow: 400ms; /* drawer in, section reveal */
+  --dur-image: 700ms; /* card image zoom */
+
   --shadow-sheet: -12px 0 36px rgba(20, 18, 16, 0.14);
+  /* P15: only controls sitting on photos (card heart, rail arrows) */
+  --shadow-float: 0 2px 8px rgba(37, 33, 30, 0.14);
+  /* P11: behind every drawer and dialog */
+  --scrim: rgba(42, 29, 22, 0.4);
+
+  /* Layout (P7): .container-page and .section-y read these */
+  --container-max: 1440px;
+  --gutter: 16px;
+  --section-y: 40px;
+  --section-head-gap: 32px;
+  --measure: 48ch;
+}
+@media (min-width: 640px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 48px;
+    --section-y: 72px;
+    --section-head-gap: 48px;
+  }
 }
 
 /* Dark brown theme, set on <html> by URL (see ThemeSync.tsx) so the header,
@@ -107,6 +143,7 @@ html[data-site-theme="brown"] {
   --surface-deep: #140c0a;
   --border: rgba(246, 234, 222, 0.12);
   --border-strong: rgba(246, 234, 222, 0.28);
+  --border-field: rgba(246, 234, 222, 0.55);
 
   --text-primary: #f6eade; /* 15.9:1 on --bg */
   --text-muted: #cdb7a8; /* 9.4:1 on --bg */
@@ -150,6 +187,8 @@ html[data-site-theme="brown"] {
   /* Headings use the same sans as the header menu (DM Sans) */
   --font-display: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-sans: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Large editorial headings only, 28px and up (P2) */
+  --font-editorial: var(--font-cormorant), Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-hero: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), system-ui, sans-serif;
   --font-inscription: var(--font-cinzel), "Trajan Pro", Georgia, serif;
@@ -228,6 +267,10 @@ body {
   [data-hero-banners] .banner-fade {
     transition-duration: 1000ms !important;
   }
+  /* Movement goes (motion.md): no press nudge, no card zoom (see P4 block) */
+  .ui-btn:active {
+    translate: none !important;
+  }
 }
 
 h3,
@@ -263,9 +306,18 @@ h4 {
     opacity 150ms var(--ease-out);
 }
 
-/* Grouping panel for forms and order summaries: a tone step, no border or shadow */
-.surface-card {
-  background: var(--surface-subtle);
+/* Grouping panel for forms and order summaries: a white card with a
+   hairline (P3). `.is-chosen` is the chosen state of a card that holds a
+   choice (catering packages): the chip's on-edge, inset so it is no shadow. */
+@layer components {
+  .surface-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .surface-card.is-chosen {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
 }
 
 /* One restrained load entrance for primary hero block */
@@ -297,6 +349,7 @@ h4 {
   :root {
     --border: rgba(20, 18, 16, 0.32);
     --border-strong: rgba(20, 18, 16, 0.56);
+    --border-field: rgba(20, 18, 16, 0.7);
     --text-muted: #3f3a35;
   }
 }
@@ -333,13 +386,13 @@ h4 {
   }
 }
 
-/* Breadcrumb links: a tap area at least 24 px tall on phones (WCAG 2.5.8).
-   Inline-flex keeps the words where they were; only the hit area grows. */
+/* Breadcrumb links: a 44px tap area (spec §3). Inline-flex keeps the words
+   where they were; only the hit area grows. */
 @layer base {
   nav[aria-label="Breadcrumb"] a {
     display: inline-flex;
     align-items: center;
-    min-height: 24px;
+    min-height: var(--btn-h-sm);
   }
 }
 
@@ -455,7 +508,7 @@ html[data-wish-flight] [data-wishlist-badge] {
   height: 8px;
   opacity: 0;
   background: var(--turmeric);
-  animation: juiceBurst 900ms var(--ease-out) 150ms;
+  animation: juiceBurst 560ms var(--ease-out) 100ms;
 }
 .juice-burst i:nth-child(even) {
   background: var(--accent);
@@ -504,10 +557,10 @@ html[data-wish-flight] [data-wishlist-badge] {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     transition:
-      background-color 150ms var(--ease-out),
-      border-color 150ms var(--ease-out),
-      color 150ms var(--ease-out),
-      text-decoration-color 150ms var(--ease-out),
+      background-color var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out),
+      text-decoration-color var(--dur-fast) var(--ease-out),
       translate 100ms var(--ease-out);
   }
   /* Pressed: darker and 1px down, shown at once; no bounce */
@@ -596,7 +649,7 @@ html[data-wish-flight] [data-wishlist-badge] {
   .ui-btn--chip {
     background: var(--surface);
     color: var(--text-primary);
-    border-color: var(--border-strong);
+    border-color: var(--border-field);
     font-size: 0.9375rem;
     font-weight: 500;
     padding-inline: 0.875rem;
@@ -702,14 +755,14 @@ html[data-wish-flight] [data-wishlist-badge] {
     width: 100%;
     min-width: 0;
     min-height: var(--btn-h-md);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--border-field);
     border-radius: var(--radius-button);
     background: var(--surface);
     padding: 0 0.875rem;
     font-size: 1rem;
     font-weight: 400;
     color: var(--text-primary);
-    transition: border-color 150ms var(--ease-out);
+    transition: border-color var(--dur-fast) var(--ease-out);
   }
   .ui-field::placeholder {
     color: var(--text-muted);
@@ -719,6 +772,22 @@ html[data-wish-flight] [data-wishlist-badge] {
   }
   .ui-field[aria-invalid="true"] {
     border-color: var(--semantic-error);
+  }
+  /* Field on the dark footer (P13). The invalid rule comes after :focus so
+     typing still shows the light border, and beats [aria-invalid] red. */
+  .ui-field--inverse {
+    border-color: rgba(252, 250, 248, 0.4);
+    background: rgba(252, 250, 248, 0.08);
+    color: var(--on-forest);
+  }
+  .ui-field--inverse::placeholder {
+    color: var(--on-forest-muted);
+  }
+  .ui-field--inverse:focus {
+    border-color: var(--on-forest);
+  }
+  .ui-field.ui-field--inverse[aria-invalid="true"] {
+    border-color: var(--semantic-error-on-dark);
   }
   textarea.ui-field {
     padding-block: 0.75rem;
@@ -782,13 +851,54 @@ html[data-wish-flight] [data-wishlist-badge] {
   caret-color: var(--accent);
 }
 
-/* Product card photo: a slow, small zoom on hover */
+/* Card hover and focus (P4): the photo zooms to 1.04, or fades to a second
+   photo when the product has one; the hairline darkens; text never moves.
+   Hover only under (hover: hover); keyboard focus (:focus-visible, so a
+   mouse click on a button does not leave the photo zoomed) gets the same. `.media-card`
+   is the link of a collection, event or story card. */
+.card-media {
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface-subtle);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  transition: outline-color var(--dur-base) var(--ease-out);
+}
+.card-media img {
+  transition:
+    scale var(--dur-image) var(--ease-out),
+    opacity var(--dur-base) var(--ease-out);
+}
+.card-media [data-alt-photo] {
+  opacity: 0;
+}
 @media (hover: hover) {
-  .card-media img {
-    transition: scale 500ms var(--ease-out);
-  }
-  .product-card:hover .card-media img {
+  :is(.product-card, .media-card):hover .card-media img {
     scale: 1.04;
+  }
+  :is(.product-card, .media-card):hover .card-media {
+    outline-color: var(--border-strong);
+  }
+  .product-card:hover .card-media [data-alt-photo] {
+    opacity: 1;
+  }
+}
+:is(.product-card, .media-card):has(:focus-visible) .card-media img {
+  scale: 1.04;
+}
+:is(.product-card, .media-card):has(:focus-visible) .card-media {
+  outline-color: var(--border-strong);
+}
+.product-card:has(:focus-visible) .card-media [data-alt-photo] {
+  opacity: 1;
+}
+/* A second photo replaces the zoom */
+.card-media:has([data-alt-photo]) img {
+  scale: 1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .card-media img {
+    scale: 1 !important;
   }
 }
 
@@ -851,4 +961,405 @@ html[data-site-theme="brown"] .brown-menu {
 }
 [data-hero-banners] a:hover .banner-cta {
   background-color: var(--accent-hover);
+}
+
+/* ==========================================================================
+   Redesign foundation (phase 1). Everything below is shared: pages use these
+   names instead of writing their own CSS.
+   ========================================================================== */
+
+/* Editorial type scale (P2). Serif only from 28px up; -xl/-l/-m are for
+   page and section headings, the DM Sans three are for commerce screens. */
+@layer components {
+  .type-editorial-xl,
+  .type-editorial-l,
+  .type-editorial-m {
+    font-family: var(--font-editorial);
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--text-primary);
+    text-wrap: balance;
+  }
+  .type-editorial-xl {
+    font-size: clamp(2.5rem, 4.6vw, 4rem);
+    line-height: 1.05;
+  }
+  .type-editorial-l {
+    font-size: clamp(2rem, 3.6vw, 3rem);
+    line-height: 1.1;
+  }
+  .type-editorial-m {
+    font-size: clamp(1.75rem, 2.4vw, 2.25rem);
+    line-height: 1.15;
+    font-weight: 600;
+  }
+  .type-commerce-h1 {
+    font-family: var(--font-sans);
+    font-size: clamp(2rem, 2.4vw, 2.25rem);
+    line-height: 1.1;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .type-panel {
+    font-family: var(--font-sans);
+    font-size: 1.25rem;
+    line-height: 1.25;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .type-sub {
+    font-family: var(--font-sans);
+    font-size: 1.125rem;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+  .type-eyebrow {
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.3;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  /* Running text column (P7, 48ch measured 66-72 characters a line) */
+  .measure {
+    max-width: var(--measure);
+  }
+
+  /* Layout (P7) */
+  .container-page {
+    width: 100%;
+    max-width: var(--container-max);
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+  .section-y {
+    padding-block: var(--section-y);
+  }
+  /* Heading-to-content gap of a band */
+  .section-head {
+    margin-bottom: var(--section-head-gap);
+  }
+
+  /* Home and page bands (P3, P16). A band is full width: put
+     .container-page inside it. */
+  .band-canvas {
+    background: var(--bg);
+  }
+  .band-cream {
+    background: var(--surface-cream);
+  }
+  .band-white {
+    background: var(--surface);
+    border-block: 1px solid var(--border);
+  }
+  .band-turmeric {
+    background: var(--turmeric-tint);
+  }
+  /* Deep earth band: re-scopes the tokens for a dark surface, as the footer
+     does. Cards inside take data-page-theme="light" and keep light values. */
+  .band-deep {
+    background: var(--surface-deep);
+    color: var(--text-primary);
+    --text-primary: #f6eade;
+    --text-muted: #cdb7a8;
+    --border: rgba(246, 234, 222, 0.12);
+    --border-strong: rgba(246, 234, 222, 0.28);
+    --accent: #a65a4c;
+    --accent-hover: #b0604f;
+    --accent-pressed: #954d41;
+    --focus-ring: #f6eade;
+    --on-forest: #f6eade;
+    --on-forest-muted: #cdb7a8;
+  }
+  .band-deep [data-page-theme="light"] {
+    color: var(--text-primary);
+  }
+
+  /* Inline text link (P22): only inside a sentence. A link that stands alone
+     is a ButtonLink quiet (44px). */
+  .text-link {
+    color: var(--text-primary);
+    font-weight: 500;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    text-decoration-color: var(--border-strong);
+    transition: text-decoration-color var(--dur-fast) var(--ease-out);
+  }
+  .text-link:focus-visible {
+    text-decoration-color: currentColor;
+  }
+  @media (hover: hover) {
+    .text-link:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+
+  /* Skeleton (P8): static, no shimmer. Parent gets aria-busy, blocks are
+     aria-hidden, one polite status line says what is loading. */
+  .ui-skeleton {
+    background: var(--surface-subtle);
+    border-radius: inherit;
+  }
+
+  /* Collection / story card (P5): the whole card is one link, text below */
+  .media-card {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    border-radius: var(--radius-card);
+    color: inherit;
+    text-decoration: none;
+  }
+  .media-card:focus-visible {
+    outline-offset: 4px;
+  }
+  /* The cue is a span, not a second link: underline darkens on hover and focus */
+  @media (hover: hover) {
+    .media-card:hover .ui-btn--quiet {
+      text-decoration-color: currentColor;
+    }
+  }
+  .media-card:focus-visible .ui-btn--quiet {
+    text-decoration-color: currentColor;
+  }
+
+  /* Notices and boxes (P17, spec §12) */
+  .ui-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.625rem;
+    border-radius: var(--radius-card);
+    background: var(--surface-subtle);
+    padding: 0.75rem 1rem;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    color: var(--text-primary);
+  }
+  .ui-notice--error {
+    background: var(--semantic-error-tint);
+    color: var(--semantic-error);
+    font-weight: 500;
+  }
+  .ui-notice--accent {
+    background: var(--accent-tint);
+    color: var(--accent-text);
+    font-weight: 500;
+  }
+  .ui-notice--success {
+    background: var(--semantic-positive-tint);
+  }
+  .ui-notice--success > svg {
+    color: var(--semantic-positive);
+  }
+  .ui-notice > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .ui-error-summary {
+    border-radius: var(--radius-card);
+    background: var(--semantic-error-tint);
+    padding: 1rem;
+    color: var(--text-primary);
+  }
+  .ui-error-summary h2 {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.4;
+    letter-spacing: 0;
+    color: var(--semantic-error);
+  }
+  .ui-error-summary h2:focus {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 4px;
+    border-radius: 2px;
+  }
+  .ui-error-summary a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--btn-h-sm);
+    color: var(--semantic-error);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  /* Fields linked from the summary clear the pinned header */
+  [id] {
+    scroll-margin-top: var(--header-h, 0px);
+  }
+
+  /* Empty panel (spec §12): white panel, sand icon tile, one next step */
+  .empty-panel {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-editorial);
+    background: var(--surface);
+    padding: 2.5rem 1.5rem;
+    text-align: center;
+  }
+  @media (min-width: 640px) {
+    .empty-panel {
+      padding: 3rem;
+    }
+  }
+  .empty-panel .icon-tile {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin: 0 auto 1rem;
+    border-radius: var(--radius-card);
+    background: var(--surface-subtle);
+    color: var(--text-muted);
+  }
+
+  /* Loading line (spec §12): words first; the spinner shows after 400ms */
+  .ui-loading-line > .ui-spinner {
+    opacity: 0;
+    animation:
+      uiSpin 700ms linear infinite,
+      uiShow 1ms linear 400ms forwards;
+  }
+
+  /* Disclosure (P17): chevron turns over --dur-fast. Native <details> uses
+     .ui-details: white card, 48px summary row. */
+  .ui-disclosure-chevron {
+    transition: rotate var(--dur-fast) var(--ease-out);
+  }
+  [aria-expanded="true"] > .ui-disclosure-chevron,
+  [aria-expanded="true"] .ui-disclosure-chevron,
+  details[open] > summary .ui-disclosure-chevron {
+    rotate: 180deg;
+  }
+  .ui-details {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+  }
+  .ui-details > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 3rem;
+    padding: 0.5rem 1rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+  .ui-details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .ui-details > :not(summary) {
+    padding: 0 1rem 1rem;
+  }
+
+  /* Checkbox / radio rows: 44px, terracotta when selected (accent-color) */
+  .check-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: var(--btn-h-sm);
+    font-size: 0.9375rem;
+    cursor: pointer;
+  }
+  .check-row input[type="checkbox"],
+  .check-row input[type="radio"] {
+    width: 1.25rem;
+    height: 1.25rem;
+    flex-shrink: 0;
+    margin: 0;
+  }
+}
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--accent);
+}
+@keyframes uiShow {
+  to {
+    opacity: 1;
+  }
+}
+
+/* Section reveal (P9): the cards or media row of a band fades up 12px once.
+   The Reveal component sets data-reveal="wait" only on elements that start
+   below the fold, so no JS and no reduced motion means everything shows. */
+.reveal {
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    translate var(--dur-slow) var(--ease-out);
+}
+.reveal[data-reveal="wait"] {
+  opacity: 0;
+  translate: 0 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal[data-reveal="wait"] {
+    translate: none;
+  }
+  .reveal {
+    transition: opacity 150ms linear !important;
+  }
+}
+
+/* Hero pause / play (P10): a 44px hit area, 36px ink disc (32px on phones)
+   with a light edge, inside the printed border. The banner box needs
+   container-type: inline-size so cqw is the banner's width on both axes. */
+.hero-pause {
+  position: absolute;
+  right: calc(2.25cqw + 12px);
+  bottom: calc(2.25cqw + 12px);
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: var(--btn-h-sm);
+  height: var(--btn-h-sm);
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+  --focus-ring: var(--ink);
+}
+.hero-pause::before {
+  content: "";
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 1px solid var(--on-ink);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+@media (min-width: 640px) {
+  .hero-pause::before {
+    width: 36px;
+    height: 36px;
+  }
+}
+.hero-pause > svg {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  color: var(--on-ink);
+}
+@media (hover: hover) {
+  .hero-pause:hover::before {
+    background: var(--ink-hover);
+  }
+}
+/* Two-tone ring: light, dark, light, so it reads on every banner (C40) */
+.hero-pause:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 2px var(--on-ink),
+    0 0 0 6px var(--on-ink);
 }

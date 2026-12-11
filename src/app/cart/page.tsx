@@ -18,8 +18,17 @@ import { FreeDeliveryMeter } from "@/components/shop/FreeDeliveryMeter";
 import { useHiddenProducts } from "@/lib/store/hooks";
 import { BagIcon, MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useOnlinePayment } from "@/lib/payments/client";
+import { LoadingLine } from "@/components/ui/Notice";
+import { announce } from "@/lib/announce";
+import { usePinnedBarPadding } from "@/lib/use-pinned-bar";
 
 const noop = () => () => {};
+const PHONE_QUERY = "(max-width: 1023.98px)";
+const subscribePhone = (cb: () => void) => {
+  const mq = window.matchMedia(PHONE_QUERY);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
+};
 
 export default function CartPage() {
   const { items, totalCount, subtotal, hasUnpricedItems, hasExcludedLines, setQty, clearCart, dispatchWhatsApp } =
@@ -39,18 +48,68 @@ export default function CartPage() {
       !items.some((item) => item.productId === p.id),
   ).slice(0, 4);
 
-  // Phones: a checkout bar pinned to the bottom while the summary's own
-  // button is out of view, so the main action is always on screen
+  // Phones: a checkout bar pinned to the bottom whenever the summary's own
+  // button is out of view, above or below (spec §8), so the main action is
+  // always on screen. Desktop never shows it (the summary is sticky there).
   const checkoutRef = useRef<HTMLAnchorElement>(null);
-  const [showBar, setShowBar] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const [buttonOutOfView, setButtonOutOfView] = useState(false);
+  const isPhone = useSyncExternalStore(subscribePhone, () => window.matchMedia(PHONE_QUERY).matches, () => false);
   const hasItems = inBrowser && items.length > 0;
   useEffect(() => {
     const el = checkoutRef.current;
     if (!hasItems || !el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting));
+    const io = new IntersectionObserver(([entry]) => setButtonOutOfView(!entry.isIntersecting));
     io.observe(el);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      setButtonOutOfView(false);
+    };
   }, [hasItems]);
+  const showBar = hasItems && isPhone && buttonOutOfView;
+  // Focused controls scroll clear of the bar while it shows (spec §0 Focus)
+  usePinnedBarPadding(barRef, showBar);
+
+  // Clear bag: an inline confirm in place of the button (spec §8, CT-3 to CT-6)
+  const [confirming, setConfirming] = useState(false);
+  const clearButtonRef = useRef<HTMLButtonElement>(null);
+  const confirmHeadingRef = useRef<HTMLHeadingElement>(null);
+  const emptyHeadingRef = useRef<HTMLHeadingElement>(null);
+  // Where focus goes after the next render (the element only exists then)
+  const focusAfter = useRef<"confirm" | "clear" | "empty" | null>(null);
+  const setFocusAfter = (target: "confirm" | "clear" | "empty") => {
+    focusAfter.current = target;
+  };
+  useEffect(() => {
+    const target = focusAfter.current;
+    if (!target) return;
+    focusAfter.current = null;
+    const el = target === "confirm" ? confirmHeadingRef.current : target === "clear" ? clearButtonRef.current : emptyHeadingRef.current;
+    el?.focus();
+  });
+  const openConfirm = () => {
+    setConfirming(true);
+    setFocusAfter("confirm");
+  };
+  const keepBag = () => {
+    setConfirming(false);
+    setFocusAfter("clear");
+  };
+  const clearAll = () => {
+    clearCart();
+    setConfirming(false);
+    setFocusAfter("empty");
+    announce("Your bag is empty now.");
+  };
+  // Quantity changes are announced (BD-8); going below 1 is a remove with Undo
+  const changeQty = (item: (typeof items)[number], qty: number) => {
+    if (qty < 1) {
+      remove(item);
+      return;
+    }
+    setQty(item.variantId, qty);
+    announce(`${item.name}, ${item.variantLabel}: ${qty} in your bag`);
+  };
   const checkoutLabel = hasUnpricedItems ? (
     "Go to checkout"
   ) : (
@@ -61,7 +120,7 @@ export default function CartPage() {
   );
 
   return (
-    <div className={`mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12 pt-6 sm:pt-8 pb-10 lg:pb-[72px] ${hasItems ? "max-lg:pb-28" : ""}`}>
+    <div className={`container-page pt-6 sm:pt-8 pb-10 lg:pb-[72px] ${hasItems ? "max-lg:pb-28" : ""}`}>
       <nav aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-1.5 text-sm text-[var(--text-muted)]">
           <li>
@@ -78,20 +137,41 @@ export default function CartPage() {
         </ol>
       </nav>
       <div className="mt-4 mb-6 flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-4xl sm:text-5xl text-[var(--text-primary)] tabular-nums">
+        <h1 className="type-commerce-h1 text-[var(--text-primary)] tabular-nums">
           Your bag{inBrowser ? ` (${totalCount})` : ""}
         </h1>
-        {inBrowser && items.length > 0 ? (
-          <Button
-            variant="danger"
-            onClick={() => {
-              if (window.confirm("Remove everything from your bag?")) clearCart();
-            }}
-          >
+        {hasItems && !confirming ? (
+          <Button ref={clearButtonRef} variant="danger" onClick={openConfirm}>
             Clear bag
           </Button>
         ) : null}
       </div>
+      {hasItems && confirming ? (
+        <div
+          className="surface-card mb-6 max-w-xl rounded-[var(--radius-card)] p-5 sm:p-6"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              keepBag();
+            }
+          }}
+        >
+          <h2 ref={confirmHeadingRef} tabIndex={-1} className="type-panel text-[var(--text-primary)]">
+            Clear your bag?
+          </h2>
+          <p className="mt-1 text-[15px] text-[var(--text-muted)]">
+            This removes all {totalCount} {totalCount === 1 ? "item" : "items"}.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            <Button variant="danger" size="md" onClick={clearAll}>
+              Yes, clear bag
+            </Button>
+            <Button variant="secondary" size="md" onClick={keepBag}>
+              Keep my bag
+            </Button>
+          </div>
+        </div>
+      ) : null}
       {hasItems ? (
         <div className="mb-6">
           <CheckoutSteps current="bag" />
@@ -100,17 +180,19 @@ export default function CartPage() {
       <div className="mb-2">{removedNotice}</div>
 
       {!inBrowser ? (
-        <p role="status" className="min-h-[70vh] py-16 text-center text-sm text-[var(--text-muted)]">
-          Loading your bag…
-        </p>
+        <div className="flex min-h-[70vh] justify-center py-16">
+          <LoadingLine>Loading your bag…</LoadingLine>
+        </div>
       ) : items.length === 0 ? (
-        <div className="rounded-[var(--radius-editorial)] border border-[var(--border)] bg-[var(--surface)] p-10 sm:p-12 text-center">
-          <div className="w-12 h-12 mx-auto rounded-[var(--radius-card)] bg-[var(--surface-subtle)] grid place-items-center text-[var(--text-muted)] mb-4">
+        <div className="empty-panel">
+          <div className="icon-tile">
             <BagIcon className="w-5 h-5" />
           </div>
-          <h2 className="font-sans text-xl font-semibold text-[var(--text-primary)] mb-2">Your bag is empty</h2>
+          <h2 ref={emptyHeadingRef} tabIndex={-1} className="type-panel text-[var(--text-primary)] mb-2">
+            Your bag is empty
+          </h2>
           <p className="text-base text-[var(--text-muted)] max-w-md mx-auto mb-6">
-            Add masalas, pindi vantalu or handlooms to start an order.
+            Add masalas, pindi vantalu, sarees or gift boxes to start an order.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <ButtonLink href="/food" variant="primary" size="md">
@@ -147,7 +229,7 @@ export default function CartPage() {
                       ) : (
                         <Link
                           href={`/shop/${item.slug}`}
-                          className="block text-base font-semibold text-[var(--text-primary)] hover:underline underline-offset-2"
+                          className="block text-base font-semibold text-[var(--text-primary)] underline-offset-4 hover:underline focus-visible:underline"
                         >
                           {item.name}
                         </Link>
@@ -165,21 +247,21 @@ export default function CartPage() {
                   </div>
 
                   <div className="mt-3 flex items-center justify-between gap-4">
-                    <div className="inline-flex items-center h-11 rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
+                    <div className="inline-flex items-center h-[46px] rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
                       <Button
                         variant="icon"
-                        onClick={() => setQty(item.variantId, item.qty - 1)}
+                        onClick={() => changeQty(item, item.qty - 1)}
                         className="h-full rounded-r-none"
                         aria-label={`Decrease quantity of ${item.name}`}
                       >
                         <MinusIcon className="w-5 h-5" />
                       </Button>
-                      <span aria-live="polite" className="w-8 text-center text-base font-semibold tabular-nums">
+                      <span className="w-8 text-center text-base font-semibold tabular-nums">
                         {item.qty}
                       </span>
                       <Button
                         variant="icon"
-                        onClick={() => setQty(item.variantId, item.qty + 1)}
+                        onClick={() => changeQty(item, item.qty + 1)}
                         disabled={atMax(item)}
                         className="h-full rounded-l-none"
                         aria-label={`Increase quantity of ${item.name}`}
@@ -202,9 +284,9 @@ export default function CartPage() {
 
           <aside
             aria-labelledby="summary-heading"
-            className="lg:col-span-4 lg:sticky lg:top-[150px] rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6 space-y-4"
+            className="surface-card lg:col-span-4 lg:sticky lg:top-[calc(var(--header-h,0px)+1rem)] rounded-[var(--radius-card)] p-5 sm:p-6 space-y-4"
           >
-            <h2 id="summary-heading" className="font-sans text-lg font-semibold text-[var(--text-primary)]">
+            <h2 id="summary-heading" className="type-panel text-[var(--text-primary)]">
               Order summary
             </h2>
             {!hasUnpricedItems ? <FreeDeliveryMeter subtotal={subtotal} /> : null}
@@ -221,13 +303,13 @@ export default function CartPage() {
                 Subtotal ({totalCount} {totalCount === 1 ? "item" : "items"})
               </span>
               <span className="text-[1.75rem] leading-tight font-semibold text-[var(--text-primary)] tabular-nums">
-                {!hasUnpricedItems ? <RollingNumber value={formatInr(subtotal)} /> : "On WhatsApp"}
+                {!hasUnpricedItems ? <RollingNumber value={formatInr(subtotal)} /> : "Price on WhatsApp"}
               </span>
             </div>
             {!hasUnpricedItems ? <ApproxPrice amount={subtotal} className="block text-right text-sm text-[var(--text-muted)] tabular-nums -mt-2" /> : null}
 
             {hasExcludedLines ? (
-              <p className="text-sm font-medium text-[var(--semantic-error)]">Sold-out or no-longer-sold items, and any amount above what is in stock, are not in this total.</p>
+              <p className="text-sm font-medium text-[var(--semantic-error)]">Sold-out and withdrawn items, and anything above the stock left, are not in this total.</p>
             ) : null}
             <p className="text-sm text-[var(--text-muted)] leading-relaxed">
               {online?.enabled
@@ -265,6 +347,7 @@ export default function CartPage() {
       {/* Phone checkout bar; the page keeps room for it (max-lg:pb-28) */}
       {hasItems ? (
         <div
+          ref={barRef}
           aria-hidden={!showBar}
           data-sticky-bar={showBar ? "on" : "off"}
           className={`lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-200 ease-out motion-reduce:transition-none ${
@@ -279,7 +362,7 @@ export default function CartPage() {
 
       {inBrowser && suggestions.length > 0 ? (
         <section aria-labelledby="more-heading" className="mt-16 lg:mt-[72px]">
-          <h2 id="more-heading" className="font-display text-3xl text-[var(--text-primary)] mb-5">
+          <h2 id="more-heading" className="type-editorial-m mb-5">
             More from Telanganam Kitchen
           </h2>
           <ProductGrid products={suggestions} />

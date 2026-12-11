@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store/store";
 import {
@@ -18,7 +18,7 @@ import { formatDateTime } from "@/lib/store/dates";
 import type { Order } from "@/lib/store/types";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/FieldError";
-import { AlertIcon } from "@/components/brand/Icons";
+import { LoadingLine, Notice } from "@/components/ui/Notice";
 
 type LinkState =
   | { status: "none" }
@@ -29,6 +29,7 @@ type LinkState =
 // Fields: 48px, 16px text (.ui-field in globals.css)
 const INPUT = "ui-field";
 const LABEL = "grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]";
+const HINT = "text-sm font-normal text-[var(--text-muted)]";
 
 export function TrackOrderClient() {
   const params = useSearchParams();
@@ -36,10 +37,26 @@ export function TrackOrderClient() {
   const [number, setNumber] = useState(params.get("no") ?? "");
   const [phone, setPhone] = useState("");
   const [looked, setLooked] = useState<{ number: string; phone: string } | null>(null);
+  // Per-field errors (TR-2, TR-3) and the not-on-this-device alert (TR-4)
+  const [fieldErrors, setFieldErrors] = useState<{ number: string; phone: string }>({ number: "", phone: "" });
   const [error, setError] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [cancelledNo, setCancelledNo] = useState("");
   const [returnReason, setReturnReason] = useState("");
+  const [returnError, setReturnError] = useState("");
   const [showReturn, setShowReturn] = useState(false);
+  const [returnSentNo, setReturnSentNo] = useState("");
+  const numberRef = useRef<HTMLInputElement>(null);
+  const phoneRef = useRef<HTMLInputElement>(null);
+  const returnRef = useRef<HTMLTextAreaElement>(null);
+  // After a cancel or a return request the success box takes focus
+  const doneRef = useRef<HTMLDivElement>(null);
+  const focusDone = useRef(false);
+  useEffect(() => {
+    if (!focusDone.current) return;
+    focusDone.current = false;
+    doneRef.current?.focus();
+  });
 
   // A tracking link (?r=…) opens the order on any device: the server unseals
   // it and the page shows the order as it was placed
@@ -73,69 +90,117 @@ export function TrackOrderClient() {
   const handleTrack = (e: React.FormEvent) => {
     e.preventDefault();
     const p = normalisePhone(phone);
-    if (!number.trim() || !p) {
-      setError("Enter your order number and the 10-digit mobile number used at checkout.");
+    const errs = {
+      number: number.trim() ? "" : "Enter your order number, starting with TLG-.",
+      phone: p ? "" : "Enter the 10-digit mobile number you ordered with.",
+    };
+    setFieldErrors(errs);
+    if (errs.number || errs.phone) {
+      setError("");
+      (errs.number ? numberRef : phoneRef).current?.focus();
       return;
     }
-    if (!findOrderForCustomer(state, number, p)) {
+    if (!findOrderForCustomer(state, number, p!)) {
       setLooked(null);
       setError(
-        "No order with that number and mobile on this device. Orders open here on the phone or computer they were placed from; on any other device, open the tracking link from your confirmation page or WhatsApp message, or message us on WhatsApp.",
+        "No order with that number and mobile on this device. To see it on any device, open the tracking link from your confirmation page or our WhatsApp message.",
       );
       return;
     }
     setError("");
-    setLooked({ number: number.trim(), phone: p });
+    setLooked({ number: number.trim(), phone: p! });
   };
 
+  const sendReturn = (no: string) => {
+    if (!returnReason.trim()) {
+      setReturnError("Tell us what's wrong so we can help.");
+      returnRef.current?.focus();
+      return;
+    }
+    requestReturn(no, returnReason);
+    setShowReturn(false);
+    setReturnError("");
+    setReturnSentNo(no);
+    focusDone.current = true;
+  };
+
+  // Once an order shows, its own action is the one primary (review D17)
+  const showingOrder = Boolean(order || linkedOnly);
+
   return (
-    <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-12 sm:py-16 space-y-8">
+    <div className="container-page py-12 sm:py-16 space-y-8">
       <header>
-        <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">
-            Track your order
-          </h1>
-        </div>
-        <p className="mt-3 text-[var(--text-muted)]">
+        <h1 className="type-commerce-h1 text-[var(--text-primary)]">Track your order</h1>
+        <p className="mt-3 measure text-[var(--text-muted)]">
           Your order number is on the confirmation page and in our WhatsApp message.
         </p>
       </header>
 
-      <form onSubmit={handleTrack} noValidate className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end max-w-[860px]">
+      <form onSubmit={handleTrack} noValidate className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start max-w-[860px]">
         <label className={LABEL}>
           Order number
-          <input value={number} onChange={(e) => setNumber(e.target.value.toUpperCase())} placeholder="TLG-251127-001ABC" aria-invalid={error ? true : undefined} className={`${INPUT} font-mono`} />
+          <input
+            ref={numberRef}
+            id="track-number"
+            value={number}
+            onChange={(e) => setNumber(e.target.value.toUpperCase())}
+            placeholder="TLG-251127-001ABC"
+            aria-invalid={fieldErrors.number || error ? true : undefined}
+            aria-describedby={fieldErrors.number ? "track-number-err" : undefined}
+            className={`${INPUT} font-mono`}
+          />
+          <span id="track-number-hint" className={HINT}>
+            Starts with TLG-. It&apos;s on your confirmation page.
+          </span>
+          <FieldError id="track-number-err">{fieldErrors.number}</FieldError>
         </label>
         <label className={LABEL}>
           Mobile number
-          <input type="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98xxxxxxxx" aria-invalid={error ? true : undefined} className={INPUT} />
+          <input
+            ref={phoneRef}
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="98xxxxxxxx"
+            aria-invalid={fieldErrors.phone || error ? true : undefined}
+            aria-describedby={fieldErrors.phone ? "track-phone-err" : undefined}
+            className={INPUT}
+          />
+          <FieldError id="track-phone-err">{fieldErrors.phone}</FieldError>
         </label>
-        <Button type="submit" variant="primary" size="md">
+        <Button type="submit" variant={showingOrder ? "secondary" : "primary"} size="md" className="sm:mt-[1.875rem]">
           Track order
         </Button>
         {error ? (
-          <p role="alert" className="sm:col-span-3">
-            <FieldError>{error}</FieldError>
-          </p>
+          <Notice tone="error" className="sm:col-span-3">
+            {error}
+          </Notice>
         ) : null}
       </form>
 
-      {linked.status === "loading" && !order ? (
-        <p role="status" className="text-sm text-[var(--text-muted)]">Opening your order…</p>
-      ) : null}
+      {linked.status === "loading" && !order ? <LoadingLine>Opening your order…</LoadingLine> : null}
       {linked.status === "error" && !order ? (
-        <p role="alert" className="max-w-[860px] flex items-start gap-2 text-[15px] font-medium text-[var(--semantic-error)]">
-          <AlertIcon className="mt-0.5 w-5 h-5 shrink-0" />
-          <span>{linked.error}</span>
-        </p>
+        <Notice
+          tone="error"
+          className="max-w-[860px]"
+          action={
+            <Button variant="quiet" onClick={() => numberRef.current?.focus()}>
+              Track with your order number
+            </Button>
+          }
+        >
+          {linked.error}
+        </Notice>
       ) : null}
       {linkedOnly ? (
         <div className="space-y-6">
-          <p role="status" className="max-w-[860px] rounded-[var(--radius-card)] bg-[var(--surface)] px-4 py-3 text-[15px] text-[var(--text-secondary)]">
+          <Notice tone="info" role="status" className="max-w-[860px]">
             This is your order as it was placed on {formatDateTime(linkedOnly.createdAt)}, opened from your tracking
             link. For the latest status, or to cancel or change it, message us on WhatsApp with order number{" "}
             <span className="font-mono">{linkedOnly.number}</span>.
-          </p>
+          </Notice>
           <OrderView order={linkedOnly} />
           <ReviewLinks order={linkedOnly} token={token} />
         </div>
@@ -143,12 +208,29 @@ export function TrackOrderClient() {
 
       {order ? (
         <div className="space-y-6">
+          {/* Success boxes (TR-5, TR-10) sit above the order; focus moves to
+              them, so they carry no role */}
+          {cancelledNo === order.number || returnSentNo === order.number ? (
+            <div ref={doneRef} tabIndex={-1} className="max-w-[860px] rounded-[var(--radius-card)]">
+              {cancelledNo === order.number ? (
+                <Notice tone="success">
+                  Order <span className="font-mono">{order.number}</span> is cancelled. Anything you paid will be refunded
+                  to the same account.
+                </Notice>
+              ) : (
+                <Notice tone="success">
+                  Return requested for order <span className="font-mono">{order.number}</span>. Our team will review it
+                  and reply on WhatsApp.
+                </Notice>
+              )}
+            </div>
+          ) : null}
           <OrderView order={order} />
           {order.receipt ? <ReviewLinks order={order} token={order.receipt} /> : null}
 
           {canCancel(order) ? (
             <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Cancel this order</h2>
+              <h2 className="type-panel text-[var(--text-primary)]">Cancel this order</h2>
               <p className="mt-1 text-[15px] text-[var(--text-muted)]">
                 You can cancel until it ships. Anything already paid is refunded to the same account.
               </p>
@@ -156,7 +238,16 @@ export function TrackOrderClient() {
                 // Cancelling can't be undone, so it asks once; the two answers
                 // name what they do, and keeping the order is the safe default
                 <div className="mt-4 flex flex-wrap gap-3">
-                  <Button variant="danger" size="md" onClick={() => { cancelOrder(order.number, "customer"); setConfirmCancel(false); }}>
+                  <Button
+                    variant="danger"
+                    size="md"
+                    onClick={() => {
+                      cancelOrder(order.number, "customer");
+                      setConfirmCancel(false);
+                      setCancelledNo(order.number);
+                      focusDone.current = true;
+                    }}
+                  >
                     Yes, cancel order
                   </Button>
                   <Button variant="secondary" size="md" onClick={() => setConfirmCancel(false)}>
@@ -173,14 +264,35 @@ export function TrackOrderClient() {
 
           {canRequestReturn(order) ? (
             <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
-              <h2 className="text-lg font-semibold text-[var(--text-primary)]">Return a handloom item</h2>
+              <h2 className="type-panel text-[var(--text-primary)]">Return a handloom item</h2>
               <p className="mt-1 text-[15px] text-[var(--text-muted)]">
-                Handlooms can be returned unused within {SITE_CONFIG.returnWindowDays} days of delivery. Food items can&apos;t be returned.
+                Handlooms can be returned unused, with tags and packing
+                {SITE_CONFIG.policies.returnWindowConfirmed ? `, within ${SITE_CONFIG.returnWindowDays} days of delivery` : ""}.
+                Food can&apos;t be returned.
               </p>
               {showReturn ? (
                 <div className="mt-4 grid gap-3">
-                  <textarea rows={2} value={returnReason} onChange={(e) => setReturnReason(e.target.value)} placeholder="What's wrong with it?" aria-label="What's wrong with it?" className={INPUT} />
-                  <Button variant="primary" size="md" onClick={() => { requestReturn(order.number, returnReason); setShowReturn(false); }} className="w-fit">
+                  <label className={LABEL}>
+                    What&apos;s wrong with it? *
+                    <textarea
+                      ref={returnRef}
+                      rows={3}
+                      required
+                      value={returnReason}
+                      onChange={(e) => {
+                        setReturnReason(e.target.value);
+                        if (returnError && e.target.value.trim()) setReturnError("");
+                      }}
+                      aria-invalid={returnError ? true : undefined}
+                      aria-describedby={returnError ? "return-err" : undefined}
+                      className={INPUT}
+                    />
+                    <span id="return-hint" className={HINT}>
+                      For example: a flaw in the weave, or the wrong length.
+                    </span>
+                    <FieldError id="return-err">{returnError}</FieldError>
+                  </label>
+                  <Button variant="primary" size="md" onClick={() => sendReturn(order.number)} className="w-fit">
                     Send return request
                   </Button>
                 </div>
@@ -205,7 +317,7 @@ function ReviewLinks({ order, token }: { order: Order; token: string }) {
   const products = order.items.filter((i) => (seen.has(i.productId) ? false : (seen.add(i.productId), true)));
   return (
     <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
-      <h2 className="text-lg font-semibold text-[var(--text-primary)]">Review what you bought</h2>
+      <h2 className="type-panel text-[var(--text-primary)]">Review what you bought</h2>
       <p className="mt-1 text-[15px] text-[var(--text-muted)]">
         Your review helps other families choose. It appears on the product page, marked Verified buyer, once our team
         has checked it.

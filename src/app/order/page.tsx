@@ -1,5 +1,6 @@
 import React, { Suspense } from "react";
 import type { Metadata } from "next";
+import { LoadingLine } from "@/components/ui/Notice";
 import { OrderConfirmedClient } from "@/components/order/OrderConfirmedClient";
 
 export const metadata: Metadata = {
@@ -11,8 +12,8 @@ export default function OrderPage() {
   return (
     <Suspense
       fallback={
-        <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-16 text-sm text-[var(--text-muted)]">
-          Loading your order…
+        <div className="container-page min-h-[60vh] py-16">
+          <LoadingLine>Loading your order…</LoadingLine>
         </div>
       }
     >

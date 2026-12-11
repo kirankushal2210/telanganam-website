@@ -26,7 +26,7 @@ export function BookPageClient() {
       defaultServingStyle={style}
       defaultDishes={dishes}
       defaultNotes={notes}
-      showDishPicker
+      dishMode="chips"
     />
   );
 }

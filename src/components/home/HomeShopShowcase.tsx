@@ -5,12 +5,20 @@ import Link from "next/link";
 import { buttonClasses } from "@/components/ui/Button";
 import { PRODUCTS, type Product, type ProductCategory } from "@/data/catalog";
 import { ProductGrid, ProductRow } from "@/components/shop/ProductRail";
+import { Reveal } from "@/components/ui/Reveal";
 import { useHiddenProducts } from "@/lib/store/hooks";
+import { useOnlinePayment } from "@/lib/payments/client";
+import { CheckIcon } from "@/components/brand/Icons";
 
 /* Home-page product blocks, from real catalog data only.
    - CategoryTabs: one tab per category (each keeps one photo shape),
      products marked `featured` first. A real tablist: arrow keys, Home, End.
-   - HomeProducts: a plain grid of a few products from some categories. */
+     With nothing to show it renders `empty` (Kitchen: HM-14).
+   - HomeProducts: a rail of a few products from some categories; with
+     `columns={3}` a rail on phones and a 3-column grid from 768px (P20).
+   - IfProducts: renders its children only while those categories have a
+     product to show (the Gifts band is hidden when empty).
+   - PaymentTrustFact: the trust row's payment fact (HM-22). */
 
 export interface ProductTab {
   id: ProductCategory | "all";
@@ -32,12 +40,16 @@ export function CategoryTabs({
   labelledBy,
   all,
   limit = 12,
+  empty = null,
 }: {
   tabs: ProductTab[];
   labelledBy: string;
-  // Adds an "All" tab first, with the products of every tab in one row
-  all?: { label: string; href: string };
+  // Adds an "All" tab first, with the products of every tab in one row;
+  // `viewAll` is its link text (HM-13), so it makes sense on its own
+  all?: { label: string; href: string; viewAll?: string };
   limit?: number;
+  // Shown instead of the tabs when no product can be shown
+  empty?: React.ReactNode;
 }) {
   const hidden = useHiddenProducts();
   const given = allTabs.filter((t) => productsIn(t, hidden, 1).length > 0);
@@ -47,7 +59,7 @@ export function CategoryTabs({
       : given;
   const [active, setActive] = useState(0);
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  if (tabs.length === 0) return null;
+  if (tabs.length === 0) return <>{empty}</>;
   const current = tabs[Math.min(active, tabs.length - 1)];
 
   const onKey = (e: React.KeyboardEvent, i: number) => {
@@ -97,7 +109,7 @@ export function CategoryTabs({
           href={current.href}
           className={buttonClasses({ variant: "quiet", className: "-mr-1" })}
         >
-          View all{current.id === "all" ? "" : ` ${current.label.toLowerCase()}`}
+          {current.id === "all" ? (all?.viewAll ?? "View all") : `View all ${current.label.toLowerCase()}`}
         </Link>
       </div>
       <div
@@ -107,7 +119,9 @@ export function CategoryTabs({
         tabIndex={0}
         className="mt-6 focus-visible:outline-offset-4"
       >
-        <ProductRow products={productsIn(current, hidden, limit)} label={`${current.label} products`} />
+        <Reveal>
+          <ProductRow products={productsIn(current, hidden, limit)} label={`${current.label} products`} />
+        </Reveal>
       </div>
     </div>
   );
@@ -117,10 +131,13 @@ export function HomeProducts({
   categories,
   limit = 10,
   columns = 4,
+  label = "Products",
 }: {
   categories: ProductCategory[];
   limit?: number;
   columns?: 3 | 4;
+  // Names the rail for screen readers (and its arrows: "Next {label}")
+  label?: string;
 }) {
   const hidden = useHiddenProducts();
   const products = PRODUCTS.filter((p) => categories.includes(p.category) && !hidden(p.id))
@@ -130,15 +147,41 @@ export function HomeProducts({
   // Three cards: a sideways row on phones (a 2-column grid would leave the
   // third card alone), three across from tablet width up
   return columns === 3 ? (
-    <>
+    <Reveal>
       <div className="md:hidden">
-        <ProductRow products={products} label="products" />
+        <ProductRow products={products} label={label} />
       </div>
       <div className="hidden md:block">
         <ProductGrid products={products} columns={3} />
       </div>
-    </>
+    </Reveal>
   ) : (
-    <ProductRow products={products} label="products" />
+    <Reveal>
+      <ProductRow products={products} label={label} />
+    </Reveal>
+  );
+}
+
+export function IfProducts({ categories, children }: { categories: ProductCategory[]; children: React.ReactNode }) {
+  const hidden = useHiddenProducts();
+  const any = PRODUCTS.some((p) => categories.includes(p.category) && !hidden(p.id));
+  return any ? <>{children}</> : null;
+}
+
+// HM-22: how paying works. Until the server answers, and while online
+// payment is off, the UPI-link wording (the default today)
+export function PaymentTrustFact() {
+  const online = useOnlinePayment();
+  const [title, body] = online?.enabled
+    ? ["Pay by UPI, card or net banking", "At checkout."]
+    : ["Pay by UPI link", "Place your order now. Our team confirms it and sends a UPI payment link."];
+  return (
+    <li className="flex gap-3">
+      <CheckIcon className="mt-1 w-[18px] h-[18px] shrink-0 text-[var(--ink)]" />
+      <div>
+        <p className="font-semibold text-[var(--text-primary)]">{title}</p>
+        <p className="mt-1 text-sm leading-[1.55] text-[var(--text-muted)]">{body}</p>
+      </div>
+    </li>
   );
 }

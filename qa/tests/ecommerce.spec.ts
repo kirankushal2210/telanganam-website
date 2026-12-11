@@ -15,7 +15,7 @@ async function addFromProduct(page: Page, slug: string, size: string, qty = 1) {
   await settle(page);
   await page.getByRole("radiogroup", { name: "Pack size" }).getByRole("radio", { name: new RegExp(`^${size}`) }).click();
   for (let i = 1; i < qty; i++) await page.getByRole("button", { name: "Increase quantity" }).click();
-  await page.getByRole("button", { name: /^Add to bag$/ }).first().click();
+  await page.getByRole("button", { name: /^Add to bag · ₹/ }).first().click();
   await page.keyboard.press("Escape").catch(() => {});
 }
 
@@ -42,7 +42,7 @@ test.describe("@ecommerce Catalogue", () => {
     const sizes = page.getByRole("radiogroup", { name: "Pack size" }).getByRole("radio");
     expect(await sizes.count()).toBe(3);
     await page.getByRole("radiogroup", { name: "Pack size" }).getByRole("radio", { name: /^250 g/ }).click();
-    await expect(page.getByRole("button", { name: /^Add to bag$/ }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Add to bag · ₹/ }).first()).toBeVisible();
     await expect(page.locator("main")).toContainText("₹330");
     await evidence(page, "ecommerce", "product-250g-selected");
   });
@@ -106,7 +106,8 @@ test.describe("@ecommerce Bag and wishlist", () => {
     await expect(page.locator("header [aria-label^='Wishlist']").first()).toHaveAttribute("aria-label", /1 item/);
     await page.goto("/wishlist");
     await expect(page.locator("main")).toContainText("Mutton Masala");
-    await page.getByRole("button", { name: /remove/i }).first().click();
+    // The heart keeps one name ("Save … to wishlist", WL-6); pressing it again removes
+    await page.getByRole("button", { name: "Save Mutton Masala to wishlist" }).click();
     await expect(page.locator("main")).toContainText("Nothing saved yet");
   });
 

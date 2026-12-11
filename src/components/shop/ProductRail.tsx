@@ -14,16 +14,18 @@ import { WishlistButton } from "@/components/shop/WishlistButton";
 import { VegMark } from "@/components/shop/VegMark";
 import { Button } from "@/components/ui/Button";
 import { flyTo } from "@/lib/fly-to-bag";
+import { announce } from "@/lib/announce";
 
-/* The product card used everywhere: photo first (1:1 for food and gifts,
-   4:5 for handlooms, 8px corners, slow zoom on hover), then name, one line
-   of description, the chosen size's real price with its price per 100 g,
-   the size choice and an outlined (secondary) Add to bag that turns into a
-   charcoal quantity stepper. Card buttons stay secondary on purpose: a grid
-   of 8–20 terracotta buttons would leave nothing standing out (Von
-   Restorff); terracotta is kept for the one main action of a page. No box around the card: a grid of cards reads as a
-   shelf of products, not a page of panels. States come from real stock:
-   loading, sold out, only N left, and "all available stock is in your bag". */
+/* The product card used everywhere (spec §3): no box, no shadow. One link
+   wraps the photo, the name and the line (fix 1), so the tap target is the
+   whole top of the card and a screen reader hears one link. The heart, size
+   choice and Add to bag stay outside it. The line may run to two lines (fix
+   2). Size chips are only used when each can be 44px wide; otherwise a 48px
+   select (fix 3). Card buttons stay secondary on purpose: a grid of 8–20
+   terracotta buttons would leave nothing standing out (Von Restorff);
+   terracotta is for the one main action of a page. States come from real
+   stock: loading, sold out, only N left, and "all available stock is in your
+   bag". */
 
 export const imageRatioFor = (p: Product) => (p.category === "handlooms" ? "aspect-[4/5]" : "aspect-square");
 
@@ -50,11 +52,15 @@ export function ProductTile({
   const loading = available === null;
   const atLimit = available !== null && qty >= Math.min(available, SITE_CONFIG.maxQtyPerLine);
   const unpriced = typeof price !== "number";
-  // Up to three sizes as chips with the short measure ("250 g", "6.2 m");
-  // a select (16px) only for more than three
-  const sizesAsChips = product.variants.length > 1 && product.variants.length <= 3;
-  const longSizes = product.variants.some((v) => v.weightOrMeasure.length > 6);
+  // Sizes as chips (15px, may wrap to 2 lines, never under 44px wide) only
+  // when the labels are short enough for the card: up to 3 sizes, and no
+  // label longer than 7 characters with 3 chips or 12 with 2. Anything else
+  // is the 48px select.
+  const longest = Math.max(...product.variants.map((v) => v.weightOrMeasure.length));
+  const sizesAsChips =
+    product.variants.length > 1 && product.variants.length <= 3 && longest <= (product.variants.length === 3 ? 7 : 12);
   const href = `/shop/${product.slug}`;
+  const altPhoto = product.gallery?.[0];
 
   const add = (fromButton = false) => {
     setNotice("");
@@ -80,44 +86,51 @@ export function ProductTile({
       unitLabel: variant.unitLabel,
       price,
     });
+    // CD-2: said once in the shared polite region
+    announce(`Added ${product.name}, ${variant.weightOrMeasure}, to your bag.`);
   };
 
   const perUnit = pricePer100g(price, variant.weightOrMeasure);
 
   return (
-    <article className={`${className} product-card relative flex flex-col`}>
-      <div ref={mediaRef} className="card-media relative overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]">
-        <Link href={href} tabIndex={-1} aria-hidden="true" className={`relative block ${imageRatioFor(product)}`}>
-          <Image
-            src={product.image}
-            alt=""
-            fill
-            preload={priority}
-            sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 340px"
-            className="object-cover"
-          />
-        </Link>
-        <WishlistButton productId={product.id} name={product.name} className="absolute right-2 top-2 z-10" />
-        {soldOut || low ? (
-          <span
-            className={`absolute left-2 top-2 rounded-[var(--radius-button)] px-2 py-1 text-[13px] font-semibold ${
-              soldOut ? "bg-[var(--ink)] text-[var(--on-ink)]" : "bg-[var(--surface)] text-[var(--text-primary)]"
-            }`}
-          >
-            {soldOut ? "Sold out" : `Only ${available} left`}
-          </span>
-        ) : null}
-      </div>
+    <article className={`${className} product-card relative flex min-w-0 flex-col`}>
+      <Link href={href} className="group/link block rounded-[var(--radius-card)] focus-visible:outline-offset-4">
+        <div ref={mediaRef} className="card-media relative overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]">
+          <div className={`relative ${imageRatioFor(product)}`}>
+            <Image
+              src={product.image}
+              alt=""
+              fill
+              preload={priority}
+              sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 340px"
+              className="object-cover"
+            />
+            {altPhoto ? (
+              <Image src={altPhoto} alt="" fill data-alt-photo="" sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 340px" className="object-cover" />
+            ) : null}
+          </div>
+        </div>
+        <div className="pt-4">
+          <h3 className="flex items-start gap-1.5 text-base font-semibold leading-snug text-[var(--text-primary)]">
+            {product.veg && showsVegMark(product) ? <VegMark kind={product.veg} compact size={14} className="mt-[3px] shrink-0" /> : null}
+            <span className="line-clamp-2 underline-offset-[3px] group-hover/link:underline group-focus-visible/link:underline">{product.name}</span>
+          </h3>
+          <p className="mt-2 line-clamp-2 text-sm leading-snug text-[var(--text-muted)]">{product.shortDesc}</p>
+        </div>
+      </Link>
 
-      <div className="flex flex-1 flex-col pt-3">
-        <h3 className="flex items-start gap-1.5 text-[15px] font-semibold leading-snug text-[var(--text-primary)]">
-          {product.veg && showsVegMark(product) ? <VegMark kind={product.veg} compact size={14} className="mt-[3px] shrink-0" /> : null}
-          <Link href={href} className="line-clamp-2 hover:underline underline-offset-2">
-            {product.name}
-          </Link>
-        </h3>
-        <p className="mt-1 line-clamp-1 text-sm text-[var(--text-muted)]">{product.shortDesc}</p>
+      <WishlistButton productId={product.id} name={product.name} className="absolute right-1 top-1 z-10" />
+      {soldOut || low ? (
+        <span
+          className={`absolute left-2 top-2 z-10 rounded-[var(--radius-button)] px-2 py-1 text-[13px] font-semibold ${
+            soldOut ? "bg-[var(--ink)] text-[var(--on-ink)]" : "bg-[var(--surface)] text-[var(--text-primary)]"
+          }`}
+        >
+          {soldOut ? "Sold out" : `Only ${available} left`}
+        </span>
+      ) : null}
 
+      <div className="flex flex-1 flex-col">
         <p aria-live="polite" className="mt-2 flex flex-wrap items-baseline gap-x-2 tabular-nums">
           <span className="text-[17px] font-semibold text-[var(--text-primary)]">{formatPrice(price)}</span>
           {perUnit ? <span className="text-xs text-[var(--text-muted)]">({perUnit})</span> : null}
@@ -139,7 +152,7 @@ export function ProductTile({
                     setVariantId(v.id);
                     setNotice("");
                   }}
-                  className={`min-w-0 flex-1 px-1 ${longSizes ? "whitespace-normal text-sm leading-tight" : ""}`}
+                  className="min-w-0 flex-1 whitespace-normal px-1 py-1 leading-[1.15]"
                 >
                   {v.weightOrMeasure}
                 </Button>
@@ -153,7 +166,7 @@ export function ProductTile({
                 setNotice("");
               }}
               aria-label={`${product.name} size`}
-              className="ui-field min-h-11 px-2"
+              className="ui-field"
             >
               {product.variants.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -177,7 +190,8 @@ export function ProductTile({
                 >
                   <MinusIcon className="w-5 h-5" />
                 </Button>
-                <span className="inline-flex items-center gap-1 text-[15px] font-semibold tabular-nums" aria-live="polite">
+                {/* The add itself is announced once by CD-2, so "Added" is not live */}
+                <span className="inline-flex items-center gap-1 text-[15px] font-semibold tabular-nums" aria-live={justAdded ? "off" : "polite"}>
                   {justAdded ? (
                     <>
                       <CheckIcon className="w-4 h-4" /> Added
@@ -204,6 +218,7 @@ export function ProductTile({
                 size="sm"
                 full
                 icon={<MessageIcon className="w-5 h-5" />}
+                aria-label={`Ask the price of ${product.name} on WhatsApp`}
                 onClick={() =>
                   dispatchWhatsApp(`Namaste Telanganam. Please share the price of ${product.name} (${variant.label}).`)
                 }
@@ -307,7 +322,7 @@ export function ProductRow({ products, label }: { products: Product[]; label: st
 
   // Floating arrows over the photos: icon buttons with a visible circle
   const ARROW =
-    "absolute top-[30%] z-10 rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[0_4px_14px_rgba(37,33,30,0.18)] hover:bg-[var(--ink)] hover:text-[var(--on-ink)]";
+    "absolute top-[30%] z-10 rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-float)] hover:bg-[var(--ink)] hover:text-[var(--on-ink)]";
 
   return (
     <div role="group" aria-label={label} className="relative">
@@ -318,7 +333,7 @@ export function ProductRow({ products, label }: { products: Product[]; label: st
         {products.map((product) => (
           <li
             key={product.id}
-            className="flex shrink-0 snap-start w-[calc((100%-0.75rem)/2)] md:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-3rem)/3)] xl:w-[calc((100%-4.5rem)/4)]"
+            className="flex shrink-0 snap-start w-[80%] min-[360px]:w-[calc((100%-0.75rem)/2)] md:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-3rem)/3)] xl:w-[calc((100%-4.5rem)/4)]"
           >
             <ProductTile product={product} className="w-full" />
           </li>

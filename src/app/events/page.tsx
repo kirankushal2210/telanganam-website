@@ -1,7 +1,6 @@
 import React from "react";
-import { ButtonLink } from "@/components/ui/Button";
 import type { Metadata } from "next";
-import { IkatBand } from "@/components/brand/IkatBand";
+import { ButtonLink } from "@/components/ui/Button";
 import { EventTiles } from "@/components/home/EventTiles";
 import { EVENTS_SECTION } from "@/data/sections";
 
@@ -15,30 +14,26 @@ export const metadata: Metadata = {
 export default function EventsPage() {
   return (
     <>
-      <IkatBand />
-      <section className="py-12 sm:py-16">
-        <div className="mx-auto max-w-[1180px] px-4 sm:px-8">
-          <header className="max-w-2xl mb-8">
-            <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-              <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[var(--text-primary)]">
-                {EVENTS_SECTION.label}
-              </h1>
-            </div>
-            <p className="mt-3 text-[var(--text-muted)]">{EVENTS_SECTION.line}</p>
-          </header>
-
-          <EventTiles headingLevel="h2" firstOnScreen />
-
-          <div className="mt-12 pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <p className="text-sm text-[var(--text-muted)] max-w-xl">
-              Not sure what you need? Tell us the date and the number of guests, and we&apos;ll put together catering, a festival or artists for you.
-            </p>
-            <ButtonLink href="/book" variant="primary" size="md" className="shrink-0">
-              Send an enquiry
-            </ButtonLink>
-          </div>
+      <div className="container-page pt-4 sm:pt-6">
+        <h1 className="type-editorial-xl mt-2">{EVENTS_SECTION.label}</h1>
+        <p className="mt-4 max-w-[var(--measure)] text-[17px] leading-[1.6] text-[var(--text-muted)]">{EVENTS_SECTION.line}</p>
+        {/* Audit #16: the enquiry line and its button sit under the heading,
+            on the first screen, instead of at the foot of the page */}
+        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+          <p className="max-w-[var(--measure)] flex-[1_1_22rem] text-[15px] leading-normal text-[var(--text-muted)]">
+            Not sure what you need? Tell us the date and the number of guests, and we&apos;ll put together catering, a
+            festival or artists for you.
+          </p>
+          <ButtonLink href="/book" variant="primary" size="md" className="shrink-0">
+            Send an enquiry
+          </ButtonLink>
         </div>
-      </section>
+      </div>
+
+      <div className="container-page pt-8 pb-[var(--section-y)] lg:pt-12">
+        <EventTiles headingLevel="h2" firstOnScreen />
+        <div className="ikat-rule mt-[var(--section-y)]" aria-hidden="true" />
+      </div>
     </>
   );
 }
