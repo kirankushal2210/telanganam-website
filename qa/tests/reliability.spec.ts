@@ -66,7 +66,7 @@ test.describe("@reliability Broken data and failed services", () => {
   test("India Post down: checkout still lets the customer type city and state", async ({ page }) => {
     await page.route("**/api/pincode**", (r) => r.abort("failed"));
     await page.goto("/shop/mutton-masala");
-    await page.getByRole("button", { name: /^Add to bag$/ }).first().click();
+    await page.getByRole("button", { name: /^Add to bag · ₹/ }).first().click();
     await page.goto("/checkout");
     await page.getByLabel(/PIN code/).fill("400001");
     await page.getByLabel(/City or town/).fill("Mumbai");
@@ -78,7 +78,7 @@ test.describe("@reliability Broken data and failed services", () => {
     localOnly(testInfo);
     await page.route("**/api/quote", (r) => r.abort("failed"));
     await page.goto("/shop/mutton-masala");
-    await page.getByRole("button", { name: /^Add to bag$/ }).first().click();
+    await page.getByRole("button", { name: /^Add to bag · ₹/ }).first().click();
     await page.goto("/checkout");
     await page.getByLabel(/Full name/).fill("QA Test");
     await page.getByLabel(/Mobile/).first().fill("9876543210");

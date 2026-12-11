@@ -48,7 +48,7 @@ test("@crossbrowser banner loop: other pictures load after the first and the sli
 test("@crossbrowser product to bag", async ({ page, watch }, testInfo) => {
   await page.goto("/shop/mutton-masala");
   await page.getByRole("radiogroup", { name: "Pack size" }).getByRole("radio", { name: /^250 g/ }).click();
-  await page.getByRole("button", { name: /^Add to bag$/ }).first().click();
+  await page.getByRole("button", { name: /^Add to bag · ₹/ }).first().click();
   await expect(page.locator("header [aria-label^='Open shopping bag']").first()).toHaveAttribute("aria-label", /1 item/);
   await page.goto("/cart");
   await expect(page.locator("main")).toContainText("₹330");
@@ -58,7 +58,7 @@ test("@crossbrowser product to bag", async ({ page, watch }, testInfo) => {
 
 test("@crossbrowser checkout form and booking form render", async ({ page, watch }, testInfo) => {
   await page.goto("/shop/mutton-masala");
-  await page.getByRole("button", { name: /^Add to bag$/ }).first().click();
+  await page.getByRole("button", { name: /^Add to bag · ₹/ }).first().click();
   await page.goto("/checkout");
   await expect(page.getByLabel(/Full name/)).toBeVisible();
   await expect(page.getByRole("button", { name: /Place order/ })).toBeVisible();
