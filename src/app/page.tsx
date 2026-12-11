@@ -237,14 +237,14 @@ export default function HomePage() {
         </div>
       </nav>
 
-      {/* Events: deep earth band (P16). The one primary is the enquiry
+      {/* Events: light band (owner choice, P3 option). The one primary is the enquiry
           beside the heading; each service card keeps a secondary booking
           button that opens the form with that service chosen. */}
       <section
         aria-labelledby="events-heading"
         id="events"
         data-home-section="events"
-        className="band-deep section-y mt-[var(--section-y)]"
+        className="band-white section-y mt-[var(--section-y)]"
       >
         <div className="container-page">
           <div className="section-head grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12">
