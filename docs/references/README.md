@@ -39,9 +39,9 @@ disagree, the one higher in the table wins, and the clash goes to the owner
 ## Owner decisions (10 December 2026, checkpoint 0)
 These override DESIGN.md and the current code for the redesign:
 1. **Reference:** Tjori for visual direction; DESIGN.md's commerce rules stay.
-2. **Headings:** Cormorant Garamond for large editorial headings only
-   (self-hosted via next/font); DM Sans for everything else. Cinzel stays
-   wherever it is used today.
+2. **Headings:** DM Sans everywhere, headings included (changed by the
+   owner on 11 December 2026; Cormorant is no longer loaded). The only serif
+   left is the lettering printed in the home banner pictures.
 3. **Background:** warm off-white #FCFAF8 page, white #FFFFFF cards.
 4. **Hero:** stays exactly as it is (full width, button on each picture),
    except: add a small, discreet pause / play button, and pause while

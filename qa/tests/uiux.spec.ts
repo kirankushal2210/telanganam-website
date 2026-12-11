@@ -30,7 +30,7 @@ for (const path of KEY_PAGES) {
     await testInfo.attach("design.json", { body: JSON.stringify(r, null, 2), contentType: "application/json" });
     expect.soft(r.brokenImages, "images that failed to load").toEqual([]);
     expect.soft(r.noAlt, "images without alt text").toEqual([]);
-    expect.soft(r.headingFonts.every((f) => /DM Sans|DM_Sans|Cormorant/i.test(f)), `heading fonts: ${r.headingFonts.join(", ")}`).toBe(true);
+    expect.soft(r.headingFonts.every((f) => /DM Sans|DM_Sans/i.test(f)), `heading fonts: ${r.headingFonts.join(", ")}`).toBe(true);
     expect.soft(r.cut, "buttons or links with cut-off text").toEqual([]);
     expect.soft(r.small, "tap targets smaller than 24×24 px on a phone (WCAG 2.5.8)").toEqual([]);
     expect.soft(r.telugu, "Telugu text is no longer shown on the storefront").toEqual([]);
