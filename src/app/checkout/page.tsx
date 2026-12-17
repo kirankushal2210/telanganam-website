@@ -459,7 +459,7 @@ export default function CheckoutPage() {
             Add something to your bag first: masalas, pindi vantalu, sarees or gift boxes.
           </p>
           <ButtonLink href="/food" variant="primary" size="md">
-            Shop Telanganam Kitchen
+            Shop Telangaanam Kitchen
           </ButtonLink>
         </div>
       </div>

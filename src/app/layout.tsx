@@ -55,16 +55,16 @@ export const metadata: Metadata = {
   // Turns relative links (canonical, share images) into full addresses
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Telanganam: everything Telangana, in one place",
-    template: "%s | Telanganam",
+    default: "Telangaanam: everything Telangana, in one place",
+    template: "%s | Telangaanam",
   },
   description:
-    "Telanganam D2C store and celebrations desk: stone-ground Telangana masalas, handmade pindi vantalu, Pochampally ikat handlooms, Telangana catering, dawath at home, Maisamma and Yellamma festivals, cultural events, and neera & padi stations.",
+    "Telangaanam D2C store and celebrations desk: stone-ground Telangana masalas, handmade pindi vantalu, Pochampally ikat handlooms, Telangana catering, dawath at home, Maisamma and Yellamma festivals, cultural events, and neera & padi stations.",
   // No fixed share title here: each page's own title and description are
   // used when its link is shared (the home page sets its own below)
   openGraph: {
     type: "website",
-    siteName: "Telanganam",
+    siteName: "Telangaanam",
     locale: "en_IN",
     // Preview picture when a link is shared on WhatsApp, Facebook or X
     images: [

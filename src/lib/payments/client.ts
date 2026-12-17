@@ -139,7 +139,7 @@ export async function payOrder(order: Order): Promise<PayResult> {
       key: created.keyId,
       amount: created.amount,
       currency: "INR",
-      name: "Telanganam",
+      name: "Telangaanam",
       description: `Order ${order.number}`,
       order_id: created.rzpOrderId,
       prefill: { name: order.customer.name, contact: order.customer.phone, email: order.customer.email || undefined },

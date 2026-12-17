@@ -8,7 +8,7 @@ import { ContactWhatsApp } from "@/components/legal/ContactWhatsApp";
 
 export const metadata: Metadata = {
   title: "Sign in",
-  description: "Sign in to Telanganam with a code sent to your email to see your orders.",
+  description: "Sign in to Telangaanam with a code sent to your email to see your orders.",
   robots: { index: false, follow: false },
 };
 

@@ -106,8 +106,8 @@ export function ProductDetailClient({
   const askOnWhatsApp = (bulk: boolean) =>
     dispatchWhatsApp(
       bulk
-        ? `Namaste Telanganam. I would like a bulk or festival box quote for:\n- ${product.name} (${variant.label})\n\nPlease share bulk pricing and dispatch timeline.`
-        : `Namaste Telanganam. Please share the price of ${product.name} (${variant.label}).`,
+        ? `Namaste Telangaanam. I would like a bulk or festival box quote for:\n- ${product.name} (${variant.label})\n\nPlease share bulk pricing and dispatch timeline.`
+        : `Namaste Telangaanam. Please share the price of ${product.name} (${variant.label}).`,
     );
 
   // Show the phone purchase bar only after the main button scrolls away
@@ -293,7 +293,7 @@ export function ProductDetailClient({
             size="md"
             icon={<MessageIcon className="w-5 h-5" />}
             onClick={() =>
-              dispatchWhatsApp(`Namaste Telanganam. I have a question about ${product.name} (${variant.weightOrMeasure}):`)
+              dispatchWhatsApp(`Namaste Telangaanam. I have a question about ${product.name} (${variant.weightOrMeasure}):`)
             }
             className="whitespace-normal text-left"
           >

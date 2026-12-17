@@ -59,7 +59,7 @@ export function OrderConfirmedClient() {
   const sendOnWhatsApp = () =>
     dispatchWhatsApp(
       [
-        `Namaste Telanganam. I placed order ${order.number} (${formatInr(order.total)}).`,
+        `Namaste Telangaanam. I placed order ${order.number} (${formatInr(order.total)}).`,
         ...order.items.map((i) => `• ${i.name} (${i.variantLabel}) × ${i.qty}`),
         `Name: ${order.customer.name}, ${order.customer.phone}`,
         ...(order.receipt ? [`Track: ${trackingLink(order.receipt)}`] : []),

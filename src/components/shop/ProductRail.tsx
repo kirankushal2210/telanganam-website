@@ -220,7 +220,7 @@ export function ProductTile({
                 icon={<MessageIcon className="w-5 h-5" />}
                 aria-label={`Ask the price of ${product.name} on WhatsApp`}
                 onClick={() =>
-                  dispatchWhatsApp(`Namaste Telanganam. Please share the price of ${product.name} (${variant.label}).`)
+                  dispatchWhatsApp(`Namaste Telangaanam. Please share the price of ${product.name} (${variant.label}).`)
                 }
               >
                 Ask price

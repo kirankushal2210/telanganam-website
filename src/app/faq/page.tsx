@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/faq" },
   title: "FAQ, Shelf Life, Handloom Care & Shipping",
   description:
-    "Answers about Telanganam masala shelf life, small-batch pindi vantalu freshness, Pochampally silk & cotton care, Hyderabad vs Pan-India shipping, and catering bookings.",
+    "Answers about Telangaanam masala shelf life, small-batch pindi vantalu freshness, Pochampally silk & cotton care, Hyderabad vs Pan-India shipping, and catering bookings.",
 };
 
 /* Every fact here comes from data/ (audit #9): shelf lives from the
@@ -73,7 +73,7 @@ function groups(): { id: string; title: string; items: Faq[] }[] {
       title: "Food",
       items: [
         {
-          q: "How are Telanganam masalas different from supermarket spice packets?",
+          q: "How are Telangaanam masalas different from supermarket spice packets?",
           a: [
             "We follow the kitchen standards of Pakka Telangana (SR Nagar and Kompally): whole spices are roasted and stone-ground in small batches in our own kitchen, with no fillers.",
           ],

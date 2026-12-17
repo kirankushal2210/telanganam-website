@@ -42,7 +42,7 @@ test.describe("@functional Navigation", () => {
   test("desktop menu reaches the four verticals and Our Story", async ({ page }) => {
     const nav = page.getByRole("navigation", { name: "Primary navigation" });
     // Each vertical is a button that opens a panel with a link to its section
-    const verticals: [string, string][] = [["Events", "/events"], ["Telanganam Kitchen", "/food"], ["Handlooms", "/handlooms"], ["Gifts", "/gifts"]];
+    const verticals: [string, string][] = [["Events", "/events"], ["Telangaanam Kitchen", "/food"], ["Handlooms", "/handlooms"], ["Gifts", "/gifts"]];
     for (const [name, href] of verticals) {
       await page.goto("/");
       const btn = nav.getByRole("button", { name, exact: true });

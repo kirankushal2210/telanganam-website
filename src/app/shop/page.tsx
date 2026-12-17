@@ -6,7 +6,7 @@ import { SHOP_BANNERS } from "@/data/banners";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/shop" },
-  title: "Shop Telanganam masalas, pindi vantalu and Pochampally handlooms",
+  title: "Shop Telangaanam masalas, pindi vantalu and Pochampally handlooms",
   description:
     "Buy authentic stone-ground Telangana masalas, handmade pindi vantalu (sakinalu, ariselu, chekkalu, sunnundalu), and Pochampally ikat silk & cotton handlooms online.",
 };

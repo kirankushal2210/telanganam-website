@@ -1,6 +1,6 @@
 import React from "react";
 
-/* Sub-category illustrations for the menu panels, drawn for Telanganam in
+/* Sub-category illustrations for the menu panels, drawn for Telangaanam in
    one forest-green line style with light fills. Decorative: the text label
    beside each one names the link. */
 

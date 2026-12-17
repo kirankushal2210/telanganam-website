@@ -380,7 +380,7 @@ export const FAMILY_BRANDS: FamilyBrand[] = [
   },
   {
     id: "telanganam",
-    name: "Telanganam",
+    name: "Telangaanam",
     te: "తెలంగాణం",
     role: "D2C pantry, handlooms & celebrations",
     description:

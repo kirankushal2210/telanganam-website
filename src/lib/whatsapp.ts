@@ -42,7 +42,7 @@ export function buildCartWhatsAppMessage(
     return `• ${item.name} (${item.variantLabel}) × ${item.qty}${linePrice}`;
   });
 
-  const sections = ["Namaste Telanganam. I would like to order:", ...lines];
+  const sections = ["Namaste Telangaanam. I would like to order:", ...lines];
 
   if (customer) {
     sections.push(
@@ -72,7 +72,7 @@ export function buildBookingWhatsAppMessage(payload: BookingMessagePayload): str
     : "Not decided";
 
   const lines = [
-    "Namaste Telanganam. I would like to enquire / book:",
+    "Namaste Telangaanam. I would like to enquire / book:",
     `Service: ${payload.service}`,
     `Date: ${formattedDate}`,
     `Guests: ${payload.guests?.trim() || "Not sure yet"}`,

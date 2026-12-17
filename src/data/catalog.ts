@@ -960,7 +960,7 @@ export const PRODUCTS: Product[] = [
   {
     slug: "telanganam-utsav-hamper",
     id: "telanganam-utsav-hamper",
-    name: "The Telanganam Utsav Trunk",
+    name: "The Telangaanam Utsav Trunk",
     te: "తెలంగాణం ఉత్సవ ట్రంక్",
     category: "combos",
     subType: "gift-box",

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/refund-policy" },
   title: "Refund and cancellation policy",
   description:
-    "How to cancel a Telanganam order, which items can be returned, and how refunds are paid.",
+    "How to cancel a Telangaanam order, which items can be returned, and how refunds are paid.",
 };
 
 export default function RefundPolicyPage() {

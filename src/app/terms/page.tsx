@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
   title: "Terms and conditions",
   description:
-    "The terms for buying from Telanganam: orders, prices, payment, delivery, cancellations, returns and event enquiries.",
+    "The terms for buying from Telangaanam: orders, prices, payment, delivery, cancellations, returns and event enquiries.",
 };
 
 export default function TermsPage() {
@@ -19,7 +19,7 @@ export default function TermsPage() {
       lastUpdated={policies.lastUpdated}
       intro={
         <p>
-          These terms apply when you use this website or buy from Telanganam. Telanganam is
+          These terms apply when you use this website or buy from Telangaanam. Telangaanam is
           run by <Fill value={legal.name} label="Legal business name" />
           {legal.type ? `, a ${legal.type}` : null}, registered at{" "}
           <Fill value={legal.registeredAddress} label="Registered address" />. By placing an order or sending an

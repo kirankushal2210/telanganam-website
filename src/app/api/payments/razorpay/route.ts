@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   }
   const number = String(b.number ?? "").toUpperCase();
   if (!/^TLG-\d{6}-\d{3,}[A-Z0-9]{0,6}$/.test(number)) {
-    return Response.json({ ok: false, error: "Not a Telanganam order number." }, { status: 422, headers: NO_STORE });
+    return Response.json({ ok: false, error: "Not a Telangaanam order number." }, { status: 422, headers: NO_STORE });
   }
   const input: QuoteInput = {
     lines: Array.isArray(b.lines)

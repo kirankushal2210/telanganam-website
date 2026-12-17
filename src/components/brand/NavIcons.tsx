@@ -1,6 +1,6 @@
 import React from "react";
 
-/* Small two-tone illustrations for the category menu, drawn for Telanganam
+/* Small two-tone illustrations for the category menu, drawn for Telangaanam
    (not emoji, so they look the same on every phone and computer):
      events    a dappu frame drum with its two sticks
      food      a clay handi with steam

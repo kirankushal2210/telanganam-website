@@ -53,7 +53,7 @@ export function checkReceiptRequest(raw: unknown, now: Date = new Date()): Check
   const c = (b.customer && typeof b.customer === "object" ? b.customer : {}) as Record<string, unknown>;
 
   const number = str(b.number, 40).toUpperCase();
-  if (!/^TLG-\d{6}-\d{3,}[A-Z0-9]{0,6}$/.test(number)) return { ok: false, error: "Not a Telanganam order number." };
+  if (!/^TLG-\d{6}-\d{3,}[A-Z0-9]{0,6}$/.test(number)) return { ok: false, error: "Not a Telangaanam order number." };
 
   const createdAt = str(b.createdAt, 40);
   const created = Date.parse(createdAt);

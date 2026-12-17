@@ -15,7 +15,7 @@ export function ContactWhatsApp() {
       variant="whatsappSolid"
       size="md"
       icon={<MessageIcon className="w-5 h-5" />}
-      onClick={() => dispatchWhatsApp("Namaste Telanganam. I have a question:")}
+      onClick={() => dispatchWhatsApp("Namaste Telangaanam. I have a question:")}
     >
       Message us on WhatsApp
     </Button>

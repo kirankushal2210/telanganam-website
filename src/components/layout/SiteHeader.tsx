@@ -19,7 +19,7 @@ import { Button, ButtonLink, buttonClasses } from "@/components/ui/Button";
 
 /* Two-row header (desktop):
      row 1  search field · logo (centre) · track order, bag
-     row 2  Events · Telanganam Kitchen · Handlooms · Gifts · Our Story, each
+     row 2  Events · Telangaanam Kitchen · Handlooms · Gifts · Our Story, each
             with its own small illustration, and a wide menu panel per group
    Both rows stay pinned at the top of the screen.
    Phones: menu button · logo · search, bag; the drawer lists the same order. */
@@ -50,7 +50,7 @@ function TrackIcon({ className = "w-5 h-5" }: { className?: string }) {
 }
 
 /* Beige strip at the very top: the four section tabs in the mandatory order
-   (CATEGORY_GROUPS: Events, Telanganam Kitchen, Handlooms, Gifts; the
+   (CATEGORY_GROUPS: Events, Telangaanam Kitchen, Handlooms, Gifts; the
    current one in black) with the delivery rule beside them. On phones the
    Kitchen tab says "Kitchen" so all four fit, and the delivery line sits
    under them. */

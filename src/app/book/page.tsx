@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/book" },
   title: "Book Catering, Dawath, Festival or Bulk Order",
   description:
-    "Tell Telanganam about your wedding, dawath at home, Maisamma or Yellamma festival, folk artist event, Neera/Padi station, or bulk pindi vantalu order.",
+    "Tell Telangaanam about your wedding, dawath at home, Maisamma or Yellamma festival, folk artist event, Neera/Padi station, or bulk pindi vantalu order.",
 };
 
 const STEPS = [

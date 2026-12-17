@@ -5,7 +5,7 @@ import { TrackOrderClient } from "@/components/order/TrackOrderClient";
 
 export const metadata: Metadata = {
   title: "Track your order",
-  description: "Check the status of your Telanganam order with your order number and mobile number.",
+  description: "Check the status of your Telangaanam order with your order number and mobile number.",
   alternates: { canonical: "/track" },
 };
 

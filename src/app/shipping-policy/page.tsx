@@ -10,7 +10,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/shipping-policy" },
   title: "Shipping and delivery policy",
   description:
-    "Where Telanganam delivers, delivery charges for Hyderabad, the rest of India and selected countries, dispatch, tracking and what to do if a parcel arrives damaged.",
+    "Where Telangaanam delivers, delivery charges for Hyderabad, the rest of India and selected countries, dispatch, tracking and what to do if a parcel arrives damaged.",
 };
 
 export default function ShippingPolicyPage() {

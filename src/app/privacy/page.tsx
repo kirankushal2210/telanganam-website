@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
   title: "Privacy policy",
   description:
-    "How Telanganam collects, uses, stores and protects your personal data, and the rights you have under India's Digital Personal Data Protection Act, 2023.",
+    "How Telangaanam collects, uses, stores and protects your personal data, and the rights you have under India's Digital Personal Data Protection Act, 2023.",
 };
 
 export default function PrivacyPage() {
@@ -19,7 +19,7 @@ export default function PrivacyPage() {
       lastUpdated={privacy.lastUpdated}
       intro={
         <p>
-          This policy explains what personal data Telanganam collects when you shop with us or send an enquiry, why we
+          This policy explains what personal data Telangaanam collects when you shop with us or send an enquiry, why we
           collect it, who we share it with, how long we keep it and the rights you have. It follows India&apos;s Digital
           Personal Data Protection Act, 2023 and the Digital Personal Data Protection Rules, 2025.
         </p>
@@ -27,7 +27,7 @@ export default function PrivacyPage() {
     >
       <h2 className={H2}>Who we are</h2>
       <p className={P}>
-        Telanganam is run by <Fill value={legal.name} label="Legal business name" />
+        Telangaanam is run by <Fill value={legal.name} label="Legal business name" />
         {legal.type ? `, a ${legal.type}` : null}, registered at{" "}
         <Fill value={legal.registeredAddress} label="Registered address" />. We sell Telangana masalas, pindi vantalu,
         handlooms and gift boxes, and arrange catering, festivals and folk artists, from {SITE_CONFIG.location}. For

@@ -289,7 +289,7 @@ export function CartDrawer() {
                     Add masalas, pindi vantalu, sarees or gift boxes and they&apos;ll appear here.
                   </p>
                   <ButtonLink href="/food" onClick={closeDrawer} variant="primary" size="md">
-                    Shop Telanganam Kitchen
+                    Shop Telangaanam Kitchen
                   </ButtonLink>
                   <ButtonLink href="/handlooms" onClick={closeDrawer} variant="quiet" className="mt-2">
                     Browse handlooms

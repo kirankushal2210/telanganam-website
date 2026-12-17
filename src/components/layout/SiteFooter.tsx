@@ -62,7 +62,7 @@ export function SiteFooter() {
           </p>
           <ul className="mt-5 space-y-1">
             <li>
-              <button type="button" onClick={() => dispatchWhatsApp("Namaste Telanganam.")} className={`${LINK} cursor-pointer`}>
+              <button type="button" onClick={() => dispatchWhatsApp("Namaste Telangaanam.")} className={`${LINK} cursor-pointer`}>
                 <MessageIcon className="w-5 h-5" />
                 WhatsApp us
               </button>

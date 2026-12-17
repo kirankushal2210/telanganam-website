@@ -5,7 +5,7 @@ import { ReviewForm } from "@/components/reviews/ReviewForm";
 
 export const metadata: Metadata = {
   title: "Write a review",
-  description: "Review a product you bought from Telanganam.",
+  description: "Review a product you bought from Telangaanam.",
   // Opened from a private order link: keep it out of search results
   robots: { index: false, follow: false },
 };

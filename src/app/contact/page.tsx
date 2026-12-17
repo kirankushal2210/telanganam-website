@@ -9,7 +9,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/contact" },
   title: "Contact us",
   description:
-    "Contact Telanganam about an order, a catering or festival enquiry, or anything else: WhatsApp, phone, email and our Hyderabad locations.",
+    "Contact Telangaanam about an order, a catering or festival enquiry, or anything else: WhatsApp, phone, email and our Hyderabad locations.",
 };
 
 export default function ContactPage() {

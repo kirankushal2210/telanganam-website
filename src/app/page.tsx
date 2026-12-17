@@ -18,12 +18,12 @@ import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Telanganam: everything Telangana, in one place",
+    title: "Telangaanam: everything Telangana, in one place",
     description:
       "Catering, festivals and cultural events, masalas, pindi vantalu, Pochampally handlooms and gift boxes from one Telangana family.",
     url: "/",
     type: "website",
-    siteName: "Telanganam",
+    siteName: "Telangaanam",
     locale: "en_IN",
     images: [
       {
@@ -291,7 +291,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Telanganam Kitchen: cream band, intro (HM-12), category tabs and a
+      {/* Telangaanam Kitchen: cream band, intro (HM-12), category tabs and a
           rail of real cards; with nothing to show, HM-14 and one link */}
       <section aria-labelledby="kitchen-heading" id="kitchen" data-home-section="kitchen" className="band-cream section-y">
         <div className="container-page">

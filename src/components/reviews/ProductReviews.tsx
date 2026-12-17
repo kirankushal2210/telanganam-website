@@ -189,7 +189,7 @@ export function ProductReviews({
                     </p>
                     {r.reply ? (
                       <div className="mt-3 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] px-4 py-3 text-sm">
-                        <p className="font-medium text-[var(--text-primary)]">Reply from Telanganam</p>
+                        <p className="font-medium text-[var(--text-primary)]">Reply from Telangaanam</p>
                         <p className="mt-1 whitespace-pre-line text-[var(--text-secondary)]">{r.reply.text}</p>
                       </div>
                     ) : null}

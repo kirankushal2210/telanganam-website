@@ -13,7 +13,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { NoMatchSuggestions } from "@/components/shop/NoMatchSuggestions";
 import { Reveal } from "@/components/ui/Reveal";
 
-/* Collection listing for Telanganam Kitchen, Handlooms, Gifts and All
+/* Collection listing for Telangaanam Kitchen, Handlooms, Gifts and All
    products / search. Every filter comes from real catalog fields and lives
    in the URL, so direct links, refresh and browser Back keep it:
      category  masalas | pindi-vantalu           (Kitchen)

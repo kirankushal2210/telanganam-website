@@ -292,17 +292,17 @@ try {
   check("Bag page shows the staff price", cartText.includes("₹150") && cartText.includes("Price changed from ₹145 to ₹150"));
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
 
-  // 6b. Mandatory hierarchy (DESIGN.md): Events → Telanganam Kitchen → Handlooms → Gifts
+  // 6b. Mandatory hierarchy (DESIGN.md): Events → Telangaanam Kitchen → Handlooms → Gifts
   await go("/");
-  const ORDER = "Events | Telanganam Kitchen | Handlooms | Gifts";
+  const ORDER = "Events | Telangaanam Kitchen | Handlooms | Gifts";
   const nav = await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button, nav[aria-label="Primary navigation"] [data-nav-item] > a')].map(a => a.textContent.trim()).join(" | ")`);
-  check("Menu reads Events | Telanganam Kitchen | Handlooms | Gifts | Our Story", nav === ORDER + " | Our Story", nav);
+  check("Menu reads Events | Telangaanam Kitchen | Handlooms | Gifts | Our Story", nav === ORDER + " | Our Story", nav);
   const tiles = await evaluate(`[...document.querySelectorAll("#sections h3")].map(h => h.textContent.trim()).join(" | ")`);
   check("Home category discovery runs Events, Kitchen, Handlooms, Gifts", tiles === ORDER, tiles === ORDER ? tiles : tiles + " || " + (await evaluate(`[...document.querySelectorAll("#sections")].map(n => n.parentElement.tagName + "#" + n.parentElement.id + "<" + n.parentElement.parentElement.tagName + "#" + n.parentElement.parentElement.id + (n.closest("[hidden]") ? "[hidden]" : "")).join(" ; ") + " mains=" + document.querySelectorAll("main").length + " url=" + location.href + " errs=" + ${JSON.stringify("")}`)) + " console=" + errors.slice(-3).join(" | "));
   const homeOrder = await evaluate(`[...document.querySelectorAll("[data-home-section]")].map(s => s.dataset.homeSection).join(",")`);
   check("Home sections 01–04 run events, kitchen, handlooms, gifts", homeOrder === "events,kitchen,handlooms,gifts", homeOrder);
-  const footerShop = await evaluate(`[...document.querySelectorAll('footer nav')].filter(n => n.querySelector("h2")).map(n => n.querySelector("h2").textContent.trim()).join(",") + " / " + [...document.querySelectorAll('nav[aria-label="Footer: Shop"] a')].map(a => a.textContent.trim()).filter(t => ["Telanganam Kitchen","Handlooms","Gifts"].includes(t)).join(",")`);
-  check("Footer puts Events first, then Kitchen, Handlooms, Gifts", footerShop.startsWith("Events,Shop") && footerShop.endsWith("Telanganam Kitchen,Handlooms,Gifts"), footerShop);
+  const footerShop = await evaluate(`[...document.querySelectorAll('footer nav')].filter(n => n.querySelector("h2")).map(n => n.querySelector("h2").textContent.trim()).join(",") + " / " + [...document.querySelectorAll('nav[aria-label="Footer: Shop"] a')].map(a => a.textContent.trim()).filter(t => ["Telangaanam Kitchen","Handlooms","Gifts"].includes(t)).join(",")`);
+  check("Footer puts Events first, then Kitchen, Handlooms, Gifts", footerShop.startsWith("Events,Shop") && footerShop.endsWith("Telangaanam Kitchen,Handlooms,Gifts"), footerShop);
   // Home banners: five pictures, the first loaded eagerly, no dots or arrows; they change on their own, and with the arrow keys
   const bannerState = () => evaluate(`(() => { const s = document.querySelector("[data-hero-banners]"); if (!s) return "none"; const slides = [...s.querySelectorAll("[aria-roledescription=slide]")]; const current = slides.findIndex(l => l.getAttribute("aria-hidden") !== "true"); const imgs = slides.map(l => l.querySelector("img")); return slides.length + ":" + current + ":" + (imgs[0]?.getAttribute("loading") !== "lazy") + ":" + (imgs[0]?.getAttribute("src") || "").includes("Hero%20banner") + ":" + s.querySelectorAll("button:not(.hero-pause)").length; })()`);
   check("Home opens on the original-taste banner, first of five, loaded eagerly, with no dots or arrows", (await bannerState()) === "5:0:true:true:0", await bannerState());
@@ -327,7 +327,7 @@ try {
   // Phone menu lists the four groups in the same order
   await evaluate(`document.querySelector('button[aria-label="Open menu"]').click()`);
   await sleep(300);
-  const drawerOrder = await evaluate(`(() => { const t = document.querySelector("#mobile-nav-drawer").textContent; const idx = ["Events","Telanganam Kitchen","Handlooms","Gifts"].map(w => t.indexOf(w)); return idx.join(","); })()`);
+  const drawerOrder = await evaluate(`(() => { const t = document.querySelector("#mobile-nav-drawer").textContent; const idx = ["Events","Telangaanam Kitchen","Handlooms","Gifts"].map(w => t.indexOf(w)); return idx.join(","); })()`);
   check("Phone menu runs Events, Kitchen, Handlooms, Gifts", drawerOrder.split(",").map(Number).every((n, i, a) => n >= 0 && (i === 0 || n > a[i - 1])), drawerOrder);
   await go("/");
 
@@ -390,7 +390,7 @@ try {
   await evaluate(`document.querySelector('button[aria-label^="Add to bag: Gadwal Saree"]').click()`);
   await sleep(300);
   await go("/gifts");
-  await evaluate(`document.querySelector('button[aria-label^="Add to bag: The Telanganam Utsav Trunk"]').click()`);
+  await evaluate(`document.querySelector('button[aria-label^="Add to bag: The Telangaanam Utsav Trunk"]').click()`);
   await sleep(300);
   const lines = (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`)).map((l) => l.variantId + "×" + l.qty).sort().join(", ");
   check("Cards add the chosen sizes as separate bag lines", lines === "gadwal-saree-silk×1, mutton-masala-250g×1, sakinalu-1kg×1, utsav-hamper-std×1", lines);
@@ -405,7 +405,7 @@ try {
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
   await go("/food");
   const food = await bodyText();
-  check("Telanganam Kitchen page shows masalas and pindi vantalu only", food.includes("Mutton Masala") && food.includes("Sakinalu") && !food.includes("Ikat Silk Saree"));
+  check("Telangaanam Kitchen page shows masalas and pindi vantalu only", food.includes("Mutton Masala") && food.includes("Sakinalu") && !food.includes("Ikat Silk Saree"));
   check("Pindi vantalu cards carry the vegetarian mark, masala cards do not", (await evaluate(`[...document.querySelectorAll('article svg[aria-label="Vegetarian"]')].filter(s => s.closest("article").offsetParent).length`)) === 8, await evaluate(`[...document.querySelectorAll('article svg[aria-label="Vegetarian"]')].filter(s => s.closest("article").offsetParent).length`));
   await go("/food?diet=non-veg");
   check("Non-veg filter explains that the masalas are spice blends", (await bodyText()).includes("Everything in our kitchen is vegetarian"));
@@ -531,15 +531,15 @@ try {
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await go("/");
   check("Desktop header has a search field in the top row", await evaluate(`Boolean(document.querySelector("#header-search"))`));
-  await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telanganam Kitchen")).click()`);
+  await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")).click()`);
   await sleep(300);
-  const panel = await evaluate(`(() => { const b = [...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telanganam Kitchen")); const p = document.getElementById(b.getAttribute("aria-controls")); return b.getAttribute("aria-expanded") + ":" + (!p.hidden) + ":" + Boolean(p.querySelector('a[href="/food?category=masalas"]')) + ":" + Boolean(p.querySelector("svg")) + ":" + Boolean(p.querySelector('a[href="/food"]')); })()`);
+  const panel = await evaluate(`(() => { const b = [...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")); const p = document.getElementById(b.getAttribute("aria-controls")); return b.getAttribute("aria-expanded") + ":" + (!p.hidden) + ":" + Boolean(p.querySelector('a[href="/food?category=masalas"]')) + ":" + Boolean(p.querySelector("svg")) + ":" + Boolean(p.querySelector('a[href="/food"]')); })()`);
   check("Kitchen menu panel opens with icon links and Shop all", panel === "true:true:true:true:true", panel);
-  await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telanganam Kitchen")).focus()`);
+  await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")).focus()`);
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await sleep(200);
-  check("Escape closes the panel and keeps focus on its button", await evaluate(`document.activeElement.getAttribute("aria-expanded") === "false" && document.activeElement.textContent.includes("Telanganam Kitchen")`));
+  check("Escape closes the panel and keeps focus on its button", await evaluate(`document.activeElement.getAttribute("aria-expanded") === "false" && document.activeElement.textContent.includes("Telangaanam Kitchen")`));
   // Product row arrows (reduced motion on, so the row jumps instead of gliding)
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await go("/");
@@ -667,7 +667,7 @@ try {
     await go("/shop/mutton-masala");
     let pdpReviews = "";
     for (let i = 0; i < 30 && !pdpReviews.includes("Tastes like home"); i++) { await sleep(250); pdpReviews = await bodyText(); }
-    check("Product page shows the review summary and the review", pdpReviews.includes("5.0") && pdpReviews.includes("1 verified review") && pdpReviews.includes("Verified buyer") && pdpReviews.includes("Reply from Telanganam"));
+    check("Product page shows the review summary and the review", pdpReviews.includes("5.0") && pdpReviews.includes("1 verified review") && pdpReviews.includes("Verified buyer") && pdpReviews.includes("Reply from Telangaanam"));
   }
   await evaluate(`localStorage.setItem("telanganam_store_v1", ${JSON.stringify(savedStore)})`);
   // Bag with a withdrawn item, a repeated line and broken entries

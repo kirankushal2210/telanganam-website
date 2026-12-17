@@ -19,7 +19,7 @@ function EnquiryCard({ enquiry }: { enquiry: Enquiry }) {
   const [note, setNote] = useState("");
   const phoneDigits = enquiry.phone.replace(/\D/g, "").slice(-10);
   const wa = encodeURIComponent(
-    `Namaste ${enquiry.name}, this is Telanganam about your ${enquiry.service} enquiry (${enquiry.ref}).`,
+    `Namaste ${enquiry.name}, this is Telangaanam about your ${enquiry.service} enquiry (${enquiry.ref}).`,
   );
 
   return (

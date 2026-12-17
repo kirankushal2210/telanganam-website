@@ -2,7 +2,7 @@ import { PRODUCTS, type ProductCategory } from "@/data/catalog";
 import type { SubIconName } from "@/components/brand/SubIcons";
 
 /* How the site is grouped, in this order everywhere (top menu, home page,
-   footer): 1 Events, 2 Telanganam Kitchen, 3 Handlooms, 4 Gifts.
+   footer): 1 Events, 2 Telangaanam Kitchen, 3 Handlooms, 4 Gifts.
    Change a section's name here and it changes on every page. */
 
 export interface EventPage {
@@ -65,7 +65,7 @@ export const SHOP_SECTIONS: ShopSection[] = [
   {
     id: "food",
     href: "/food",
-    label: "Telanganam Kitchen",
+    label: "Telangaanam Kitchen",
     te: "తెలంగాణ వంటిల్లు",
     line: "Stone-ground masalas and handmade pindi vantalu from our Hyderabad kitchens.",
     categories: ["masalas", "pindi-vantalu"],
@@ -111,7 +111,7 @@ export const KITCHEN_LINKS = [
   { href: "/food?category=pindi-vantalu", label: "Pindi Vantalu" },
 ];
 
-/* THE category order (DESIGN.md, mandatory): Events → Telanganam Kitchen →
+/* THE category order (DESIGN.md, mandatory): Events → Telangaanam Kitchen →
    Handlooms → Gifts. The top menu, phone menu, footer and home page all
    read this list, so the order lives in one place. */
 export interface CategoryGroup {

@@ -43,7 +43,7 @@ export async function generateMetadata({
     description: product.shortDesc,
     alternates: { canonical: path },
     openGraph: {
-      title: `${product.name} | Telanganam`,
+      title: `${product.name} | Telangaanam`,
       description: product.shortDesc,
       url: path,
       images: [{ url: product.image, alt: product.name }],
@@ -91,7 +91,7 @@ function productJsonLd(product: Product, categoryLabel: string) {
       image: productPhotos(product).map((src) => absoluteUrl(src)),
       sku: product.id,
       category: categoryLabel,
-      brand: { "@type": "Brand", name: "Telanganam" },
+      brand: { "@type": "Brand", name: "Telangaanam" },
       ...(offers ? { offers } : {}),
     },
     {

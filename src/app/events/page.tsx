@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/events" },
   title: "Events: Telangana catering, festivals and folk artists",
   description:
-    "Plan your occasion with Telanganam: Telangana catering and home dawaths, Maisamma, Yellamma and Bonalu festivals, and dappu and folk artists from the Telangana Dhaba stage.",
+    "Plan your occasion with Telangaanam: Telangana catering and home dawaths, Maisamma, Yellamma and Bonalu festivals, and dappu and folk artists from the Telangana Dhaba stage.",
 };
 
 export default function EventsPage() {

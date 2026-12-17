@@ -30,9 +30,9 @@ export default function GlobalError({
           padding: "16px",
         }}
       >
-        <title>Something went wrong | Telanganam</title>
+        <title>Something went wrong | Telangaanam</title>
         <main style={{ maxWidth: 520 }}>
-          <p style={{ margin: 0, fontSize: 14, color: "#cdb7a8" }}>Telanganam</p>
+          <p style={{ margin: 0, fontSize: 14, color: "#cdb7a8" }}>Telangaanam</p>
           <h1 style={{ margin: "8px 0 0", fontSize: 36, lineHeight: 1.15 }}>
             Something went wrong
           </h1>

@@ -7,9 +7,9 @@ import { FAMILY_BRANDS, PROOF_STATS } from "@/data/services";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/about" },
-  title: "Our family: Pakka Telangana, Telangana Dhaba and Telanganam",
+  title: "Our family: Pakka Telangana, Telangana Dhaba and Telangaanam",
   description:
-    "The story behind Telanganam — Pakka Telangana in SR Nagar and Kompally (opened 31 Oct 2025), Telangana Dhaba's ~300 folk artists, stone-ground masalas and Pochampally handlooms.",
+    "The story behind Telangaanam — Pakka Telangana in SR Nagar and Kompally (opened 31 Oct 2025), Telangana Dhaba's ~300 folk artists, stone-ground masalas and Pochampally handlooms.",
 };
 
 // Kitchen and weaver standards: facts from data/ only (owner decision 7)
@@ -41,7 +41,7 @@ export default function AboutPage() {
       <div className="container-page pt-4 pb-10 sm:pt-6">
         <h1 className="type-editorial-xl mt-2 max-w-[20ch]">One Telangana family of kitchens, folk stages &amp; craft looms</h1>
         <p className="mt-4 max-w-[var(--measure)] text-[17px] leading-[1.6] text-[var(--text-muted)]">
-          Telanganam brings what we serve at our restaurant tables and dhaba nights directly to your pantry, wardrobe, and
+          Telangaanam brings what we serve at our restaurant tables and dhaba nights directly to your pantry, wardrobe, and
           family celebrations, without middlemen.
         </p>
       </div>

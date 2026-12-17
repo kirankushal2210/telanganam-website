@@ -115,7 +115,7 @@ test.describe("@reliability Network and browser conditions", () => {
     const ctx = await browser.newContext({ javaScriptEnabled: false });
     const page = await ctx.newPage();
     await page.goto("/food");
-    await expect(page.locator("h1")).toContainText("Telanganam Kitchen");
+    await expect(page.locator("h1")).toContainText("Telangaanam Kitchen");
     await expect(page.locator("main")).toContainText("Mutton Masala");
     await ctx.close();
   });

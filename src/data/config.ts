@@ -1,5 +1,5 @@
 export const SITE_CONFIG = {
-  brandName: "Telanganam",
+  brandName: "Telangaanam",
   brandTelugu: "తెలంగాణం",
   tagline: "Everything Telangana, in one place.",
   taglineTelugu: "తెలంగాణ అంతా, ఒక్క చోట",
@@ -9,7 +9,7 @@ export const SITE_CONFIG = {
   phone: "",
   // Instagram page URL
   instagram: "",
-  // Customer support email, e.g. "hello@telanganam.in"
+  // Customer support email, e.g. "hello@telangaanam.com"
   email: "",
   // City & studio details
   location: "SR Nagar & Kompally, Hyderabad, Telangana",
@@ -27,7 +27,7 @@ export const SITE_CONFIG = {
   // business confirms it; used by order tracking and the returns policy.
   returnWindowDays: 7,
 
-  /* Checkout and order rules (see "Telanganam Cart and Checkout Logic").
+  /* Checkout and order rules (see "Telangaanam Cart and Checkout Logic").
      Suggested defaults until the business confirms them. */
   // Hours an order may wait for payment before it is cancelled and its
   // stock goes back (manual UPI links; becomes minutes with Razorpay)

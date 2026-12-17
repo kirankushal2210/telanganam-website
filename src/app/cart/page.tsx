@@ -196,7 +196,7 @@ export default function CartPage() {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <ButtonLink href="/food" variant="primary" size="md">
-              Shop Telanganam Kitchen
+              Shop Telangaanam Kitchen
             </ButtonLink>
             <ButtonLink href="/handlooms" variant="quiet" size="md">
               Browse handlooms
@@ -363,7 +363,7 @@ export default function CartPage() {
       {inBrowser && suggestions.length > 0 ? (
         <section aria-labelledby="more-heading" className="mt-16 lg:mt-[72px]">
           <h2 id="more-heading" className="type-editorial-m mb-5">
-            More from Telanganam Kitchen
+            More from Telangaanam Kitchen
           </h2>
           <ProductGrid products={suggestions} />
         </section>

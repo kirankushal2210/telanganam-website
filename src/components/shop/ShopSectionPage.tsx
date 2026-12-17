@@ -4,7 +4,7 @@ import type { ShopSection } from "@/data/sections";
 import { StillBanner, type HeroBanner } from "@/components/home/HeroBanners";
 import { SHOP_BANNERS } from "@/data/banners";
 
-/* One shop section page: Telanganam Kitchen, Handlooms or Gifts. The title
+/* One shop section page: Telangaanam Kitchen, Handlooms or Gifts. The title
    and the products come first (audit #6). The view follows the URL (e.g.
    ?category=masalas); while that loads, the same view without filters is
    shown, so the page does not jump.

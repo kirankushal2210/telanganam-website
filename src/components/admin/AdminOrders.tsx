@@ -60,7 +60,7 @@ function OrderDetail({ order, onClose }: { order: Order; onClose: () => void }) 
   const paid = order.payment === "paid";
 
   const waText = encodeURIComponent(
-    `Namaste ${order.customer.name}, this is Telanganam about your order ${order.number} (${formatInr(order.total)}).`,
+    `Namaste ${order.customer.name}, this is Telangaanam about your order ${order.number} (${formatInr(order.total)}).`,
   );
 
   return (
