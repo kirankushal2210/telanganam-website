@@ -4,6 +4,7 @@ import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { BackToTop } from "@/components/layout/BackToTop";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ConsentBanner } from "@/components/layout/ConsentBanner";
 import { CartDrawer } from "@/components/shop/CartDrawer";
@@ -46,7 +47,7 @@ const dmSans = DM_Sans({
 // Browser chrome colour on phones, matching the canvas in each theme
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fcfaf8" },
+    { media: "(prefers-color-scheme: light)", color: "#faf7f1" },
     { media: "(prefers-color-scheme: dark)", color: "#1f1411" },
   ],
 };
@@ -59,7 +60,7 @@ export const metadata: Metadata = {
     template: "%s | Telangaanam",
   },
   description:
-    "Telangaanam D2C store and celebrations desk: stone-ground Telangana masalas, handmade pindi vantalu, Pochampally ikat handlooms, Telangana catering, dawath at home, Maisamma and Yellamma festivals, cultural events, and neera & padi stations.",
+    "Stone-ground Telangana masalas, handmade pindi vantalu, Pochampally ikat handlooms and gift boxes, plus catering, festivals and folk artists for your event.",
   // No fixed share title here: each page's own title and description are
   // used when its link is shared (the home page sets its own below)
   openGraph: {
@@ -106,6 +107,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <SiteHeader accountsOn={supabasePublicConfig() !== null} />
             <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
             <SiteFooter />
+            <BackToTop />
             <CartDrawer />
             <WhatsAppPreviewModal />
             <ConsentBanner />

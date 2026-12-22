@@ -1,5 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
+import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { SITE_CONFIG } from "@/data/config";
@@ -154,18 +155,20 @@ export default function FaqPage() {
   const all = groups();
   return (
     <>
-      <div className="ikat-rule" aria-hidden="true" />
+      <CollectionHeader
+        crumbs={[{ href: "/", label: "Home" }, { label: "Questions and answers" }]}
+        title="Questions and answers"
+        description="Booking, freshness, fabric care, delivery and payment."
+      />
       <div className="container-page">
-        <div className="max-w-[960px] pt-4 pb-[var(--section-y)] sm:pt-6">
-          <h1 className="type-editorial-xl mt-2">Questions and answers</h1>
-
-          <div className="mt-10 grid gap-12">
+        <div className="pt-10 pb-[var(--section-y)] lg:pt-14">
+          <div className="grid gap-12 lg:gap-16">
             {all.map((g, gi) => (
-              <section key={g.id} aria-labelledby={`faq-${g.id}`}>
-                <h2 id={`faq-${g.id}`} className="type-panel mb-2">
+              <section key={g.id} aria-labelledby={`faq-${g.id}`} className="lg:grid lg:grid-cols-12 lg:gap-12">
+                <h2 id={`faq-${g.id}`} className="type-panel mb-2 lg:col-span-4 lg:pt-3">
                   {g.title}
                 </h2>
-                <ul className="max-w-[34rem] border-b border-[var(--border)] lg:max-w-[40rem]">
+                <ul className="border-b border-[var(--border)] lg:col-span-8">
                   {g.items.map((item, i) => (
                     <li key={item.q} className="border-t border-[var(--border)]">
                       {/* P17 disclosure inside an h3, so questions stay in
@@ -190,7 +193,7 @@ export default function FaqPage() {
           </div>
 
           {/* FQ-15 */}
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-4">
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-5 rounded-[var(--radius-editorial)] bg-[var(--surface-cream)] p-6 sm:p-8">
             <p className="text-[17px] font-medium text-[var(--text-primary)]">Didn&apos;t find your answer?</p>
             <div className="flex flex-wrap items-center gap-3">
               <ButtonLink href="/shop" variant="primary" size="md">

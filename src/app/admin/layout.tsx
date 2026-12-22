@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { AdminShell } from "@/components/admin/AdminShell";
+import "./admin.css";
+import { AdminWorkspaceShell } from "@/app/admin/_components/AdminWorkspaceShell";
 
 export const metadata: Metadata = {
-  title: { default: "Staff admin", template: "%s · Staff admin | Telangaanam" },
+  title: { default: "Overview", template: "%s · Telanganam Admin" },
   robots: { index: false, follow: false },
 };
 
-export default function AdminLayout({ children }: LayoutProps<"/admin">) {
-  return <AdminShell>{children}</AdminShell>;
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
+  return <AdminWorkspaceShell>{children}</AdminWorkspaceShell>;
 }

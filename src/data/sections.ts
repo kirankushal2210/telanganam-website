@@ -12,6 +12,8 @@ export interface EventPage {
   te: string;
   line: string;
   image: string;
+  // Part of the photo to keep when it is cropped
+  focus?: string;
 }
 
 export const EVENT_PAGES: EventPage[] = [
@@ -38,6 +40,7 @@ export const EVENT_PAGES: EventPage[] = [
     te: "కళాకారులు",
     line: "Dappu, folk singers & storytellers",
     image: "/images/service-folk.jpg",
+    focus: "50% 0%",
   },
 ];
 

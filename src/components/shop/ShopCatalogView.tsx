@@ -201,7 +201,7 @@ export function CatalogView({
     : null;
 
   // Header follows the URL: a kitchen category or a search gets its own title
-  const header = useMemo(() => {
+  const header = useMemo((): { crumbs: Crumb[]; title: string; description: string; image?: string } => {
     const home: Crumb = { href: "/", label: "Home" };
     if (!section) {
       return query
@@ -214,6 +214,7 @@ export function CatalogView({
             crumbs: [home, { label: "All products" }],
             title: "All products",
             description: "Everything from our kitchen and our weavers, in one place.",
+            image: "/images/hero-telanganam.jpg",
           };
     }
     const cat = active.category ? CATEGORIES.find((c) => c.id === active.category) : undefined;
@@ -222,9 +223,10 @@ export function CatalogView({
         crumbs: [home, { href: section.href, label: section.label }, { label: SHORT_CATEGORY[cat.id] ?? cat.label }],
         title: SHORT_CATEGORY[cat.id] ?? cat.label,
         description: cat.description,
+        image: cat.id === "pindi-vantalu" ? "/images/sakinalu.jpg" : section.image,
       };
     }
-    return { crumbs: [home, { label: section.label }], title: section.label, description: section.line };
+    return { crumbs: [home, { label: section.label }], title: section.label, description: section.line, image: section.image };
   }, [section, query, active.category]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -429,10 +431,10 @@ export function CatalogView({
         </div>
 
         {/* Bulk orders (kept from the earlier shop page) */}
-        <div className="mt-16 pt-8 border-t border-[var(--border)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="mt-12 lg:mt-16 rounded-[var(--radius-editorial)] bg-[var(--surface-cream)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
-            <h2 className="font-sans text-lg font-semibold text-[var(--text-primary)]">Wedding favours &amp; bulk hampers</h2>
-            <p className="text-sm text-[var(--text-muted)] mt-1">
+            <h2 className="font-sans text-xl font-semibold text-[var(--text-primary)]">Wedding favours &amp; bulk hampers</h2>
+            <p className="text-[15px] text-[var(--text-muted)] mt-1">
               Pindi vantalu tins, masala boxes and ikat trunks for weddings and corporate gifting.
             </p>
           </div>
@@ -499,10 +501,10 @@ function FilterDrawer({
 
   return (
     <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-labelledby="filter-drawer-title">
-      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[var(--scrim)]" />
+      <div aria-hidden="true" onClick={onClose} className="scrim-in absolute inset-0 bg-[var(--scrim)]" />
       <div
         ref={panelRef}
-        className="absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[var(--radius-editorial)] bg-[var(--surface)] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+        className="sheet-in absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-[var(--radius-editorial)] bg-[var(--surface)] px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
       >
         <div className="flex items-center justify-between">
           <h2 id="filter-drawer-title" className="type-sub">

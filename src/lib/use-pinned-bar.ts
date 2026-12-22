@@ -12,15 +12,21 @@ export function usePinnedBarPadding(ref: RefObject<HTMLElement | null>, shown: b
     const el = ref.current;
     if (!shown || !el) {
       root.style.removeProperty("scroll-padding-bottom");
+      root.style.removeProperty("--pinned-bar-h");
       return;
     }
-    const set = () => root.style.setProperty("scroll-padding-bottom", `calc(${el.offsetHeight}px + env(safe-area-inset-bottom))`);
+    const set = () => {
+      root.style.setProperty("scroll-padding-bottom", `calc(${el.offsetHeight}px + env(safe-area-inset-bottom))`);
+      // The back-to-top button sits above the bar
+      root.style.setProperty("--pinned-bar-h", `${el.offsetHeight}px`);
+    };
     set();
     const ro = new ResizeObserver(set);
     ro.observe(el);
     return () => {
       ro.disconnect();
       root.style.removeProperty("scroll-padding-bottom");
+      root.style.removeProperty("--pinned-bar-h");
     };
   }, [ref, shown]);
 }

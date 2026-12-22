@@ -63,9 +63,9 @@ const SECTIONS = CATEGORY_GROUPS.map((g) => ({
 function TopStrip({ pathname }: { pathname: string }) {
   return (
     <section className="section-switch" aria-label="Shop sections and delivery">
-      <div className={`${CONTAINER} flex flex-col sm:flex-row sm:max-lg:flex-wrap sm:items-center gap-2 sm:gap-x-6 sm:gap-y-1 py-2`}>
+      <div className={`${CONTAINER} flex flex-col sm:flex-row sm:max-lg:flex-wrap sm:items-center gap-1.5 sm:gap-x-5 sm:gap-y-0.5 py-1`}>
         <nav aria-label="Sections">
-          <ul className="flex gap-1 min-[400px]:gap-2 sm:gap-3">
+          <ul className="flex gap-1 min-[400px]:gap-1.5 sm:gap-2">
             {SECTIONS.map((s) => {
               const active = isActive(pathname, s.href);
               return (
@@ -73,7 +73,7 @@ function TopStrip({ pathname }: { pathname: string }) {
                   <Link
                     href={s.href}
                     aria-current={active ? "page" : undefined}
-                    className={`section-switch-tab flex items-center justify-center h-11 px-2 sm:px-5 rounded-[var(--radius-button)] text-sm sm:text-[15px] transition-colors duration-150 ${active ? "is-active font-bold" : "font-medium"}`}
+                    className={`section-switch-tab flex items-center justify-center h-9 sm:h-7 px-2 sm:px-3.5 rounded-[var(--radius-button)] text-xs sm:text-[13px] leading-none transition-colors duration-150 ${active ? "is-active font-semibold" : "font-medium"}`}
                   >
                     {s.short !== s.label ? (
                       <>
@@ -242,7 +242,7 @@ function HeaderSearch() {
 }
 
 const ITEM =
-  "group inline-flex items-center gap-2 h-14 px-1 text-[14px] font-semibold uppercase tracking-[0.06em] transition-colors duration-150 cursor-pointer";
+  "group inline-flex items-center gap-1.5 h-11 px-1 text-[13px] font-semibold uppercase tracking-[0.06em] transition-colors duration-150 cursor-pointer";
 
 // Row-2 item with a wide panel: opens on hover, click or keyboard; Escape
 // closes it and returns focus; leaving the item or tabbing away closes it
@@ -295,10 +295,10 @@ function MegaItem({
         onClick={() => (open ? setOpen(false) : show())}
         className={`${ITEM} relative ${open || active ? "text-[var(--accent-text)]" : "text-[var(--text-primary)] hover:text-[var(--accent-text)]"}`}
       >
-        <NavIcon name={group.id as NavIconName} className="w-7 h-7" />
+        <NavIcon name={group.id as NavIconName} className="w-5 h-5" />
         <span>{group.label}</span>
         <Chevron open={open} />
-        {active ? <span aria-hidden="true" className="absolute inset-x-1 bottom-2 h-0.5 rounded-full bg-[var(--turmeric)]" /> : null}
+        {active ? <span aria-hidden="true" className="absolute inset-x-1 bottom-1.5 h-0.5 rounded-full bg-[var(--turmeric)]" /> : null}
       </button>
 
       {/* Panel spans the nav row; a small pointer sits under this item */}
@@ -381,7 +381,7 @@ function PrimaryNav({ pathname }: { pathname: string }) {
             aria-current={isActive(pathname, "/about") ? "page" : undefined}
             className={`${ITEM} ${isActive(pathname, "/about") ? "text-[var(--accent-text)]" : "text-[var(--text-primary)] hover:text-[var(--accent-text)]"}`}
           >
-            <NavIcon name="story" className="w-7 h-7" />
+            <NavIcon name="story" className="w-5 h-5" />
             <span>Our Story</span>
           </Link>
         </li>
@@ -610,7 +610,7 @@ export function SiteHeader({ accountsOn = false }: { accountsOn?: boolean }) {
       <header ref={headerRef} className="sticky top-0 z-40 top-band bg-[var(--surface)] border-b border-[var(--border)]">
         {/* Phones: menu, logo in the middle, icons. Desktop: logo on the left,
             then search, Track order and the icons on the right. */}
-        <div className={`${CONTAINER} h-16 lg:h-[76px] grid grid-cols-[1fr_auto_1fr] lg:grid-cols-[auto_1fr_auto] items-center gap-3`}>
+        <div className={`${CONTAINER} h-16 lg:h-[62px] grid grid-cols-[1fr_auto_1fr] lg:grid-cols-[auto_1fr_auto] items-center gap-3`}>
           <div className="flex items-center">
             <Button
               ref={menuButtonRef}
@@ -624,7 +624,7 @@ export function SiteHeader({ accountsOn = false }: { accountsOn?: boolean }) {
               <MenuIcon className="w-6 h-6" />
             </Button>
             <Link href="/" className="hidden lg:flex items-center min-h-11 rounded-[var(--radius-button)]" aria-label={`${SITE_CONFIG.brandName} home`}>
-              <span aria-hidden="true" className="logo-mark h-16" />
+              <span aria-hidden="true" className="logo-mark h-12" />
             </Link>
           </div>
 

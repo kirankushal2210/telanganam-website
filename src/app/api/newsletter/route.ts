@@ -1,7 +1,8 @@
 import type { NextRequest } from "next/server";
-import { timingSafeEqual } from "node:crypto";
 import { kvBackend } from "@/lib/kv";
 import { isEmail } from "@/lib/validate";
+import { keepInInbox, readInbox } from "@/lib/inbox";
+import { staffAllowed } from "@/lib/staff";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
 
 /* Newsletter sign-ups (footer form).
@@ -35,7 +36,9 @@ export async function POST(request: NextRequest) {
   }
   const db = kvBackend();
   if (!db) {
-    console.info("newsletter sign-up (no store connected)", { email, at: new Date().toISOString() });
+    if (!(await keepInInbox("newsletter", email, { email }))) {
+      console.info("newsletter sign-up (no store connected)", { email, at: new Date().toISOString() });
+    }
     return Response.json({ ok: true, status: "joined" }, { headers: NO_STORE });
   }
   try {
@@ -48,21 +51,18 @@ export async function POST(request: NextRequest) {
   }
 }
 
-function staffAllowed(request: NextRequest): boolean {
-  const key = process.env.STAFF_ADMIN_KEY || process.env.REVIEWS_ADMIN_KEY || "";
-  const sent = request.headers.get("x-staff-key") ?? "";
-  if (key.length < 16) return false;
-  const a = Buffer.from(sent);
-  const c = Buffer.from(key);
-  return a.length === c.length && timingSafeEqual(a, c);
-}
-
 export async function GET(request: NextRequest) {
-  if (!staffAllowed(request)) {
+  if (staffAllowed(request) !== true) {
     return Response.json({ ok: false, error: "Staff key needed." }, { status: 401, headers: NO_STORE });
   }
   const db = kvBackend();
-  if (!db) return Response.json({ ok: true, connected: false, subscribers: [] }, { headers: NO_STORE });
+  if (!db) {
+    const { connected, rows } = await readInbox("newsletter", 1000);
+    return Response.json(
+      { ok: true, connected, subscribers: rows.map((r) => ({ email: r.ref, joinedAt: r.createdAt })) },
+      { headers: NO_STORE },
+    );
+  }
   const [emails] = await db.run([["SMEMBERS", "nl:subscribers"]]);
   const list = ((emails as string[]) ?? []).sort();
   const [joined] = list.length ? await db.run([["HMGET", "nl:joined", ...list]]) : [[]];

@@ -1,20 +1,12 @@
 import React from "react";
 import Link from "next/link";
+import { CollectionHeader } from "@/components/shop/CollectionHeader";
 
 /* Shared layout for Contact and the policy pages (Terms, Shipping, Refund
    and cancellation, Privacy): a 760px column, text capped at --measure
-   (audit #21), h2 in DM Sans 20px. A detail the business hasn't given yet
-   shows as a visible gap (CN-2), never a guess. */
-
-export function Fill({ value, label }: { value: string; label: string }) {
-  return value ? (
-    <>{value}</>
-  ) : (
-    <span className="rounded-[var(--radius-button)] bg-[var(--accent-tint)] px-1.5 py-px font-medium text-[var(--accent-text)] [box-decoration-break:clone]">
-      [{label} to be confirmed]
-    </span>
-  );
-}
+   (audit #21), h2 in DM Sans 20px. A detail the business hasn't given yet is
+   left out of the sentence, never guessed; Admin > Dashboard lists what is
+   still missing. */
 
 export const H2 = "type-panel mt-10 mb-3";
 export const P = "max-w-[var(--measure)] text-[17px] leading-[1.65] text-[var(--text-muted)]";
@@ -33,26 +25,15 @@ export function PolicyPage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="container-page">
-      <article className="max-w-[760px] pt-4 pb-[var(--section-y)] sm:pt-6 [&_strong]:text-[var(--text-primary)] [&_b]:text-[var(--text-primary)]">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex flex-wrap items-center gap-x-1.5 text-sm text-[var(--text-muted)]">
-            <li>
-              <Link href="/" className="inline-flex min-h-11 items-center underline-offset-4 hover:text-[var(--text-primary)] hover:underline">
-                Home
-              </Link>
-            </li>
-            <li className="flex items-center gap-1.5">
-              <span aria-hidden="true">/</span>
-              <span aria-current="page" className="inline-flex min-h-11 items-center text-[var(--text-primary)]">
-                {title}
-              </span>
-            </li>
-          </ol>
-        </nav>
-        <h1 className="type-editorial-xl mt-2">{title}</h1>
-        {lastUpdated ? <p className="mt-3 text-sm text-[var(--text-muted)]">Last updated {lastUpdated}</p> : null}
-        <div className={`${P} mt-6`}>{intro}</div>
+    <>
+      <CollectionHeader
+        crumbs={[{ href: "/", label: "Home" }, { label: title }]}
+        title={title}
+        description={lastUpdated ? `Last updated ${lastUpdated}` : undefined}
+      />
+      <div className="container-page">
+      <article className="max-w-[760px] pt-8 pb-[var(--section-y)] lg:pt-10 [&_strong]:text-[var(--text-primary)] [&_b]:text-[var(--text-primary)]">
+        <div className={P}>{intro}</div>
         {children}
         <p className="mt-12 max-w-[var(--measure)] text-[15px] leading-[1.8] text-[var(--text-muted)]">
           See also: <Link href="/terms" className={LINK}>Terms and conditions</Link> ·{" "}
@@ -62,6 +43,7 @@ export function PolicyPage({
           <Link href="/contact" className={LINK}>Contact us</Link>
         </p>
       </article>
-    </div>
+      </div>
+    </>
   );
 }

@@ -20,7 +20,7 @@ import { ProductGrid } from "@/components/shop/ProductRail";
 import { ProductDetailClient } from "@/components/shop/ProductDetailClient";
 import { ProductGallery } from "@/components/shop/ProductGallery";
 import { VegMark } from "@/components/shop/VegMark";
-import { Fill } from "@/components/legal/PolicyPage";
+import { ArrowIcon, ChevronDownIcon } from "@/components/brand/Icons";
 import { ButtonLink } from "@/components/ui/Button";
 import { Reveal } from "@/components/ui/Reveal";
 import { Notice } from "@/components/ui/Notice";
@@ -38,13 +38,14 @@ export async function generateMetadata({
     return { title: "Product Not Found" };
   }
   const path = `/shop/${product.slug}`;
+  const description = `${product.shortDesc.replace(/\.$/, "")}. Buy ${product.name} online from Telangaanam.`;
   return {
     title: product.name,
-    description: product.shortDesc,
+    description,
     alternates: { canonical: path },
     openGraph: {
       title: `${product.name} | Telangaanam`,
-      description: product.shortDesc,
+      description,
       url: path,
       images: [{ url: product.image, alt: product.name }],
     },
@@ -155,7 +156,8 @@ export default async function ProductDetailPage({
   ].filter((row) => row.value);
 
   // Pack details the Legal Metrology and FSSAI rules ask an online shop to
-  // show: a detail the business hasn't given yet shows as a visible gap
+  // show. One the business hasn't given yet is left out here and listed in
+  // Admin > Dashboard: fill in data/config.ts before taking real orders
   const food = product.veg !== undefined;
   const legal = SITE_CONFIG.legal;
   const packInfo: { label: string; value: React.ReactNode }[] = [
@@ -170,20 +172,18 @@ export default async function ProductDetailPage({
               ? `Contains ${product.allergens.join(", ").toLowerCase()}`
               : "None of the listed ingredients is a common allergen",
           },
-          { label: "FSSAI licence", value: <Fill value={SITE_CONFIG.fssai} label="FSSAI licence number" /> },
+          ...(SITE_CONFIG.fssai ? [{ label: "FSSAI licence", value: SITE_CONFIG.fssai }] : []),
         ]
       : []),
-    { label: "Price", value: "MRP shown above, inclusive of all taxes" },
-    {
-      label: food ? "Manufactured and packed by" : "Marketed by",
-      value: (
-        <>
-          <Fill value={legal.name} label="Company name" />
-          {legal.name && legal.registeredAddress ? ", " : " "}
-          <Fill value={legal.registeredAddress} label="Address" />
-        </>
-      ),
-    },
+    { label: "Price", value: "The price shown is the MRP, inclusive of all taxes" },
+    ...(legal.name || legal.registeredAddress
+      ? [
+          {
+            label: food ? "Manufactured and packed by" : "Marketed by",
+            value: [legal.name, legal.registeredAddress].filter(Boolean).join(", "),
+          },
+        ]
+      : []),
     { label: "Country of origin", value: SITE_CONFIG.countryOfOrigin },
     ...(internationalEnabled()
       ? [
@@ -199,10 +199,8 @@ export default async function ProductDetailPage({
       label: "Consumer care",
       value: (
         <>
-          <Fill value={SITE_CONFIG.email} label="Email" />
-          {" · "}
-          <Fill value={SITE_CONFIG.phone} label="Phone" />
-          {" · "}
+          {SITE_CONFIG.email ? `${SITE_CONFIG.email} · ` : null}
+          {SITE_CONFIG.phone ? `${SITE_CONFIG.phone} · ` : null}
           <Link href="/contact" className="text-link">
             Contact page
           </Link>
@@ -252,10 +250,11 @@ export default async function ProductDetailPage({
         </ol>
       </nav>
 
-      <div className="mt-4 lg:mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-14 items-start">
-        {/* Media: main photo, plus thumbnails when the product has more;
-            sticky under the pinned header from 1024px */}
-        <figure className="lg:col-span-7 lg:sticky lg:top-[calc(var(--header-h,0px)+24px)]">
+      <div className="mt-4 lg:mt-6 grid grid-cols-1 lg:grid-cols-12 lg:grid-rows-[auto_1fr] gap-x-14 gap-y-8 lg:gap-y-10 items-start">
+        {/* Media: main photo, plus thumbnails when the product has more. From
+            1024px the details sit under it and the buying panel on the right
+            stays in view beside both */}
+        <figure className="min-w-0 lg:col-span-7">
           <ProductGallery
             photos={productPhotos(product)}
             alt={product.name}
@@ -276,7 +275,7 @@ export default async function ProductDetailPage({
           </figcaption>
         </figure>
 
-        <div className="lg:col-span-5 min-w-0 space-y-6">
+        <div className="min-w-0 space-y-6 lg:col-span-5 lg:col-start-8 lg:row-span-2 lg:row-start-1 lg:sticky lg:top-[calc(var(--header-h,0px)+24px)]">
           <div>
             <h1 className="type-commerce-h1 text-[var(--text-primary)]">{product.name}</h1>
             <p className="mt-2 text-base text-[var(--text-primary)]">{product.shortDesc}</p>
@@ -285,39 +284,36 @@ export default async function ProductDetailPage({
           {/* Price, size and Add to bag straight after the name, so the price
               is on the first phone screen; the longer story follows */}
           <ProductDetailClient product={product} section={{ href: section.href, label: section.label }} />
+        </div>
 
-          <p className="text-[15px] text-[var(--text-secondary)] leading-relaxed">{product.story}</p>
+        <div className="min-w-0 lg:col-span-7 lg:col-start-1 lg:row-start-2">
+          <h2 className="type-editorial-m">About this product</h2>
+          <p className="mt-3 max-w-[var(--measure)] text-[17px] leading-[1.65] text-[var(--text-muted)]">{product.story}</p>
 
-          <section aria-labelledby="details-heading" className="border-t border-[var(--border)] pt-5">
-            <h2 id="details-heading" className="font-sans text-base font-semibold text-[var(--text-primary)]">
-              Product details
-            </h2>
-            <dl className="mt-3 text-sm">
-              {details.map((row) => (
-                <div key={row.label} className="grid grid-cols-[38%_1fr] gap-4 border-b border-[var(--border)] py-3">
-                  <dt className="text-[var(--text-muted)]">{row.label}</dt>
-                  <dd className="text-[var(--text-primary)] leading-relaxed">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section aria-labelledby="pack-heading" className="border-t border-[var(--border)] pt-5">
-            <h2 id="pack-heading" className="font-sans text-base font-semibold text-[var(--text-primary)]">
-              Pack information
-            </h2>
-            <dl className="mt-3 text-sm">
-              {packInfo.map((row) => (
-                <div key={row.label} className="grid grid-cols-[38%_1fr] gap-4 border-b border-[var(--border)] py-3">
-                  <dt className="text-[var(--text-muted)]">{row.label}</dt>
-                  <dd className="text-[var(--text-primary)] leading-relaxed">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </section>
+          <div className="mt-8 grid gap-3">
+            {[
+              { title: "Product details", rows: details, open: true },
+              { title: "Pack information", rows: packInfo, open: false },
+            ].map((s) => (
+              <details key={s.title} open={s.open} className="ui-details overflow-hidden rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)]">
+                <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-3 px-4 sm:px-5">
+                  <h3 className="font-sans text-base font-semibold text-[var(--text-primary)]">{s.title}</h3>
+                  <ChevronDownIcon className="ui-disclosure-chevron h-5 w-5" />
+                </summary>
+                <dl className="px-4 pb-3 text-[15px] sm:px-5">
+                  {s.rows.map((row) => (
+                    <div key={row.label} className="grid grid-cols-[34%_1fr] gap-4 border-t border-[var(--border)] py-3">
+                      <dt className="text-[var(--text-muted)]">{row.label}</dt>
+                      <dd className="leading-relaxed text-[var(--text-primary)]">{row.value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </details>
+            ))}
+          </div>
 
           {/* Help box (PD-12, PD-13): info-notice styling (P17) */}
-          <section aria-labelledby="help-heading">
+          <section aria-labelledby="help-heading" className="mt-6">
             <Notice tone="info">
               <h2 id="help-heading" className="font-sans text-[15px] font-semibold text-[var(--text-primary)]">
                 Questions?
@@ -358,7 +354,7 @@ export default async function ProductDetailPage({
             <h2 id="related-heading" className="type-editorial-l">
               More in {category.label}
             </h2>
-            <ButtonLink href={categoryHref} variant="quiet" className="-mr-1">
+            <ButtonLink href={categoryHref} variant="quiet" className="-mr-1" iconAfter={<ArrowIcon />}>
               View all {category.label}
             </ButtonLink>
           </div>

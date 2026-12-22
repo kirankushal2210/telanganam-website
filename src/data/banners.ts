@@ -14,7 +14,7 @@ const ORIGINAL_TASTE: HeroBanner = {
   src: "/images/Hero banner.png",
   alt: "The original taste, celebrations and weaves of Telangana. Stone-ground masalas, handmade pindi vantalu, Pochampally ikat, gifts, catering, festivals and folk celebrations. A gift box, laddus, chakralu, chilli powder in a brass bowl, and folded ikat silk sarees.",
   href: "/shop",
-  cta: { label: "Shop all", at: { x: 50, y: 51.5, align: "center" }, atPhone: { x: 13, y: 76, align: "center" } },
+  cta: { label: "Shop all", at: { x: 50, y: 52.2, align: "center" }, atPhone: { x: 13, y: 76, align: "center" } },
   focus: "center",
 };
 

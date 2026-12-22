@@ -4,7 +4,7 @@ import Image from "next/image";
 import type { Metadata } from "next";
 import { CategoryTabs, HomeProducts, IfProducts, PaymentTrustFact } from "@/components/home/HomeShopShowcase";
 import { HeroBanners } from "@/components/home/HeroBanners";
-import { CollectionCards, type CollectionItem } from "@/components/home/CollectionCards";
+import { CollectionCards, RAIL, type CollectionItem } from "@/components/home/CollectionCards";
 import { Reveal } from "@/components/ui/Reveal";
 import { HOME_BANNERS } from "@/data/banners";
 import { CATEGORY_GROUPS, KITCHEN_LINKS, SHOP_SECTIONS } from "@/data/sections";
@@ -12,7 +12,9 @@ import { CATEGORIES, getProductBySlug } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
 import { SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
 import { receiptSecret } from "@/lib/receipt-server";
-import { CheckIcon } from "@/components/brand/Icons";
+import { TrustItem, TrustStrip } from "@/components/home/TrustStrip";
+import { ArrowIcon } from "@/components/brand/Icons";
+import { formatInr } from "@/lib/format";
 import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 
 export const metadata: Metadata = {
@@ -164,7 +166,7 @@ const STORIES: CollectionItem[] = [
   },
   {
     href: "/events/artists",
-    image: "/images/service-folk.jpg",
+    image: "/images/service-artists.jpg",
     title: "The Telangana Dhaba stage",
     line: "About 300 artists on the Telangana Dhaba stage in 3 months.",
     cue: "See the artists",
@@ -194,14 +196,17 @@ function PhotoCredit({ prefix = "" }: { prefix?: string }) {
 // receipt key is set, so without it the fact keeps today's words.
 function trustFacts() {
   return [
-    { title: categoryTagline("masalas"), body: "Masalas roasted and ground in small batches in Hyderabad." },
-    { title: categoryTagline("handlooms"), body: "Sarees, dupattas and fabric from Telangana's handloom towns." },
-    { title: "Prices include GST", body: "The delivery charge for your PIN code is shown before you order." },
     {
+      icon: "truck" as const,
+      title: "Free delivery",
+      body: `Over ${formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)} in Hyderabad, ${formatInr(SITE_CONFIG.freeDeliveryThresholdIndia)} across India.`,
+    },
+    { icon: "mortar" as const, title: categoryTagline("masalas"), body: "Roasted and ground in small batches." },
+    { icon: "loom" as const, title: categoryTagline("handlooms"), body: "Sarees, dupattas and fabric." },
+    {
+      icon: "track" as const,
       title: "Track every order",
-      body: receiptSecret()
-        ? "Your confirmation page gives you a tracking link that opens on any phone or computer."
-        : "Use your order number and mobile number on the tracking page.",
+      body: receiptSecret() ? "With a link that opens on any phone." : "With your order and mobile number.",
     },
   ];
 }
@@ -223,9 +228,16 @@ export default function HomePage() {
         <HeroBanners banners={HOME_BANNERS} />
       </section>
 
+      <TrustStrip>
+        {trustFacts().map((t) => (
+          <TrustItem key={t.title} {...t} />
+        ))}
+        <PaymentTrustFact />
+      </TrustStrip>
+
       {/* Category cards (P5), in the mandatory order (CATEGORY_GROUPS):
           photo, then name, craft line and cue below it, never on it */}
-      <nav aria-labelledby="sections-heading" id="sections" className="pt-[var(--section-y)]">
+      <nav aria-labelledby="sections-heading" id="sections" className="section-y">
         <div className="container-page">
           <div className="section-head text-center">
             <h2 id="sections-heading" className="type-editorial-l">
@@ -233,7 +245,6 @@ export default function HomePage() {
             </h2>
           </div>
           <CollectionCards items={CATEGORY_CARDS} ratio="4/5" columns={4} headingLevel="h3" />
-          <div aria-hidden="true" className="ikat-rule mt-[var(--section-y)]" />
         </div>
       </nav>
 
@@ -244,7 +255,7 @@ export default function HomePage() {
         aria-labelledby="events-heading"
         id="events"
         data-home-section="events"
-        className="band-white section-y mt-[var(--section-y)]"
+        className="band-white section-y"
       >
         <div className="container-page">
           <div className="section-head grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-12">
@@ -263,12 +274,12 @@ export default function HomePage() {
               </ButtonLink>
             </div>
           </div>
-          <Reveal as="ul" className="grid grid-cols-1 md:grid-cols-3 gap-x-4 gap-y-8 md:gap-x-6 lg:gap-x-8">
+          <Reveal as="ul" className={`${RAIL} grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6`}>
             {EVENT_SERVICES.map((s) => (
               <li
                 key={s.id}
                 data-page-theme="light"
-                className="media-card flex flex-col overflow-hidden rounded-[var(--radius-editorial)] border border-[var(--border)] bg-[var(--surface)]"
+                className="media-card raise-card"
               >
                 <div className="card-media relative aspect-[4/3] overflow-hidden bg-[var(--surface-subtle)]">
                   <Image src={s.image} alt={s.alt} fill sizes="(max-width: 767px) 100vw, 33vw" className="object-cover" />
@@ -280,7 +291,7 @@ export default function HomePage() {
                     <ButtonLink href={s.href} variant="secondary" size="md" full>
                       {s.cta}
                     </ButtonLink>
-                    <ButtonLink href={s.details} variant="quiet" className="-ml-1">
+                    <ButtonLink href={s.details} variant="quiet" className="-ml-1" iconAfter={<ArrowIcon />}>
                       {s.detailsLabel}
                     </ButtonLink>
                   </div>
@@ -331,7 +342,7 @@ export default function HomePage() {
                 Handlooms from Pochampally and Gadwal
               </h2>
             </div>
-            <ButtonLink href={handlooms.href} variant="quiet" className="-mr-1">
+            <ButtonLink href={handlooms.href} variant="quiet" className="-mr-1" iconAfter={<ArrowIcon />}>
               View all handlooms
             </ButtonLink>
           </div>
@@ -353,57 +364,53 @@ export default function HomePage() {
                 <PhotoCredit />
               </figcaption>
             </figure>
-            <p className="min-w-0 max-w-[46ch] text-[17px] leading-[1.6] text-[var(--text-muted)] lg:col-span-5">
-              {handlooms.line} Pochampally double ikat has its pattern dyed into the thread before weaving; Gadwal sarees
-              carry interlocked silk borders.
-            </p>
-          </Reveal>
-          <ul className="mb-8 flex flex-wrap gap-2 md:hidden" aria-label="Handloom collections">
-            {HANDLOOM_COLLECTIONS.map((c) => (
-              <li key={c.href}>
-                <Link href={c.href} className={buttonClasses({ variant: "chip", size: "sm" })}>
-                  {c.title}
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Reveal className="section-head hidden md:block">
-            <CollectionCards items={HANDLOOM_COLLECTIONS} ratio="4/3" columns={3} />
+            <div className="min-w-0 lg:col-span-5">
+              <p className="max-w-[46ch] text-[17px] leading-[1.6] text-[var(--text-muted)]">
+                {handlooms.line} Pochampally double ikat has its pattern dyed into the thread before weaving; Gadwal
+                sarees carry interlocked silk borders.
+              </p>
+              {/* The three collections as rows beside the photo */}
+              <ul className="mt-6 grid gap-1" aria-label="Handloom collections">
+                {HANDLOOM_COLLECTIONS.map((c) => (
+                  <li key={c.href}>
+                    <Link href={c.href} className="go-row">
+                      <span className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[var(--radius-button)] bg-[var(--surface-subtle)]">
+                        <Image src={c.image} alt="" fill sizes="72px" className="object-cover" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[17px] font-semibold leading-snug text-[var(--text-primary)]">{c.title}</span>
+                        <span className="mt-0.5 block text-sm leading-snug text-[var(--text-muted)]">{c.line}</span>
+                      </span>
+                      <ArrowIcon className="mr-1 !h-5 !w-5 text-[var(--accent-text)]" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </Reveal>
           <h3 className="sr-only">Handloom pieces</h3>
           <HomeProducts categories={handlooms.categories} label="Handloom pieces" />
         </div>
       </section>
 
-      {/* Gifts: turmeric band, 4 / 8 columns; shown only with gift boxes.
+      {/* Gifts: turmeric band, shown only with gift boxes.
           The three boxes are a rail on phones and a grid from 768px (P20). */}
       <IfProducts categories={gifts.categories}>
         <section aria-labelledby="gifts-heading" id="gifts" data-home-section="gifts" className="band-turmeric section-y">
-          <div className="container-page grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-4">
-              <h2 id="gifts-heading" className="type-editorial-l">
-                Gift boxes for weddings and festivals
-              </h2>
-              <p className="mt-4 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--text-muted)]">{gifts.line}</p>
-              <div className="card-media relative mt-6 aspect-[4/3] overflow-hidden rounded-[var(--radius-editorial)] bg-[var(--surface-subtle)]">
-                <Image
-                  src="/images/ikat-dupatta.jpg"
-                  alt="Pochampally ikat dupatta, folded"
-                  fill
-                  sizes="(max-width: 1023px) 100vw, 30vw"
-                  className="object-cover"
-                />
+          <div className="container-page">
+            <div className={HEAD}>
+              <div className="max-w-[46rem]">
+                <h2 id="gifts-heading" className="type-editorial-l">
+                  Gift boxes for weddings and festivals
+                </h2>
+                <p className="mt-3 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--text-muted)]">{gifts.line}</p>
               </div>
-              <div className="mt-4">
-                <ButtonLink href={gifts.href} variant="quiet" className="-ml-1">
-                  View all gift boxes
-                </ButtonLink>
-              </div>
+              <ButtonLink href={gifts.href} variant="quiet" className="-mr-1" iconAfter={<ArrowIcon />}>
+                View all gift boxes
+              </ButtonLink>
             </div>
-            <div className="lg:col-span-8">
-              <h3 className="sr-only">Gift boxes</h3>
-              <HomeProducts categories={gifts.categories} limit={3} columns={3} label="Gift boxes" />
-            </div>
+            <h3 className="sr-only">Gift boxes</h3>
+            <HomeProducts categories={gifts.categories} limit={3} columns={3} label="Gift boxes" />
           </div>
         </section>
       </IfProducts>
@@ -416,37 +423,13 @@ export default function HomePage() {
               Craft stories
             </h2>
           </div>
-          <Reveal>
-            <CollectionCards items={STORIES} ratio="3/2" columns={2} className="xl:grid-cols-4 xl:gap-x-6" />
-          </Reveal>
+          <CollectionCards items={STORIES} ratio="3/2" columns={2} rail className="xl:grid-cols-4 xl:gap-x-6" />
           <div className="mt-2">
             <PhotoCredit prefix="Gadwal saree story: " />
           </div>
         </div>
       </section>
 
-      {/* Trust row: facts that are true of the shop today (HM-20 to HM-22) */}
-      <section aria-labelledby="trust-heading" className="pb-[var(--section-y)]">
-        <div className="container-page">
-          <div className="border-y border-[var(--border)] py-8">
-            <h2 id="trust-heading" className="type-panel">
-              Good to know before you order
-            </h2>
-            <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-              {trustFacts().map((t) => (
-                <li key={t.title} className="flex gap-3">
-                  <CheckIcon className="mt-1 w-[18px] h-[18px] shrink-0 text-[var(--ink)]" />
-                  <div>
-                    <p className="font-semibold text-[var(--text-primary)]">{t.title}</p>
-                    <p className="mt-1 text-sm leading-[1.55] text-[var(--text-muted)]">{t.body}</p>
-                  </div>
-                </li>
-              ))}
-              <PaymentTrustFact />
-            </ul>
-          </div>
-        </div>
-      </section>
     </div>
   );
 }

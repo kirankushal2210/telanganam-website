@@ -1,7 +1,8 @@
 import React from "react";
+import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/data/config";
-import { Fill, H2, LINK, P, PolicyPage, UL } from "@/components/legal/PolicyPage";
+import { H2, LINK, P, PolicyPage, UL } from "@/components/legal/PolicyPage";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
@@ -27,9 +28,10 @@ export default function PrivacyPage() {
     >
       <h2 className={H2}>Who we are</h2>
       <p className={P}>
-        Telangaanam is run by <Fill value={legal.name} label="Legal business name" />
-        {legal.type ? `, a ${legal.type}` : null}, registered at{" "}
-        <Fill value={legal.registeredAddress} label="Registered address" />. We sell Telangana masalas, pindi vantalu,
+        {legal.name && legal.registeredAddress
+          ? `Telangaanam is run by ${legal.name}${legal.type ? `, a ${legal.type}` : ""}, registered at ${legal.registeredAddress}.`
+          : "Telangaanam is a Pakka Telangana family company."}{" "}
+        We sell Telangana masalas, pindi vantalu,
         handlooms and gift boxes, and arrange catering, festivals and folk artists, from {SITE_CONFIG.location}. For
         this data we are the &ldquo;data fiduciary&rdquo;: we decide how it is used.
       </p>
@@ -119,15 +121,19 @@ export default function PrivacyPage() {
 
       <h2 className={H2}>Contact and grievance officer</h2>
       <p className={P}>
-        For any privacy question, request or complaint, contact our grievance officer. We acknowledge every complaint within
-        48 hours and resolve it within one month.
+        For any privacy question, request or complaint, write to us through{" "}
+        <Link href="/contact" className={LINK}>Contact us</Link>
+        {officer.name ? " or contact our grievance officer" : ""}. We acknowledge every complaint within 48 hours and
+        resolve it within one month.
       </p>
-      <ul className={`${UL} mt-3`}>
-        <li>Name: <Fill value={officer.name} label="Name" />{officer.designation ? `, ${officer.designation}` : null}</li>
-        <li>Email: {officer.email ? <a className={LINK} href={`mailto:${officer.email}`}>{officer.email}</a> : <Fill value="" label="Email" />}</li>
-        <li>Phone: <Fill value={officer.phone} label="Phone" /></li>
-        <li>Address: <Fill value={legal.registeredAddress} label="Registered address" /></li>
-      </ul>
+      {officer.name ? (
+        <ul className={`${UL} mt-3`}>
+          <li>Name: {officer.name}{officer.designation ? `, ${officer.designation}` : null}</li>
+          {officer.email ? <li>Email: <a className={LINK} href={`mailto:${officer.email}`}>{officer.email}</a></li> : null}
+          {officer.phone ? <li>Phone: {officer.phone}</li> : null}
+          {legal.registeredAddress ? <li>Address: {legal.registeredAddress}</li> : null}
+        </ul>
+      ) : null}
 
       <h2 className={H2}>Changes to this policy</h2>
       <p className={P}>

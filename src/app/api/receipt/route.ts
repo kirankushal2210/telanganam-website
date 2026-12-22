@@ -1,10 +1,12 @@
 import type { NextRequest } from "next/server";
 import { checkReceiptRequest, receiptSecret, seal } from "@/lib/receipt-server";
+import { keepInInbox } from "@/lib/inbox";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
 
 /* Seals a just-placed order into a tracking link (see lib/receipt.ts). The
    server checks the order, prices it again from the catalogue, records the
-   order in the server log, and returns the sealed token. */
+   order in the server log and the shop's inbox (lib/inbox.ts), and returns
+   the sealed token. */
 
 const MAX_BODY = 32_000;
 const tooMany = rateLimiter(20, 10 * 60 * 1000);
@@ -37,5 +39,7 @@ export async function POST(request: NextRequest) {
     "[order]",
     JSON.stringify({ number: p.number, createdAt: p.createdAt, total: p.total, check: p.check, serverTotal: p.serverTotal, customer: p.customer, items: p.items, couponCode: p.couponCode }),
   );
-  return Response.json({ ok: true, token: seal(p, secret), check: p.check }, { headers: NO_STORE });
+  const token = seal(p, secret);
+  await keepInInbox("order", p.number, { receipt: p, token });
+  return Response.json({ ok: true, token, check: p.check }, { headers: NO_STORE });
 }

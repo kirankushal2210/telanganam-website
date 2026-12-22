@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { AdminProducts } from "@/components/admin/AdminProducts";
+import { ProductsIndex } from "@/components/admin/ProductsIndex";
 
-export const metadata: Metadata = { title: "Products & prices" };
+export const metadata: Metadata = { title: "Products" };
 
 export default function AdminProductsPage() {
-  return <AdminProducts />;
+  return <ProductsIndex />;
 }

@@ -10,6 +10,7 @@ import {
   findOrderForCustomer,
   requestReturn,
 } from "@/lib/store/orders";
+import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { OrderView } from "@/components/order/OrderView";
 import { normalisePhone } from "@/lib/validate";
 import { SITE_CONFIG } from "@/data/config";
@@ -128,14 +129,13 @@ export function TrackOrderClient() {
   const showingOrder = Boolean(order || linkedOnly);
 
   return (
-    <div className="container-page py-12 sm:py-16 space-y-8">
-      <header>
-        <h1 className="type-commerce-h1 text-[var(--text-primary)]">Track your order</h1>
-        <p className="mt-3 measure text-[var(--text-muted)]">
-          Your order number is on the confirmation page and in our WhatsApp message.
-        </p>
-      </header>
-
+    <>
+    <CollectionHeader
+      crumbs={[{ href: "/", label: "Home" }, { label: "Track your order" }]}
+      title="Track your order"
+      description={`Your order number is on the confirmation page${SITE_CONFIG.whatsapp ? " and in our WhatsApp message" : ""}.`}
+    />
+    <div className="container-page pt-8 pb-[var(--section-y)] lg:pt-10 space-y-8">
       <form onSubmit={handleTrack} noValidate className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 grid gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-start max-w-[860px]">
         <label className={LABEL}>
           Order number
@@ -306,6 +306,7 @@ export function TrackOrderClient() {
         </div>
       ) : null}
     </div>
+    </>
   );
 }
 

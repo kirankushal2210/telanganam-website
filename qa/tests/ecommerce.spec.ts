@@ -30,7 +30,8 @@ test.describe("@ecommerce Catalogue", () => {
       await page.goto(path);
       await settle(page);
       const cards = page.locator("main button[aria-label^='Add to bag:']");
-      expect(await cards.count()).toBeGreaterThan(0);
+      // Buttons get their names once stock has loaded, so wait for the first
+      await expect(cards.first()).toBeVisible();
       const names = (await cards.evaluateAll((b) => b.map((x) => x.getAttribute("aria-label")))).join(" | ");
       expect(names).toMatch(must);
       if (mustNot) expect(names).not.toMatch(mustNot);

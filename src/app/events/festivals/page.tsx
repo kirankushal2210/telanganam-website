@@ -3,13 +3,12 @@ import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
 import { CheckIcon } from "@/components/brand/Icons";
 import { Reveal } from "@/components/ui/Reveal";
-import { EventsTrail } from "@/components/home/EventTiles";
-import { StoryBlock } from "@/components/home/StoryBlock";
+import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { EVENT_PACKAGES, type EventPackage } from "@/data/services";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/events/festivals" },
-  title: "Cultural Events, Maisamma & Yellamma Festivals & Live Stations",
+  title: "Maisamma & Yellamma festivals, cultural nights",
   description:
     "Book Maisamma & Yellamma festivals end to end, Telangana folk artists and dappu nights, Bathukamma & Bonalu celebrations, and live Neera & Padi stations.",
 };
@@ -81,28 +80,21 @@ export default function FestivalsPage() {
 
   return (
     <>
-      <div className="container-page pt-4 pb-[var(--section-y)] sm:pt-6">
-        <EventsTrail current="Festivals" />
-        <StoryBlock
-          variant="hero"
-          className="pt-2"
-          image="/images/events.jpg"
-          alt="Telangana dappu performers and courtyard cultural night"
-          priority
-          title="Festivals, cultural nights & live stations"
-          body="From family Maisamma & Yellamma festivals to wedding dappu ensembles and chilled Neera & Padi counters, drawn from the roughly 300 folk artists of the Telangana Dhaba stage."
-          actions={
-            <>
-              <ButtonLink href="/book?service=Maisamma+%2F+Yellamma+festival" variant="primary" size="md">
-                Book a festival
-              </ButtonLink>
-              <ButtonLink href="/events/artists" variant="secondary" size="md">
-                See the folk artists
-              </ButtonLink>
-            </>
-          }
-        />
-      </div>
+      <CollectionHeader
+        crumbs={[{ href: "/", label: "Home" }, { href: "/events", label: "Events" }, { label: "Festivals" }]}
+        title="Festivals, cultural nights & live stations"
+        description="From family Maisamma & Yellamma festivals to wedding dappu ensembles and chilled Neera & Padi counters, drawn from the roughly 300 folk artists of the Telangana Dhaba stage."
+        image="/images/events.jpg"
+      >
+        <div className="flex flex-wrap gap-3">
+          <ButtonLink href="/book?service=Maisamma+%2F+Yellamma+festival" variant="primary" size="md">
+            Book a festival
+          </ButtonLink>
+          <ButtonLink href="/events/artists" variant="secondary" size="md">
+            See the folk artists
+          </ButtonLink>
+        </div>
+      </CollectionHeader>
 
       <PackageSection
         id="festivals"

@@ -4,6 +4,7 @@ import { createServerClient } from "@supabase/ssr";
 import { PRODUCTS } from "@/data/catalog";
 import { supabasePublicConfig } from "@/lib/supabase/env";
 import { safeNext } from "@/lib/safe-next";
+import { STAFF_COOKIE, staffLocked, staffSessionValid } from "@/lib/staff";
 
 // Product pages stream, so a missing product would otherwise show the
 // not-found page with status 200. Catching unknown slugs here, before
@@ -55,11 +56,20 @@ async function accountPage(request: NextRequest) {
   return response;
 }
 
+// Staff pages: only with the session cookie from /staff
+function adminPage(request: NextRequest) {
+  if (!staffLocked() || staffSessionValid(request.cookies.get(STAFF_COOKIE)?.value)) return NextResponse.next();
+  const signIn = new URL("/staff", request.url);
+  signIn.searchParams.set("next", request.nextUrl.pathname + request.nextUrl.search);
+  return NextResponse.redirect(signIn);
+}
+
 export function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname.startsWith("/admin")) return adminPage(request);
   if (request.nextUrl.pathname.startsWith("/account")) return accountPage(request);
   return productPage(request);
 }
 
 export const config = {
-  matcher: ["/shop/:slug", "/account/:path*"],
+  matcher: ["/shop/:slug", "/account/:path*", "/admin/:path*"],
 };

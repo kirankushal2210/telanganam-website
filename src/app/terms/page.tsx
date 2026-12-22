@@ -2,7 +2,7 @@ import React from "react";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/data/config";
-import { Fill, H2, LINK, P, PolicyPage, UL } from "@/components/legal/PolicyPage";
+import { H2, LINK, P, PolicyPage, UL } from "@/components/legal/PolicyPage";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
@@ -19,10 +19,11 @@ export default function TermsPage() {
       lastUpdated={policies.lastUpdated}
       intro={
         <p>
-          These terms apply when you use this website or buy from Telangaanam. Telangaanam is
-          run by <Fill value={legal.name} label="Legal business name" />
-          {legal.type ? `, a ${legal.type}` : null}, registered at{" "}
-          <Fill value={legal.registeredAddress} label="Registered address" />. By placing an order or sending an
+          These terms apply when you use this website or buy from Telangaanam.{" "}
+          {legal.name && legal.registeredAddress
+            ? `Telangaanam is run by ${legal.name}${legal.type ? `, a ${legal.type}` : ""}, registered at ${legal.registeredAddress}.`
+            : `Telangaanam is a Pakka Telangana family company, based at ${SITE_CONFIG.location}.`}{" "}
+          By placing an order or sending an
           enquiry you agree to these terms.
         </p>
       }
@@ -73,8 +74,10 @@ export default function TermsPage() {
       <h2 className={H2}>Catering, festivals and artists</h2>
       <p className={P}>
         An event enquiry is a request for a quote, not a booking. A booking is confirmed only when our team agrees the
-        date, menu or programme, guest count and price with you in writing. Cancellation terms for confirmed bookings:{" "}
-        <Fill value={policies.eventCancellation} label="Event booking cancellation terms" />.
+        date, menu or programme, guest count and price with you in writing.{" "}
+        {policies.eventCancellation
+          ? `Cancellation terms for confirmed bookings: ${policies.eventCancellation}.`
+          : "Please ask us for the cancellation terms before you confirm."}
       </p>
 
       <h2 className={H2}>Our responsibility</h2>
@@ -86,8 +89,8 @@ export default function TermsPage() {
 
       <h2 className={H2}>Disputes</h2>
       <p className={P}>
-        Please contact us first so we can put things right. These terms are governed by the laws of India, and disputes
-        are subject to <Fill value={legal.jurisdiction} label="Courts for disputes" />.
+        Please contact us first so we can put things right. These terms are governed by the laws of
+        India{legal.jurisdiction ? `, and disputes are subject to ${legal.jurisdiction}` : ""}.
       </p>
 
       <h2 className={H2}>Questions</h2>

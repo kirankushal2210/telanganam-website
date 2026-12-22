@@ -40,7 +40,7 @@ export const SITE_CONFIG = {
   sellerState: "Telangana",
 
   /* Food licence and pack details, shown on food product pages and in the
-     footer. Blank = shown as "to be confirmed"; fill in before going live. */
+     footer. Blank = left out; Admin > Dashboard lists it. Fill in before going live. */
   // FSSAI licence or registration number, 14 digits, e.g. "13624011000123"
   fssai: "",
   // Country of origin shown on every listing (Legal Metrology rules)
@@ -99,7 +99,7 @@ export const SITE_CONFIG = {
   },
 
   /* Business details for the policy pages and product listings. Blank =
-     shown as "to be confirmed" on the page; fill these in before going live.
+     left out of the page and listed in Admin > Dashboard; fill these in before going live.
      "name" and "registeredAddress" are also shown as the manufacturer /
      packer on every product page. */
   legal: {
@@ -116,7 +116,7 @@ export const SITE_CONFIG = {
     jurisdiction: "",
   },
   /* Shop policies (Terms, Shipping, Refund and cancellation, Contact).
-     Blank = shown on the page as "to be confirmed"; never guessed. */
+     Blank = left out of the page; never guessed. */
   policies: {
     lastUpdated: "1 December 2026",
     // e.g. "within 2 working days of payment" (no speed is promised until set)

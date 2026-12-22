@@ -51,7 +51,7 @@ export function SiteFooter() {
   const { dispatchWhatsApp } = useCart();
 
   return (
-    <footer className="site-footer mt-[var(--section-y)] bg-[var(--forest)] text-[var(--on-forest)]">
+    <footer className="site-footer bg-[var(--forest)] text-[var(--on-forest)]">
       {/* Two link columns side by side on phones, so the footer is about
           one screen of links rather than four */}
       <div className="container-page py-12 lg:py-16 grid grid-cols-2 lg:grid-cols-12 gap-x-6 sm:gap-x-8 gap-y-10">
@@ -115,28 +115,32 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-[rgba(252,250,248,0.16)]">
-        <div className="container-page py-5 flex flex-col sm:flex-row sm:flex-wrap sm:justify-between gap-1 text-sm text-[var(--on-forest-muted)]">
-          <p>
-            © 2026 {SITE_CONFIG.brandName}, a Pakka Telangana family company
-            {SITE_CONFIG.fssai ? ` · FSSAI Lic. No. ${SITE_CONFIG.fssai}` : null}
-          </p>
-          <nav aria-label="Policies" className="flex flex-wrap gap-x-4 gap-y-1">
-            {[
-              ["/terms", "Terms"],
-              ["/shipping-policy", "Shipping"],
-              ["/refund-policy", "Refunds & cancellations"],
-              ["/privacy", "Privacy"],
-            ].map(([href, label]) => (
-              <Link key={href} href={href} className="inline-flex items-center min-h-11 hover:text-[var(--on-forest)] underline-offset-4 hover:underline">
-                {label}
-              </Link>
-            ))}
-            <CookieSettingsLink className="inline-flex items-center min-h-11 hover:text-[var(--on-forest)] underline-offset-4 hover:underline" />
-          </nav>
-          <CurrencyPicker className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:basis-full sm:order-last" />
-          {SITE_CONFIG.illustrativePhotos ? (
-            <p>Product and event photos are illustrative until our studio photos are ready.</p>
-          ) : null}
+        <div className="container-page py-5 text-sm text-[var(--on-forest-muted)]">
+          <div className="flex flex-col gap-x-8 gap-y-2 lg:flex-row lg:items-center lg:justify-between">
+            <nav aria-label="Policies" className="flex flex-wrap gap-x-5">
+              {[
+                ["/terms", "Terms"],
+                ["/shipping-policy", "Shipping"],
+                ["/refund-policy", "Refunds & cancellations"],
+                ["/privacy", "Privacy"],
+              ].map(([href, label]) => (
+                <Link key={href} href={href} className="inline-flex items-center min-h-11 hover:text-[var(--on-forest)] underline-offset-4 hover:underline">
+                  {label}
+                </Link>
+              ))}
+              <CookieSettingsLink className="inline-flex items-center min-h-11 hover:text-[var(--on-forest)] underline-offset-4 hover:underline" />
+            </nav>
+            <CurrencyPicker className="flex flex-wrap items-center gap-x-3 gap-y-1" />
+          </div>
+          <div className="mt-3 flex flex-col gap-x-8 gap-y-1 lg:flex-row lg:justify-between">
+            <p>
+              © 2026 {SITE_CONFIG.brandName}, a Pakka Telangana family company
+              {SITE_CONFIG.fssai ? ` · FSSAI Lic. No. ${SITE_CONFIG.fssai}` : null}
+            </p>
+            {SITE_CONFIG.illustrativePhotos ? (
+              <p>Product and event photos are illustrative until our studio photos are ready.</p>
+            ) : null}
+          </div>
         </div>
       </div>
     </footer>

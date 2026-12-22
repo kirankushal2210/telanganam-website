@@ -60,7 +60,7 @@ test.describe("@security Admin access", () => {
         || (await page.locator('input[type="password"]').count()) > 0;
       await evidence(page, "security", `admin-${path.replace(/\//g, "-")}`);
       // Expected: a visitor who is not staff is sent to a login, not shown the admin screen
-      expect(/\/login|\/account/.test(url) || showsLogin, `opened ${path} without signing in (url ${url})`).toBe(true);
+      expect(/^\/(staff|account\/login)$/.test(new URL(url).pathname) || showsLogin, `opened ${path} without signing in (url ${url})`).toBe(true);
     });
   }
 

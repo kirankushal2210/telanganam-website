@@ -275,7 +275,7 @@ export function setOrderReceipt(number: string, token: string) {
 // Adds a customer's order from their tracking link to this device (staff).
 // Stock is not changed here: the items left the customer's own browser's
 // stock count, which staff don't share until the database is connected.
-export function importOrder(order: Order): { ok: true; added: boolean } {
+export function importOrder(order: Order, from = "the customer's tracking link"): { ok: true; added: boolean } {
   const state = readStore();
   if (state.orders.some((o) => o.number === order.number)) return { ok: true, added: false };
   const now = new Date().toISOString();
@@ -284,7 +284,7 @@ export function importOrder(order: Order): { ok: true; added: boolean } {
     orders: [
       {
         ...order,
-        history: [...order.history, { at: now, text: "Added to Admin from the customer's tracking link", by: "staff" }],
+        history: [...order.history, { at: now, text: `Added to Admin from ${from}`, by: "staff" }],
       },
       ...s.orders,
     ],

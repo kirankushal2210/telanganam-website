@@ -8,7 +8,8 @@ import { ProductGrid, ProductRow } from "@/components/shop/ProductRail";
 import { Reveal } from "@/components/ui/Reveal";
 import { useHiddenProducts } from "@/lib/store/hooks";
 import { useOnlinePayment } from "@/lib/payments/client";
-import { CheckIcon } from "@/components/brand/Icons";
+import { ArrowIcon } from "@/components/brand/Icons";
+import { TrustItem } from "@/components/home/TrustStrip";
 
 /* Home-page product blocks, from real catalog data only.
    - CategoryTabs: one tab per category (each keeps one photo shape),
@@ -57,7 +58,13 @@ export function CategoryTabs({
     all && given.length > 1
       ? [{ id: "all", label: all.label, href: all.href, categories: given.map((t) => t.id as ProductCategory) }, ...given]
       : given;
-  const [active, setActive] = useState(0);
+  const [active, setActiveTab] = useState(0);
+  // The products slide in only after a tab is chosen, not on first load
+  const [touched, setTouched] = useState(false);
+  const setActive = (i: number) => {
+    setActiveTab(i);
+    setTouched(true);
+  };
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   if (tabs.length === 0) return <>{empty}</>;
   const current = tabs[Math.min(active, tabs.length - 1)];
@@ -94,10 +101,10 @@ export function CategoryTabs({
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActive(i)}
                 onKeyDown={(e) => onKey(e, i)}
-                className={`shrink-0 h-12 px-4 -mb-px border-b-2 text-base font-semibold cursor-pointer transition-colors duration-150 ${
+                className={`relative shrink-0 h-12 px-4 text-base font-semibold cursor-pointer transition-colors duration-150 after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-[var(--accent)] after:transition-transform after:duration-[var(--dur-base)] after:ease-out ${
                   selected
-                    ? "border-[var(--ink)] text-[var(--text-primary)]"
-                    : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    ? "text-[var(--text-primary)] after:scale-x-100"
+                    : "text-[var(--text-muted)] after:scale-x-0 hover:text-[var(--text-primary)]"
                 }`}
               >
                 {t.label}
@@ -110,6 +117,7 @@ export function CategoryTabs({
           className={buttonClasses({ variant: "quiet", className: "-mr-1" })}
         >
           {current.id === "all" ? (all?.viewAll ?? "View all") : `View all ${current.label.toLowerCase()}`}
+          <ArrowIcon />
         </Link>
       </div>
       <div
@@ -120,7 +128,9 @@ export function CategoryTabs({
         className="mt-6 focus-visible:outline-offset-4"
       >
         <Reveal>
-          <ProductRow products={productsIn(current, hidden, limit)} label={`${current.label} products`} />
+          <div key={current.id} className={touched ? "panel-in" : undefined}>
+            <ProductRow products={productsIn(current, hidden, limit)} label={`${current.label} products`} />
+          </div>
         </Reveal>
       </div>
     </div>
@@ -174,14 +184,8 @@ export function PaymentTrustFact() {
   const online = useOnlinePayment();
   const [title, body] = online?.enabled
     ? ["Pay by UPI, card or net banking", "At checkout."]
-    : ["Pay by UPI link", "Place your order now. Our team confirms it and sends a UPI payment link."];
+    : ["Pay by UPI link", "Our team confirms your order and sends the link."];
   return (
-    <li className="flex gap-3">
-      <CheckIcon className="mt-1 w-[18px] h-[18px] shrink-0 text-[var(--ink)]" />
-      <div>
-        <p className="font-semibold text-[var(--text-primary)]">{title}</p>
-        <p className="mt-1 text-sm leading-[1.55] text-[var(--text-muted)]">{body}</p>
-      </div>
-    </li>
+    <TrustItem icon="pay" title={title} body={body} />
   );
 }

@@ -1,7 +1,8 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { buttonClasses } from "@/components/ui/Button";
+import { ArrowIcon } from "@/components/brand/Icons";
+import { Reveal } from "@/components/ui/Reveal";
 
 /* Collection / category / story card (spec §4, P5): the whole card is one
    link; photo, then title (DM Sans 20px), one craft line (max 2 lines) and a
@@ -17,6 +18,8 @@ export interface CollectionItem {
   line: string;
   /** The cue words, e.g. "Plan an event", "Shop silk sarees", "Read" */
   cue: string;
+  /** Which part of the photo to keep when it is cropped, e.g. "50% 0%" */
+  focus?: string;
 }
 
 type Ratio = "4/5" | "4/3" | "1/1" | "3/2";
@@ -40,6 +43,10 @@ const SIZES: Record<2 | 3 | 4, string> = {
   4: "(max-width: 1023px) 50vw, 25vw",
 };
 
+// Phones: cards 78% wide in one sideways row that snaps, up to the screen edge
+export const RAIL =
+  "max-sm:-mx-[var(--gutter)] max-sm:flex max-sm:snap-x max-sm:snap-mandatory max-sm:scroll-px-[var(--gutter)] max-sm:gap-4 max-sm:overflow-x-auto max-sm:px-[var(--gutter)] max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden max-sm:[&>li]:w-[78%] max-sm:[&>li]:shrink-0 max-sm:[&>li]:snap-start";
+
 export function CollectionCards({
   items,
   ratio = "4/3",
@@ -47,6 +54,7 @@ export function CollectionCards({
   headingLevel = "h3",
   tone = "light",
   firstOnScreen = false,
+  rail = false,
   className = "",
 }: {
   items: CollectionItem[];
@@ -57,12 +65,14 @@ export function CollectionCards({
   tone?: "light" | "dark";
   /** True where the first card is on screen when the page opens: it loads first */
   firstOnScreen?: boolean;
+  /** On phones: one row to swipe instead of a tall stack */
+  rail?: boolean;
   className?: string;
 }) {
   const Heading = headingLevel;
   const dark = tone === "dark";
   return (
-    <ul className={`grid ${GRID[columns]} ${className}`}>
+    <Reveal as="ul" className={`${rail ? RAIL : ""} grid ${GRID[columns]} ${className}`}>
       {items.map((item, i) => (
         <li key={item.href + item.title} className="min-w-0">
           <Link href={item.href} className="media-card h-full">
@@ -74,6 +84,7 @@ export function CollectionCards({
                 sizes={SIZES[columns]}
                 loading={firstOnScreen && i === 0 ? "eager" : "lazy"}
                 fetchPriority={firstOnScreen && i === 0 ? "high" : undefined}
+                style={item.focus ? { objectPosition: item.focus } : undefined}
                 className="object-cover"
               />
             </div>
@@ -84,13 +95,14 @@ export function CollectionCards({
               <p className={`mt-1.5 line-clamp-2 text-[15px] leading-normal ${dark ? "text-[var(--on-forest-muted)]" : "text-[var(--text-muted)]"}`}>
                 {item.line}
               </p>
-              <span className={buttonClasses({ variant: "quiet", size: "sm", className: `mt-1 -ml-1 self-start ${dark ? "text-[var(--on-forest)]" : ""}` })}>
+              <span className={`mt-3 inline-flex items-center gap-1.5 text-[15px] font-semibold ${dark ? "text-[var(--on-forest)]" : "text-[var(--accent-text)]"}`}>
                 {item.cue}
+                <ArrowIcon />
               </span>
             </div>
           </Link>
         </li>
       ))}
-    </ul>
+    </Reveal>
   );
 }

@@ -146,7 +146,7 @@ test.describe("@functional Tracking and account", () => {
     await page.goto("/track");
     await page.getByLabel(/order number/i).fill("TLG-000000-000");
     await page.getByLabel(/mobile number/i).fill("9876543210");
-    await page.getByRole("button", { name: /^track$/i }).click();
+    await page.getByRole("button", { name: /^track order$/i }).click();
     await expect(page.locator("main")).toContainText(/No order with that number|couldn.t find/i);
     await evidence(page, "functional", "track-not-found");
   });

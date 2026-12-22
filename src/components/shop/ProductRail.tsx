@@ -16,7 +16,9 @@ import { Button } from "@/components/ui/Button";
 import { flyTo } from "@/lib/fly-to-bag";
 import { announce } from "@/lib/announce";
 
-/* The product card used everywhere (spec §3): no box, no shadow. One link
+/* The product card used everywhere (spec §3): a white tile with a hairline
+   that lifts softly under the pointer. Price, size and button sit on the
+   tile's bottom edge, so they line up across a row. One link
    wraps the photo, the name and the line (fix 1), so the tap target is the
    whole top of the card and a screen reader hears one link. The heart, size
    choice and Add to bag stay outside it. The line may run to two lines (fix
@@ -94,8 +96,8 @@ export function ProductTile({
 
   return (
     <article className={`${className} product-card relative flex min-w-0 flex-col`}>
-      <Link href={href} className="group/link block rounded-[var(--radius-card)] focus-visible:outline-offset-4">
-        <div ref={mediaRef} className="card-media relative overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]">
+      <Link href={href} className="group/link block">
+        <div ref={mediaRef} className="card-media relative overflow-hidden bg-[var(--surface-subtle)]">
           <div className={`relative ${imageRatioFor(product)}`}>
             <Image
               src={product.image}
@@ -110,19 +112,19 @@ export function ProductTile({
             ) : null}
           </div>
         </div>
-        <div className="pt-4">
+        <div className="px-2.5 pt-3 sm:px-4 sm:pt-4">
           <h3 className="flex items-start gap-1.5 text-base font-semibold leading-snug text-[var(--text-primary)]">
             {product.veg && showsVegMark(product) ? <VegMark kind={product.veg} compact size={14} className="mt-[3px] shrink-0" /> : null}
             <span className="line-clamp-2 underline-offset-[3px] group-hover/link:underline group-focus-visible/link:underline">{product.name}</span>
           </h3>
-          <p className="mt-2 line-clamp-2 text-sm leading-snug text-[var(--text-muted)]">{product.shortDesc}</p>
+          <p className="mt-1.5 line-clamp-2 text-sm leading-snug text-[var(--text-muted)]">{product.shortDesc}</p>
         </div>
       </Link>
 
-      <WishlistButton productId={product.id} name={product.name} className="absolute right-1 top-1 z-10" />
+      <WishlistButton productId={product.id} name={product.name} className="absolute right-2 top-2 z-10" />
       {soldOut || low ? (
         <span
-          className={`absolute left-2 top-2 z-10 rounded-[var(--radius-button)] px-2 py-1 text-[13px] font-semibold ${
+          className={`absolute left-2.5 top-2.5 z-10 rounded-full px-2.5 py-1 text-[13px] font-semibold ${
             soldOut ? "bg-[var(--ink)] text-[var(--on-ink)]" : "bg-[var(--surface)] text-[var(--text-primary)]"
           }`}
         >
@@ -130,18 +132,18 @@ export function ProductTile({
         </span>
       ) : null}
 
-      <div className="flex flex-1 flex-col">
-        <p aria-live="polite" className="mt-2 flex flex-wrap items-baseline gap-x-2 tabular-nums">
-          <span className="text-[17px] font-semibold text-[var(--text-primary)]">{formatPrice(price)}</span>
+      <div className="mt-auto flex flex-col px-2.5 pb-2.5 sm:px-4 sm:pb-4">
+        <p aria-live="polite" className="mt-3 flex flex-wrap items-baseline gap-x-2 tabular-nums">
+          <span className="text-lg font-semibold text-[var(--text-primary)]">{formatPrice(price)}</span>
           {perUnit ? <span className="text-xs text-[var(--text-muted)]">({perUnit})</span> : null}
           <ApproxPrice amount={typeof price === "number" ? price : null} />
         </p>
 
-        <div className="mt-auto pt-3">
+        <div className="pt-3">
           {product.variants.length === 1 ? (
             <p className="flex h-11 items-center text-[15px] text-[var(--text-muted)]">{variant.weightOrMeasure}</p>
           ) : sizesAsChips ? (
-            <div role="radiogroup" aria-label={`${product.name} size`} className="flex gap-1.5">
+            <div role="radiogroup" aria-label={`${product.name} size`} className="flex gap-1 sm:gap-1.5">
               {product.variants.map((v) => (
                 <Button
                   key={v.id}
@@ -152,7 +154,7 @@ export function ProductTile({
                     setVariantId(v.id);
                     setNotice("");
                   }}
-                  className="min-w-0 flex-1 whitespace-normal px-1 py-1 leading-[1.15]"
+                  className="min-w-0 flex-1 whitespace-normal px-0.5 py-1 text-sm leading-[1.15] sm:px-1 sm:text-[15px]"
                 >
                   {v.weightOrMeasure}
                 </Button>
@@ -230,6 +232,7 @@ export function ProductTile({
                 variant="secondary"
                 size="sm"
                 full
+                className="btn-fill"
                 onClick={() => add(true)}
                 disabled={loading || soldOut}
                 // The accessible name starts with the visible text (WCAG 2.5.3); a
@@ -264,7 +267,7 @@ export function ProductGrid({
 }) {
   return (
     <ul
-      className={`grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 ${columns === 4 ? "xl:grid-cols-4" : ""} gap-x-3 gap-y-8 lg:gap-x-6 lg:gap-y-12`}
+      className={`grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 ${columns === 4 ? "xl:grid-cols-4" : ""} gap-3 sm:gap-4 lg:gap-6`}
     >
       {products.map((product, i) => (
         <li key={product.id} className="flex">
@@ -322,13 +325,13 @@ export function ProductRow({ products, label }: { products: Product[]; label: st
 
   // Floating arrows over the photos: icon buttons with a visible circle
   const ARROW =
-    "absolute top-[30%] z-10 rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-float)] hover:bg-[var(--ink)] hover:text-[var(--on-ink)]";
+    "absolute top-[28%] z-10 rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-float)] hover:bg-[var(--ink)] hover:text-[var(--on-ink)]";
 
   return (
     <div role="group" aria-label={label} className="relative">
       <ul
         ref={listRef}
-        className="flex gap-3 lg:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-my-4 flex gap-3 overflow-x-auto py-4 lg:gap-6 snap-x snap-mandatory scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {products.map((product) => (
           <li

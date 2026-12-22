@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 /* Light tokens. [data-page-theme="light"] re-declares them on one section,
    so a white band can sit inside the dark brown page. */
 :root,
@@ -11,7 +13,7 @@
      secondary actions and the footer, turmeric as a small highlight. */
   /* P3: warm canvas, white cards (each carries a --border hairline), sand
      for placeholders, skeletons, info notices and disabled fills only */
-  --bg: #fcfaf8;
+  --bg: #faf7f1;
   --surface: #ffffff;
   --surface-subtle: #f3eee7;
   --surface-cream: #f5edd9;
@@ -23,23 +25,29 @@
 
   /* Two text colours only: ink and one muted tone (6.2:1 on white).
      --text-secondary is kept as an alias so existing classes resolve. */
-  --text-primary: #38251c; /* earth brown, 15:1 on the canvas */
-  --text-muted: #6e5b4d; /* 6.2:1 on the canvas */
+  --text-primary: #38251c;
+  /* earth brown, 15:1 on the canvas */
+  --text-muted: #6e5b4d;
+  /* 6.2:1 on the canvas */
   --text-secondary: var(--text-muted);
 
   /* One brand colour: Telangana Daba brown, the logo ink (6.1:1 with white
      text and on white) + WhatsApp green */
-  --accent: #8b3026; /* terracotta: 8.6:1 with white text */
+  --accent: #8b3026;
+  /* terracotta: 8.6:1 with white text */
   --accent-hover: #74271f;
   --accent-tint: #f7e9e6;
   --accent-text: #8b3026;
-  --forest: #354b35; /* 9.4:1 with the canvas colour as text */
+  --forest: #354b35;
+  /* 9.4:1 with the canvas colour as text */
   --forest-hover: #2a3c2a;
-  --forest-tint: #e9f1e6; /* soft green for menu-panel hills */
+  --forest-tint: #e9f1e6;
+  /* soft green for menu-panel hills */
   --forest-tint-strong: #d6e6d1;
   --on-forest: #fcfaf8;
   --on-forest-muted: #d9e2da;
-  --turmeric: #e4b65c; /* highlight only, with brown text */
+  --turmeric: #e4b65c;
+  /* highlight only, with brown text */
   --turmeric-tint: #f8ecd0;
   /* Hero text on the light celebration photo (cream ground): earth-brown
      serif paragraph, offerings in bold terracotta for contrast */
@@ -55,19 +63,24 @@
   /* P13: error text and invalid border on the dark footer (8.97:1) */
   --semantic-error-on-dark: #f0a38f;
   /* Shapes */
-  --radius-button: 4px; /* every button, chip, stepper and field */
-  --radius-card: 8px;
-  --radius-editorial: 14px;
+  --radius-button: 8px;
+  /* every button, chip, stepper and field */
+  --radius-card: 12px;
+  --radius-editorial: 16px;
 
   /* Buttons (src/components/ui/Button.tsx, DESIGN.md "Buttons").
      Heights are the same on phone and desktop; nothing goes below 44px. */
-  --btn-h-lg: 52px; /* the main commerce action: Add to bag, Go to checkout, Pay */
-  --btn-h-md: 48px; /* forms, sheets, a second button beside a large one */
-  --btn-h-sm: 44px; /* cards, chips, steppers, quiet links, icon hit area */
+  --btn-h-lg: 52px;
+  /* the main commerce action: Add to bag, Go to checkout, Pay */
+  --btn-h-md: 48px;
+  /* forms, sheets, a second button beside a large one */
+  --btn-h-sm: 44px;
+  /* cards, chips, steppers, quiet links, icon hit area */
   --btn-font-size: 1rem;
   --btn-font-weight: 600;
   --on-accent: #ffffff;
-  --accent-pressed: #5e1f19; /* 12.46:1 with white */
+  --accent-pressed: #5e1f19;
+  /* 12.46:1 with white */
   /* WhatsApp green that carries white text (5.33:1). Brand #25d366 is only
      1.98:1 with white, so it is never a fill behind words. */
   --whatsapp: #1e7a4a;
@@ -101,14 +114,21 @@
      the 100ms press, 260ms status fade and 360ms pop stay literals. */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-  --dur-fast: 150ms; /* colour, button hover, focus, chips */
-  --dur-base: 240ms; /* scrims, second-photo fade, chip select, drawer out */
-  --dur-slow: 400ms; /* drawer in, section reveal */
-  --dur-image: 700ms; /* card image zoom */
+  --dur-fast: 150ms;
+  /* colour, button hover, focus, chips */
+  --dur-base: 240ms;
+  /* scrims, second-photo fade, chip select, drawer out */
+  --dur-slow: 400ms;
+  /* drawer in, section reveal */
+  --dur-image: 700ms;
+  /* card image zoom */
 
   --shadow-sheet: -12px 0 36px rgba(20, 18, 16, 0.14);
   /* P15: only controls sitting on photos (card heart, rail arrows) */
   --shadow-float: 0 2px 8px rgba(37, 33, 30, 0.14);
+  /* A card under the pointer, and the one main button under the pointer */
+  --shadow-raise: 0 2px 4px rgba(56, 37, 28, 0.05), 0 14px 30px -8px rgba(56, 37, 28, 0.18);
+  --shadow-action: 0 8px 18px -8px rgba(139, 48, 38, 0.6);
   /* P11: behind every drawer and dialog */
   --scrim: rgba(42, 29, 22, 0.4);
 
@@ -116,19 +136,21 @@
   --container-max: 1440px;
   --gutter: 16px;
   --section-y: 40px;
-  --section-head-gap: 32px;
+  --section-head-gap: 24px;
   --measure: 48ch;
 }
+
 @media (min-width: 640px) {
   :root {
     --gutter: 24px;
   }
 }
+
 @media (min-width: 1024px) {
   :root {
     --gutter: 48px;
-    --section-y: 72px;
-    --section-head-gap: 48px;
+    --section-y: 80px;
+    --section-head-gap: 36px;
   }
 }
 
@@ -145,17 +167,21 @@ html[data-site-theme="brown"] {
   --border-strong: rgba(246, 234, 222, 0.28);
   --border-field: rgba(246, 234, 222, 0.55);
 
-  --text-primary: #f6eade; /* 15.9:1 on --bg */
-  --text-muted: #cdb7a8; /* 9.4:1 on --bg */
+  --text-primary: #f6eade;
+  /* 15.9:1 on --bg */
+  --text-muted: #cdb7a8;
+  /* 9.4:1 on --bg */
 
   /* Button fill lifted so the shape stands out from the page (3.59:1 vs
      --bg) while white words on it stay readable (5.01:1) */
   --accent: #a65a4c;
-  --accent-hover: #b0604f; /* 4.53:1 with white */
+  --accent-hover: #b0604f;
+  /* 4.53:1 with white */
   --accent-pressed: #954d41;
   --focus-ring: #f6eade;
   --accent-tint: #3d231d;
-  --accent-text: #e6a593; /* light terracotta for text on dark, 8.3:1 */
+  --accent-text: #e6a593;
+  /* light terracotta for text on dark, 8.3:1 */
   --semantic-positive-tint: #16301f;
 
   --logo: #f3e2d2;
@@ -195,6 +221,37 @@ html[data-site-theme="brown"] {
   --font-inscription: var(--font-cinzel), "Trajan Pro", Georgia, serif;
   --color-forest: var(--forest);
   --color-terracotta: var(--accent);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  /* Scoped shadcn tokens for /admin (reads --adm-* so storefront vars stay untouched) */
+  --color-background: var(--adm-background);
+  --color-foreground: var(--adm-foreground);
+  --color-card: var(--adm-card);
+  --color-card-foreground: var(--adm-card-foreground);
+  --color-popover: var(--adm-popover);
+  --color-popover-foreground: var(--adm-popover-foreground);
+  --color-primary: var(--adm-primary);
+  --color-primary-foreground: var(--adm-primary-foreground);
+  --color-secondary: var(--adm-secondary);
+  --color-secondary-foreground: var(--adm-secondary-foreground);
+  --color-muted: var(--adm-muted);
+  --color-muted-foreground: var(--adm-muted-foreground);
+  --color-accent: var(--adm-accent);
+  --color-accent-foreground: var(--adm-accent-foreground);
+  --color-destructive: var(--adm-destructive);
+  --color-destructive-foreground: var(--adm-destructive-foreground);
+  --color-border: var(--adm-border);
+  --color-input: var(--adm-input);
+  --color-ring: var(--adm-ring);
+  --radius-sm: calc(var(--adm-radius) - 2px);
+  --radius-md: var(--adm-radius);
+  --radius-lg: calc(var(--adm-radius) + 2px);
 }
 
 html {
@@ -219,6 +276,7 @@ body {
 /* In the base layer, so a font class on a heading (font-sans, font-bold,
    tracking-*) wins over these defaults */
 @layer base {
+
   h1,
   h2 {
     font-family: var(--font-display);
@@ -255,6 +313,7 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   *,
   *::before,
   *::after {
@@ -262,12 +321,14 @@ body {
     animation-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+
   /* The banner pictures still cross-fade: a change of opacity with nothing
      moving, so it is gentler than a sudden jump. Phones with "remove
      animations" turned on would otherwise flick from one to the next. */
   [data-hero-banners] .banner-fade {
     transition-duration: 1000ms !important;
   }
+
   /* Movement goes (motion.md): no press nudge, no card zoom (see P4 block) */
   .ui-btn:active {
     translate: none !important;
@@ -287,13 +348,11 @@ h4 {
 /* Signature 3px Pochampally woven hairline */
 .ikat-hairline {
   height: 3px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--craft-maroon) 0 12px,
-    var(--craft-turmeric) 12px 18px,
-    var(--accent) 18px 26px,
-    var(--surface-subtle) 26px 32px
-  );
+  background: repeating-linear-gradient(90deg,
+      var(--craft-maroon) 0 12px,
+      var(--craft-turmeric) 12px 18px,
+      var(--accent) 18px 26px,
+      var(--surface-subtle) 26px 32px);
 }
 
 /* Uniform control feedback using single easing curve (colours only: a
@@ -315,6 +374,7 @@ h4 {
     background: var(--surface);
     border: 1px solid var(--border);
   }
+
   .surface-card.is-chosen {
     border-color: var(--ink);
     box-shadow: inset 0 0 0 1px var(--ink);
@@ -327,6 +387,7 @@ h4 {
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -341,6 +402,7 @@ h4 {
   html {
     scroll-behavior: auto;
   }
+
   .hero-enter {
     animation: none;
   }
@@ -367,21 +429,25 @@ h4 {
 /* Invoice page: when printing (or saving as PDF) only the invoice sheet
    shows, in black on white whatever the site theme */
 @media print {
+
   html[data-print="invoice"] header:not(.invoice-sheet *),
   html[data-print="invoice"] footer:not(.invoice-sheet *),
   html[data-print="invoice"] .no-print {
     display: none !important;
   }
+
   html[data-print="invoice"] body,
   html[data-print="invoice"] main {
     background: #fff !important;
     color: #171717 !important;
   }
+
   html[data-print="invoice"] .invoice-sheet {
     border: 0;
     padding: 0;
     border-radius: 0;
   }
+
   @page {
     margin: 14mm;
   }
@@ -408,6 +474,15 @@ h4 {
 /* Main header (logo row, brand line, category row): dark brown #25211e.
    Text, icons, hovers, the gold brand line and the logo switch to light
    shades so they read on the dark (logo 5.6:1, words 13:1+). */
+.top-band,
+.section-switch,
+[data-hero-banners] {
+  /* The header and the home banner keep their own corner sizes */
+  --radius-button: 4px;
+  --radius-card: 8px;
+  --radius-editorial: 14px;
+}
+
 .top-band {
   --bg: #25211e;
   --text-primary: #f3e9dc;
@@ -420,9 +495,11 @@ h4 {
   --focus-ring: #f3e9dc;
   background-color: #25211e;
 }
+
 .top-band .brand-text {
   background-image: linear-gradient(100deg, #c9a24a 0%, #e8c878 40%, #b8913c 70%, #d9b45e 100%);
 }
+
 /* White pop-ups inside the dark header (search field and its results, the
    category panels) keep the light colours */
 .top-band .light-pop {
@@ -441,17 +518,21 @@ h4 {
 .section-switch {
   background: #e7d9b2;
 }
+
 .section-switch-note {
   color: #38251c;
 }
+
 .section-switch-tab {
   background: #ddca94;
   border: 1px solid #e2d1a2;
   color: #1f1a14;
 }
+
 .section-switch-tab:hover {
   background: #d2bc80;
 }
+
 .section-switch-tab.is-active {
   background: #000000;
   border-color: #000000;
@@ -462,40 +543,63 @@ h4 {
    never fights a transform already on the element. The home banners are not
    touched. Reduced motion is covered by the rule near the top of this file. */
 @keyframes juicePop {
-  40% { scale: 1.3; }
+  40% {
+    scale: 1.3;
+  }
 }
+
 @keyframes juiceIn {
-  from { opacity: 0; translate: 0 6px; }
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
 }
+
 @keyframes juiceBurst {
-  from { opacity: 1; translate: 0 0; rotate: 45deg; }
-  to { opacity: 0; translate: var(--x) var(--y); rotate: 225deg; }
+  from {
+    opacity: 1;
+    translate: 0 0;
+    rotate: 45deg;
+  }
+
+  to {
+    opacity: 0;
+    translate: var(--x) var(--y);
+    rotate: 225deg;
+  }
 }
+
 .juice-pop {
   animation: juicePop 360ms var(--ease-out);
 }
+
 /* scale has no effect on plain inline text */
 span.juice-pop:not(.absolute) {
   display: inline-block;
 }
+
 [role="status"] {
   animation: juiceIn 260ms var(--ease-out);
 }
+
 /* While a product flies to the bag (src/lib/fly-to-bag.ts) the bag badge
    waits; it pops when the flight lands, so the two read as one movement */
 html[data-bag-flight] [data-bag-badge],
 html[data-wish-flight] [data-wishlist-badge] {
   animation: none;
 }
+
 @media (hover: hover) {
   .juice-lift {
     transition: translate 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
   }
+
   .juice-lift:hover {
     translate: 0 -3px;
     box-shadow: 0 10px 24px rgba(20, 18, 16, 0.1);
   }
 }
+
 /* Order placed: a few festive diamonds, once */
 .juice-burst {
   position: absolute;
@@ -503,6 +607,7 @@ html[data-wish-flight] [data-wishlist-badge] {
   top: 20px;
   pointer-events: none;
 }
+
 .juice-burst i {
   position: absolute;
   width: 8px;
@@ -511,9 +616,11 @@ html[data-wish-flight] [data-wishlist-badge] {
   background: var(--turmeric);
   animation: juiceBurst 560ms var(--ease-out) 100ms;
 }
+
 .juice-burst i:nth-child(even) {
   background: var(--accent);
 }
+
 @media (prefers-reduced-motion: reduce) {
   .juice-burst {
     display: none;
@@ -562,24 +669,30 @@ html[data-wish-flight] [data-wishlist-badge] {
       border-color var(--dur-fast) var(--ease-out),
       color var(--dur-fast) var(--ease-out),
       text-decoration-color var(--dur-fast) var(--ease-out),
+      box-shadow var(--dur-base) var(--ease-out),
       translate 100ms var(--ease-out);
   }
+
   /* Pressed: darker and 1px down, shown at once; no bounce */
   .ui-btn:active:not([aria-disabled="true"]):not([aria-busy="true"]) {
     translate: 0 1px;
   }
+
   .ui-btn--lg {
     min-height: var(--btn-h-lg);
     padding-inline: 1.5rem;
   }
+
   .ui-btn--md {
     min-height: var(--btn-h-md);
     padding-inline: 1.25rem;
   }
+
   .ui-btn--sm {
     min-height: var(--btn-h-sm);
     padding-inline: 1rem;
   }
+
   .ui-btn--icon {
     width: var(--btn-h-sm);
     height: var(--btn-h-sm);
@@ -587,6 +700,7 @@ html[data-wish-flight] [data-wishlist-badge] {
     padding: 0;
     flex-shrink: 0;
   }
+
   .ui-btn--full {
     width: 100%;
   }
@@ -595,6 +709,7 @@ html[data-wish-flight] [data-wishlist-badge] {
     background: var(--accent);
     color: var(--on-accent);
   }
+
   .ui-btn--primary:active {
     background: var(--accent-pressed);
   }
@@ -605,10 +720,12 @@ html[data-wish-flight] [data-wishlist-badge] {
     color: var(--ink);
     border-color: var(--ink);
   }
+
   .ui-btn--secondary:active,
   .ui-btn--whatsapp:active {
     background: var(--beige);
   }
+
   .ui-btn--whatsapp svg {
     color: var(--whatsapp);
   }
@@ -626,14 +743,17 @@ html[data-wish-flight] [data-wishlist-badge] {
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
   }
+
   .ui-btn--quiet {
     color: var(--text-primary);
     text-decoration-color: var(--border-strong);
   }
+
   .ui-btn--danger {
     color: var(--semantic-error);
     text-decoration-color: color-mix(in srgb, var(--semantic-error) 40%, transparent);
   }
+
   /* A danger button at md or lg is a confirmation (Cancel order): outlined */
   .ui-btn--danger.ui-btn--md,
   .ui-btn--danger.ui-btn--lg {
@@ -655,6 +775,7 @@ html[data-wish-flight] [data-wishlist-badge] {
     font-weight: 500;
     padding-inline: 0.875rem;
   }
+
   .ui-btn--chip[aria-pressed="true"],
   .ui-btn--chip[aria-checked="true"],
   .ui-btn--chip[aria-selected="true"],
@@ -677,28 +798,43 @@ html[data-wish-flight] [data-wishlist-badge] {
   @media (hover: hover) {
     .ui-btn--primary:hover {
       background: var(--accent-hover);
+      box-shadow: var(--shadow-action);
     }
+
     .ui-btn--secondary:hover,
     .ui-btn--whatsapp:hover {
       background: var(--beige-soft);
     }
+
     .ui-btn--whatsapp-solid:hover {
       background: var(--whatsapp-hover);
     }
+
     .ui-btn--quiet:hover,
     .ui-btn--danger:hover {
       text-decoration-color: currentColor;
     }
+
+    /* A card's Add to bag fills in under the pointer, so the action is sure */
+    .ui-btn--secondary.btn-fill:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--on-accent);
+    }
+
     .ui-btn--danger.ui-btn--md:hover,
     .ui-btn--danger.ui-btn--lg:hover {
       background: var(--semantic-error-tint);
     }
+
     .ui-btn--icon:hover {
       background: var(--surface-subtle);
     }
+
     .ui-btn--chip:hover {
       border-color: var(--ink);
     }
+
     .ui-btn--inverse:hover {
       background: var(--on-forest);
       color: var(--forest);
@@ -711,18 +847,21 @@ html[data-wish-flight] [data-wishlist-badge] {
   .ui-btn.ui-btn:disabled {
     cursor: not-allowed;
   }
+
   .ui-btn.ui-btn:is(.ui-btn--primary, .ui-btn--secondary, .ui-btn--whatsapp, .ui-btn--whatsapp-solid, .ui-btn--chip):is([aria-disabled="true"], :disabled) {
     background: var(--surface-subtle);
     color: var(--text-muted);
     border-color: var(--border-strong);
     box-shadow: none;
   }
+
   .ui-btn.ui-btn:is(.ui-btn--quiet, .ui-btn--danger, .ui-btn--icon, .ui-btn--inverse):is([aria-disabled="true"], :disabled) {
     background: transparent;
     color: var(--text-muted);
     text-decoration-color: transparent;
     opacity: 0.7;
   }
+
   .ui-btn[aria-busy="true"] {
     cursor: progress;
   }
@@ -732,16 +871,19 @@ html[data-wish-flight] [data-wishlist-badge] {
   .ui-btn__stack {
     display: inline-grid;
   }
-  .ui-btn__stack > * {
+
+  .ui-btn__stack>* {
     grid-area: 1 / 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
   }
-  .ui-btn__stack > [data-on="false"] {
+
+  .ui-btn__stack>[data-on="false"] {
     visibility: hidden;
   }
+
   .ui-spinner {
     width: 1rem;
     height: 1rem;
@@ -758,22 +900,32 @@ html[data-wish-flight] [data-wishlist-badge] {
     min-height: var(--btn-h-md);
     border: 1px solid var(--border-field);
     border-radius: var(--radius-button);
-    background: var(--surface);
+    background-color: var(--surface);
     padding: 0 0.875rem;
     font-size: 1rem;
     font-weight: 400;
     color: var(--text-primary);
     transition: border-color var(--dur-fast) var(--ease-out);
   }
+
+  @media (hover: hover) {
+    .ui-field:not(.ui-field--inverse):hover {
+      border-color: var(--ink);
+    }
+  }
+
   .ui-field::placeholder {
     color: var(--text-muted);
   }
+
   .ui-field:focus {
     border-color: var(--ink);
   }
+
   .ui-field[aria-invalid="true"] {
     border-color: var(--semantic-error);
   }
+
   /* Field on the dark footer (P13). The invalid rule comes after :focus so
      typing still shows the light border, and beats [aria-invalid] red. */
   .ui-field--inverse {
@@ -781,22 +933,34 @@ html[data-wish-flight] [data-wishlist-badge] {
     background: rgba(252, 250, 248, 0.08);
     color: var(--on-forest);
   }
+
   .ui-field--inverse::placeholder {
     color: var(--on-forest-muted);
   }
+
   .ui-field--inverse:focus {
     border-color: var(--on-forest);
   }
+
   .ui-field.ui-field--inverse[aria-invalid="true"] {
     border-color: var(--semantic-error-on-dark);
   }
+
   textarea.ui-field {
     padding-block: 0.75rem;
   }
+
+  /* Our own chevron: the browser's differs on every device */
   select.ui-field {
     cursor: pointer;
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238a7768' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
   }
 }
+
 @keyframes uiSpin {
   to {
     rotate: 360deg;
@@ -812,6 +976,7 @@ html[data-wish-flight] [data-wishlist-badge] {
      after it at large sizes */
   font-variant-numeric: proportional-nums;
 }
+
 /* Each digit's box is sized by the digit itself (the hidden ::after), and
    the 0–9 column slides inside it, centred */
 .roll-digit {
@@ -820,25 +985,30 @@ html[data-wish-flight] [data-wishlist-badge] {
   height: 1lh;
   overflow: hidden;
 }
+
 .roll-digit::after {
   content: attr(data-d);
   visibility: hidden;
 }
-.roll-digit > span {
+
+.roll-digit>span {
   position: absolute;
   inset: 0 -0.5em auto;
   text-align: center;
   translate: 0 calc(var(--d) * -10%);
 }
-.roll-digit > span::before {
+
+.roll-digit>span::before {
   content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
   white-space: pre;
 }
+
 .roll-char::before {
   content: attr(data-c);
   white-space: pre;
 }
-.roll-ready .roll-digit > span {
+
+.roll-ready .roll-digit>span {
   transition: translate 350ms var(--ease-out);
 }
 
@@ -847,9 +1017,18 @@ html[data-wish-flight] [data-wishlist-badge] {
   background: var(--beige);
   color: var(--ink);
 }
+
 :root {
   accent-color: var(--accent);
   caret-color: var(--accent);
+  --sidebar: hsl(0 0% 98%);
+  --sidebar-foreground: hsl(240 5.3% 26.1%);
+  --sidebar-primary: hsl(240 5.9% 10%);
+  --sidebar-primary-foreground: hsl(0 0% 98%);
+  --sidebar-accent: hsl(240 4.8% 95.9%);
+  --sidebar-accent-foreground: hsl(240 5.9% 10%);
+  --sidebar-border: hsl(220 13% 91%);
+  --sidebar-ring: hsl(217.2 91.2% 59.8%);
 }
 
 /* Card hover and focus (P4): the photo zooms to 1.04, or fades to a second
@@ -865,38 +1044,48 @@ html[data-wish-flight] [data-wishlist-badge] {
   outline-offset: -1px;
   transition: outline-color var(--dur-base) var(--ease-out);
 }
+
 .card-media img {
   transition:
     scale var(--dur-image) var(--ease-out),
     opacity var(--dur-base) var(--ease-out);
 }
+
 .card-media [data-alt-photo] {
   opacity: 0;
 }
+
 @media (hover: hover) {
   :is(.product-card, .media-card):hover .card-media img {
     scale: 1.04;
   }
+
   :is(.product-card, .media-card):hover .card-media {
     outline-color: var(--border-strong);
   }
+
   .product-card:hover .card-media [data-alt-photo] {
     opacity: 1;
   }
 }
+
 :is(.product-card, .media-card):has(:focus-visible) .card-media img {
   scale: 1.04;
 }
+
 :is(.product-card, .media-card):has(:focus-visible) .card-media {
   outline-color: var(--border-strong);
 }
+
 .product-card:has(:focus-visible) .card-media [data-alt-photo] {
   opacity: 1;
 }
+
 /* A second photo replaces the zoom */
 .card-media:has([data-alt-photo]) img {
   scale: 1 !important;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .card-media img {
     scale: 1 !important;
@@ -910,7 +1099,8 @@ html[data-wish-flight] [data-wishlist-badge] {
   background: var(--surface-subtle);
   overflow: hidden;
 }
-.ship-meter > span {
+
+.ship-meter>span {
   display: block;
   height: 100%;
   border-radius: inherit;
@@ -926,6 +1116,7 @@ html[data-wish-flight] [data-wishlist-badge] {
   --forest-tint: #f4ece8;
   --forest-tint-strong: #eaddd6;
 }
+
 html[data-site-theme="brown"] .brown-menu {
   --forest: #f3e2d2;
   --forest-hover: #e3cab5;
@@ -949,17 +1140,19 @@ html[data-site-theme="brown"] .brown-menu {
   white-space: nowrap;
   pointer-events: none;
 }
+
 @media (min-width: 640px) {
   .banner-cta {
     left: var(--cta-x);
     top: var(--cta-y);
     transform: translate(var(--cta-shift), -50%);
-    height: clamp(26px, 2.6vw, 52px);
-    padding-inline: clamp(10px, 1.6vw, 28px);
-    font-size: clamp(11px, 1vw, 17px);
+    height: clamp(24px, 2.1vw, 40px);
+    padding-inline: clamp(10px, 1.4vw, 24px);
+    font-size: clamp(11px, 0.9vw, 15px);
     border-radius: var(--radius-button);
   }
 }
+
 [data-hero-banners] a:hover .banner-cta {
   background-color: var(--accent-hover);
 }
@@ -972,6 +1165,7 @@ html[data-site-theme="brown"] .brown-menu {
 /* Heading scale (P2). -xl/-l/-m are page and section headings; the other
    three are for commerce screens. All DM Sans (owner, 11 Dec 2026). */
 @layer components {
+
   .type-editorial-xl,
   .type-editorial-l,
   .type-editorial-m {
@@ -981,19 +1175,23 @@ html[data-site-theme="brown"] .brown-menu {
     color: var(--text-primary);
     text-wrap: balance;
   }
+
   .type-editorial-xl {
     font-size: clamp(2.5rem, 4.6vw, 4rem);
     line-height: 1.05;
   }
+
   .type-editorial-l {
     font-size: clamp(2rem, 3.6vw, 3rem);
     line-height: 1.1;
   }
+
   .type-editorial-m {
     font-size: clamp(1.75rem, 2.4vw, 2.25rem);
     line-height: 1.15;
     font-weight: 600;
   }
+
   .type-commerce-h1 {
     font-family: var(--font-sans);
     font-size: clamp(2rem, 2.4vw, 2.25rem);
@@ -1001,6 +1199,7 @@ html[data-site-theme="brown"] .brown-menu {
     font-weight: 600;
     letter-spacing: -0.02em;
   }
+
   .type-panel {
     font-family: var(--font-sans);
     font-size: 1.25rem;
@@ -1008,6 +1207,7 @@ html[data-site-theme="brown"] .brown-menu {
     font-weight: 600;
     letter-spacing: 0;
   }
+
   .type-sub {
     font-family: var(--font-sans);
     font-size: 1.125rem;
@@ -1015,6 +1215,7 @@ html[data-site-theme="brown"] .brown-menu {
     font-weight: 600;
     letter-spacing: 0;
   }
+
   .type-eyebrow {
     font-family: var(--font-sans);
     font-size: 0.875rem;
@@ -1022,6 +1223,7 @@ html[data-site-theme="brown"] .brown-menu {
     font-weight: 600;
     color: var(--text-muted);
   }
+
   /* Running text column (P7, 48ch measured 66-72 characters a line) */
   .measure {
     max-width: var(--measure);
@@ -1034,9 +1236,11 @@ html[data-site-theme="brown"] .brown-menu {
     margin-inline: auto;
     padding-inline: var(--gutter);
   }
+
   .section-y {
     padding-block: var(--section-y);
   }
+
   /* Heading-to-content gap of a band */
   .section-head {
     margin-bottom: var(--section-head-gap);
@@ -1047,16 +1251,20 @@ html[data-site-theme="brown"] .brown-menu {
   .band-canvas {
     background: var(--bg);
   }
+
   .band-cream {
     background: var(--surface-cream);
   }
+
   .band-white {
     background: var(--surface);
     border-block: 1px solid var(--border);
   }
+
   .band-turmeric {
     background: var(--turmeric-tint);
   }
+
   /* Deep earth band: re-scopes the tokens for a dark surface, as the footer
      does. Cards inside take data-page-theme="light" and keep light values. */
   .band-deep {
@@ -1073,6 +1281,7 @@ html[data-site-theme="brown"] .brown-menu {
     --on-forest: #f6eade;
     --on-forest-muted: #cdb7a8;
   }
+
   .band-deep [data-page-theme="light"] {
     color: var(--text-primary);
   }
@@ -1088,9 +1297,11 @@ html[data-site-theme="brown"] .brown-menu {
     text-decoration-color: var(--border-strong);
     transition: text-decoration-color var(--dur-fast) var(--ease-out);
   }
+
   .text-link:focus-visible {
     text-decoration-color: currentColor;
   }
+
   @media (hover: hover) {
     .text-link:hover {
       text-decoration-color: currentColor;
@@ -1113,15 +1324,18 @@ html[data-site-theme="brown"] .brown-menu {
     color: inherit;
     text-decoration: none;
   }
+
   .media-card:focus-visible {
     outline-offset: 4px;
   }
+
   /* The cue is a span, not a second link: underline darkens on hover and focus */
   @media (hover: hover) {
     .media-card:hover .ui-btn--quiet {
       text-decoration-color: currentColor;
     }
   }
+
   .media-card:focus-visible .ui-btn--quiet {
     text-decoration-color: currentColor;
   }
@@ -1138,34 +1352,41 @@ html[data-site-theme="brown"] .brown-menu {
     line-height: 1.5;
     color: var(--text-primary);
   }
+
   .ui-notice--error {
     background: var(--semantic-error-tint);
     color: var(--semantic-error);
     font-weight: 500;
   }
+
   .ui-notice--accent {
     background: var(--accent-tint);
     color: var(--accent-text);
     font-weight: 500;
   }
+
   .ui-notice--success {
     background: var(--semantic-positive-tint);
   }
-  .ui-notice--success > svg {
+
+  .ui-notice--success>svg {
     color: var(--semantic-positive);
   }
-  .ui-notice > svg {
+
+  .ui-notice>svg {
     width: 1.25rem;
     height: 1.25rem;
     flex-shrink: 0;
     margin-top: 1px;
   }
+
   .ui-error-summary {
     border-radius: var(--radius-card);
     background: var(--semantic-error-tint);
     padding: 1rem;
     color: var(--text-primary);
   }
+
   .ui-error-summary h2 {
     display: flex;
     align-items: flex-start;
@@ -1176,11 +1397,13 @@ html[data-site-theme="brown"] .brown-menu {
     letter-spacing: 0;
     color: var(--semantic-error);
   }
+
   .ui-error-summary h2:focus {
     outline: 2px solid var(--focus-ring);
     outline-offset: 4px;
     border-radius: 2px;
   }
+
   .ui-error-summary a {
     display: inline-flex;
     align-items: center;
@@ -1191,6 +1414,7 @@ html[data-site-theme="brown"] .brown-menu {
     text-decoration: underline;
     text-underline-offset: 3px;
   }
+
   /* Fields linked from the summary clear the pinned header */
   [id] {
     scroll-margin-top: var(--header-h, 0px);
@@ -1204,11 +1428,13 @@ html[data-site-theme="brown"] .brown-menu {
     padding: 2.5rem 1.5rem;
     text-align: center;
   }
+
   @media (min-width: 640px) {
     .empty-panel {
       padding: 3rem;
     }
   }
+
   .empty-panel .icon-tile {
     display: grid;
     place-items: center;
@@ -1221,7 +1447,7 @@ html[data-site-theme="brown"] .brown-menu {
   }
 
   /* Loading line (spec §12): words first; the spinner shows after 400ms */
-  .ui-loading-line > .ui-spinner {
+  .ui-loading-line>.ui-spinner {
     opacity: 0;
     animation:
       uiSpin 700ms linear infinite,
@@ -1233,17 +1459,20 @@ html[data-site-theme="brown"] .brown-menu {
   .ui-disclosure-chevron {
     transition: rotate var(--dur-fast) var(--ease-out);
   }
-  [aria-expanded="true"] > .ui-disclosure-chevron,
+
+  [aria-expanded="true"]>.ui-disclosure-chevron,
   [aria-expanded="true"] .ui-disclosure-chevron,
-  details[open] > summary .ui-disclosure-chevron {
+  details[open]>summary .ui-disclosure-chevron {
     rotate: 180deg;
   }
+
   .ui-details {
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
     background: var(--surface);
   }
-  .ui-details > summary {
+
+  .ui-details>summary {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -1255,10 +1484,23 @@ html[data-site-theme="brown"] .brown-menu {
     cursor: pointer;
     list-style: none;
   }
-  .ui-details > summary::-webkit-details-marker {
+
+  .ui-details>summary::-webkit-details-marker {
     display: none;
   }
-  .ui-details > :not(summary) {
+
+  .ui-details>summary {
+    border-radius: inherit;
+    transition: background-color var(--dur-fast) var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .ui-details>summary:hover {
+      background: var(--surface-subtle);
+    }
+  }
+
+  .ui-details> :not(summary) {
     padding: 0 1rem 1rem;
   }
 
@@ -1271,6 +1513,7 @@ html[data-site-theme="brown"] .brown-menu {
     font-size: 0.9375rem;
     cursor: pointer;
   }
+
   .check-row input[type="checkbox"],
   .check-row input[type="radio"] {
     width: 1.25rem;
@@ -1279,10 +1522,12 @@ html[data-site-theme="brown"] .brown-menu {
     margin: 0;
   }
 }
+
 input[type="checkbox"],
 input[type="radio"] {
   accent-color: var(--accent);
 }
+
 @keyframes uiShow {
   to {
     opacity: 1;
@@ -1297,16 +1542,57 @@ input[type="radio"] {
     opacity var(--dur-slow) var(--ease-out),
     translate var(--dur-slow) var(--ease-out);
 }
+
 .reveal[data-reveal="wait"] {
   opacity: 0;
   translate: 0 12px;
 }
+
 @media (prefers-reduced-motion: reduce) {
   .reveal[data-reveal="wait"] {
     translate: none;
   }
+
   .reveal {
     transition: opacity 150ms linear !important;
+  }
+}
+
+/* In a row of cards each card follows the one before it by 60ms */
+ul.reveal {
+  opacity: 1 !important;
+  translate: none !important;
+}
+
+ul.reveal>li {
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    translate var(--dur-slow) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+ul.reveal[data-reveal="wait"]>li {
+  opacity: 0;
+  translate: 0 16px;
+}
+
+ul.reveal>li:nth-child(2) {
+  transition-delay: 60ms, 60ms, 0ms, 0ms;
+}
+
+ul.reveal>li:nth-child(3) {
+  transition-delay: 120ms, 120ms, 0ms, 0ms;
+}
+
+ul.reveal>li:nth-child(4) {
+  transition-delay: 180ms, 180ms, 0ms, 0ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ul.reveal>li {
+    translate: none !important;
+    transition-delay: 0ms !important;
   }
 }
 
@@ -1329,6 +1615,7 @@ input[type="radio"] {
   cursor: pointer;
   --focus-ring: var(--ink);
 }
+
 .hero-pause::before {
   content: "";
   position: absolute;
@@ -1339,23 +1626,27 @@ input[type="radio"] {
   border: 1px solid var(--on-ink);
   transition: background-color var(--dur-fast) var(--ease-out);
 }
+
 @media (min-width: 640px) {
   .hero-pause::before {
     width: 36px;
     height: 36px;
   }
 }
-.hero-pause > svg {
+
+.hero-pause>svg {
   position: relative;
   width: 16px;
   height: 16px;
   color: var(--on-ink);
 }
+
 @media (hover: hover) {
   .hero-pause:hover::before {
     background: var(--ink-hover);
   }
 }
+
 /* Two-tone ring: light, dark, light, so it reads on every banner (C40) */
 .hero-pause:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1363,4 +1654,309 @@ input[type="radio"] {
   box-shadow:
     0 0 0 2px var(--on-ink),
     0 0 0 6px var(--on-ink);
+}
+
+/* ==========================================================================
+   Storefront finish: cards, link arrows, accordions, tabs, page headers
+   ========================================================================== */
+
+/* Product card: a white tile with a hairline; under the pointer the hairline
+   gives way to a soft shadow. The photo meets the tile's top edge. */
+.product-card,
+.raise-card {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+.product-card .card-media,
+.raise-card .card-media {
+  border-radius: 0;
+  outline: 0;
+}
+
+/* The link's focus ring is drawn inside, where the tile does not clip it */
+.product-card a:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (hover: hover) {
+
+  .product-card:hover,
+  .raise-card:hover {
+    border-color: transparent;
+    box-shadow: var(--shadow-raise);
+  }
+}
+
+/* Arrow after a link: steps 4px forward when the link or its card is hovered */
+.go-arrow {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  transition: translate var(--dur-base) var(--ease-out);
+}
+
+@media (hover: hover) {
+
+  :is(a, button):hover>.go-arrow,
+  .media-card:hover .go-arrow {
+    translate: 4px 0;
+  }
+}
+
+:is(a, button):focus-visible>.go-arrow,
+.media-card:focus-visible .go-arrow {
+  translate: 4px 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .go-arrow {
+    translate: none !important;
+  }
+}
+
+/* A row link with a small photo (handloom collections, event steps) */
+.go-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  margin-inline: -0.75rem;
+  border-radius: var(--radius-card);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .go-row:hover {
+    background: var(--surface-subtle);
+  }
+}
+
+/* Accordions open smoothly where the browser can animate to auto height */
+@supports (interpolate-size: allow-keywords) {
+  .ui-details {
+    interpolate-size: allow-keywords;
+  }
+
+  .ui-details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height var(--dur-base) var(--ease-out),
+      content-visibility var(--dur-base) allow-discrete;
+  }
+
+  .ui-details[open]::details-content {
+    height: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-details::details-content {
+    transition: none !important;
+  }
+}
+
+/* Products of a newly chosen tab slide in from the side */
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    translate: 12px 0;
+  }
+}
+
+.panel-in {
+  animation: panelIn var(--dur-slow) var(--ease-out);
+}
+
+/* Page header: cream, with the section's photo on the right from 1024px */
+.page-head {
+  position: relative;
+  background: var(--surface-cream);
+}
+
+.page-head__photo {
+  display: none;
+}
+
+@media (min-width: 1024px) {
+  .page-head__photo {
+    display: block;
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 42%;
+    overflow: hidden;
+  }
+}
+
+/* Back to top: shows after two screens, above the phone purchase bar */
+.to-top {
+  position: fixed;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: calc(1.25rem + var(--pinned-bar-h, 0px));
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  width: var(--btn-h-sm);
+  height: var(--btn-h-sm);
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--on-ink);
+  cursor: pointer;
+  box-shadow: 0 0 0 1px rgba(251, 247, 239, 0.35);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    translate var(--dur-base) var(--ease-out),
+    visibility var(--dur-base),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.to-top[data-show="false"] {
+  opacity: 0;
+  translate: 0 12px;
+  visibility: hidden;
+}
+
+@media (hover: hover) {
+  .to-top:hover {
+    background: var(--accent);
+  }
+
+  html {
+    scrollbar-color: #b9a894 var(--surface-subtle);
+  }
+}
+
+@media print {
+  .to-top {
+    display: none;
+  }
+}
+
+/* Phone bottom sheet (filters): the scrim fades, the sheet rises */
+@keyframes scrimIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sheetIn {
+  from {
+    translate: 0 100%;
+  }
+}
+
+.scrim-in {
+  animation: scrimIn var(--dur-base) var(--ease-out);
+}
+
+.sheet-in {
+  animation: sheetIn var(--dur-slow) var(--ease-out);
+}
+
+/* Scoped warm operational tokens for "The Telanganam Ledger" (/admin and its
+   Radix portals). Prefixed with --adm- so zero storefront tokens (--bg,
+   --surface, --border, --accent, --text-primary) are affected. */
+:root {
+  --adm-background: #f6f4ef;
+  --adm-foreground: #141311;
+  --adm-card: #ffffff;
+  --adm-card-foreground: #141311;
+  --adm-popover: #ffffff;
+  --adm-popover-foreground: #141311;
+  --adm-primary: #141311;
+  --adm-primary-foreground: #f6f4ef;
+  --adm-secondary: #efece5;
+  --adm-secondary-foreground: #141311;
+  --adm-muted: #eeebe3;
+  --adm-muted-foreground: #6b665e;
+  --adm-accent: #ece8df;
+  --adm-accent-foreground: #141311;
+  --adm-destructive: #b9382c;
+  --adm-destructive-foreground: #ffffff;
+  --adm-border: #e6e2d8;
+  --adm-border-strong: #d5cfc3;
+  --adm-input: #ded9cd;
+  --adm-ring: #141311;
+  --adm-radius: 0.5rem;
+  /* Functional Heritage Data Inks (90% neutral canvas) */
+  --adm-kumkum: #b9382c;
+  --adm-turmeric: #c58b2a;
+  --adm-indigo: #2c4a6e;
+  --adm-leaf: #285943;
+}
+
+.admin-theme {
+  color-scheme: light;
+  --sidebar: #f2efe8;
+  --sidebar-foreground: #3a3631;
+  --sidebar-primary: #141311;
+  --sidebar-primary-foreground: #f6f4ef;
+  --sidebar-accent: #e8e3d9;
+  --sidebar-accent-foreground: #141311;
+  --sidebar-border: #e6e2d8;
+  --sidebar-ring: #141311;
+  --focus-ring: #141311;
+  --radius: 0.5rem;
+  background-color: var(--adm-background);
+  color: var(--adm-foreground);
+  font-family: var(--font-sans);
+  scrollbar-color: #d0cabd transparent;
+  scrollbar-width: thin;
+}
+
+.admin-theme *,
+.admin-theme ::before,
+.admin-theme ::after {
+  border-color: var(--adm-border);
+}
+
+.admin-theme ::selection {
+  background: #e6dfd0;
+  color: #141311;
+}
+
+.ledger-panel {
+  background-color: #ffffff;
+  border: 1px solid #e6e2d8;
+  border-radius: 10px;
+}
+
+.ledger-row {
+  transition: background-color 140ms var(--ease-out);
+}
+@media (hover: hover) {
+  .ledger-row:hover {
+    background-color: #faf8f4;
+  }
+}
+
+.ledger-serif {
+  font-family: var(--font-cinzel), Georgia, serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.dark {
+  --sidebar: hsl(240 5.9% 10%);
+  --sidebar-foreground: hsl(240 4.8% 95.9%);
+  --sidebar-primary: hsl(224.3 76.3% 48%);
+  --sidebar-primary-foreground: hsl(0 0% 100%);
+  --sidebar-accent: hsl(240 3.7% 15.9%);
+  --sidebar-accent-foreground: hsl(240 4.8% 95.9%);
+  --sidebar-border: hsl(240 3.7% 15.9%);
+  --sidebar-ring: hsl(217.2 91.2% 59.8%);
 }

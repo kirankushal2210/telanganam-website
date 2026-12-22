@@ -8,10 +8,10 @@ Every bug below was found by a test that actually ran. Evidence paths are relati
 
 | ID | Severity | Module | Title | Status |
 |---|---|---|---|---|
-| BUG-001 | High | Security / Admin | Staff admin pages open without any sign-in | Open |
+| BUG-001 | High | Security / Admin | Staff admin pages open without any sign-in | Fixed (staff key sign-in at `/staff`, guard in `src/proxy.ts`), not yet deployed |
 | BUG-002 | Medium | Security / Auth | Open redirect through the `next` address after sign-in | Fixed (shared `src/lib/safe-next.ts`), not yet deployed |
 | BUG-003 | Medium | Accessibility | Banner carousel list markup breaks screen readers on 5 pages | Fixed, not yet deployed |
-| BUG-004 | Medium | Content / Legal | "To be confirmed" placeholders on contact and policy pages | Open: needs the owner's business details |
+| BUG-004 | Medium | Content / Legal | "To be confirmed" placeholders on contact and policy pages | Placeholders removed, not yet deployed. The facts themselves (FSSAI number, legal name, address, GSTIN and more) are still missing and needed by law: see `src/data/missing-details.ts` |
 | BUG-008 | Medium | Performance | Slow largest paint on phones from banner images | Fixed and deployed (e70c3bd) |
 | BUG-005 | Low | SEO | Titles and descriptions too long or too short on 8 pages | Open: wording |
 | BUG-006 | Low | SEO | Product structured data has no stock availability | Deferred by design until stock tracking is live |

@@ -5,12 +5,12 @@ import { ButtonLink } from "@/components/ui/Button";
 import { UserIcon } from "@/components/brand/Icons";
 import { Notice } from "@/components/ui/Notice";
 import { Reveal } from "@/components/ui/Reveal";
-import { EventsTrail } from "@/components/home/EventTiles";
+import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { ARTISTS } from "@/data/services";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/events/artists" },
-  title: "Book a Telangana folk artist: dappu, Oggu katha, folk singers",
+  title: "Book Telangana folk artists: dappu and Oggu katha",
   description:
     "Book dappu ensembles, Oggu katha and Burra katha storytellers and Telangana folk singers from the Telangana Dhaba stage for weddings, festivals and events.",
 };
@@ -22,28 +22,28 @@ export default function ArtistsPage() {
   const empty = ARTISTS.length === 0;
   return (
     <>
-      <div className="container-page pt-4 sm:pt-6">
-        <EventsTrail current="Book an artist" />
-        <h1 className="type-editorial-xl mt-2">Book an artist</h1>
-        <p className="mt-4 max-w-[var(--measure)] text-[17px] leading-[1.6] text-[var(--text-muted)]">
-          Roughly 300 folk singers, dappu performers and storytellers have played the Telangana Dhaba stage. Pick one
-          and we&apos;ll confirm the date and fee.
-        </p>
-        {/* Audit #16: the page's one primary, on the first screen. With no
-            listings the empty panel's button takes its place. */}
+      {/* Audit #16: the page's one primary, on the first screen. With no
+          listings the empty panel's button takes its place. */}
+      <CollectionHeader
+        crumbs={[{ href: "/", label: "Home" }, { href: "/events", label: "Events" }, { label: "Book an artist" }]}
+        title="Book an artist"
+        description="Roughly 300 folk singers, dappu performers and storytellers have played the Telangana Dhaba stage. Pick one and we'll confirm the date and fee."
+        image="/images/service-artists.jpg"
+        focus="50% 30%"
+      >
         {!empty ? (
-          <div className="mt-6">
-            <ButtonLink href={ENQUIRY_HREF} variant="primary" size="md">
-              Send an enquiry
-            </ButtonLink>
-          </div>
+          <ButtonLink href={ENQUIRY_HREF} variant="primary" size="md">
+            Send an enquiry
+          </ButtonLink>
         ) : null}
-        {anySample ? (
-          <Notice className="mt-6 max-w-[var(--measure)]">
+      </CollectionHeader>
+      {anySample ? (
+        <div className="container-page pt-6">
+          <Notice className="max-w-[var(--measure)]">
             Sample listings: the kinds of artists we arrange. Named artists and photos are coming soon.
           </Notice>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
       <div className="container-page pt-8 pb-[var(--section-y)]">
         {empty ? (
@@ -67,7 +67,7 @@ export default function ArtistsPage() {
             {ARTISTS.map((a) => (
               <li
                 key={a.id}
-                className="flex min-w-0 flex-col overflow-hidden rounded-[var(--radius-editorial)] border border-[var(--border)] bg-[var(--surface)]"
+                className="raise-card flex min-w-0 flex-col"
               >
                 <div className="card-media relative aspect-[4/3]">
                   <Image
@@ -75,6 +75,7 @@ export default function ArtistsPage() {
                     alt=""
                     fill
                     sizes="(max-width: 639px) 100vw, (max-width: 1279px) 50vw, 25vw"
+                    style={a.image.includes("service-folk") ? { objectPosition: "50% 0%" } : undefined}
                     className="object-cover"
                   />
                   {a.sample ? (

@@ -56,17 +56,20 @@ export function NewsletterForm() {
   };
 
   return (
-    <form onSubmit={submit} noValidate aria-labelledby="newsletter-heading" className="max-w-md">
-      <h2 id="newsletter-heading" className="font-sans text-base font-semibold text-[var(--on-forest)]">
+    <form onSubmit={submit} noValidate aria-labelledby="newsletter-heading" className="grid gap-x-12 gap-y-4 lg:grid-cols-2 lg:items-center">
+      <div>
+      <h2 id="newsletter-heading" className="font-sans text-xl font-semibold text-[var(--on-forest)]">
         Festival post
       </h2>
       <p className="mt-2 text-[15px] text-[var(--on-forest-muted)] leading-relaxed">
         Festival boxes, fresh batches and the odd offer. A few emails a year, no more.
       </p>
+      </div>
+      <div className="w-full max-w-lg lg:justify-self-end">
       {/* Field and button stack on phones (the field keeps its 48px height:
           a flex-1 field in a column collapsed to 20px) and sit side by side
           from 640px */}
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+      <div className="flex flex-col gap-2 sm:flex-row">
         <label htmlFor="newsletter-email" className="sr-only">
           Email address
         </label>
@@ -113,6 +116,7 @@ export function NewsletterForm() {
             Unsubscribe any time from the link in every email. See our <Link href="/privacy" className="underline underline-offset-2 hover:text-[var(--on-forest)]">privacy policy</Link>.
           </p>
         )}
+      </div>
       </div>
     </form>
   );
