@@ -33,7 +33,7 @@ async function Account() {
     <>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">Your account</h1>
+          <h1 className="type-editorial-xl">Your account</h1>
           <p className="mt-2 text-[var(--text-muted)]">Signed in as {user.email}</p>
         </div>
         <SignOutButton config={config} />

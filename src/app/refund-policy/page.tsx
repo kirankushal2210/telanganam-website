@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/data/config";
 import { internationalEnabled } from "@/lib/international";
-import { Fill, H2, LINK, P, PolicyPage, UL } from "@/components/legal/PolicyPage";
+import { H2, LINK, P, PolicyPage, UL } from "@/components/legal/PolicyPage";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/refund-policy" },
@@ -14,11 +14,8 @@ export const metadata: Metadata = {
 
 export default function RefundPolicyPage() {
   const { policies, returnWindowDays, paymentWindowHours } = SITE_CONFIG;
-  const returnWindow = policies.returnWindowConfirmed ? (
-    `${returnWindowDays} days`
-  ) : (
-    <Fill value="" label={`Return window (currently ${returnWindowDays} days)`} />
-  );
+  // Not stated until the owner confirms the number of days
+  const returnWindow = policies.returnWindowConfirmed ? `, within ${returnWindowDays} days of delivery` : "";
   return (
     <PolicyPage
       title="Refunds and cancellations"
@@ -40,7 +37,7 @@ export default function RefundPolicyPage() {
       <ul className={UL}>
         <li>
           <strong className="text-[var(--text-primary)]">Handlooms</strong> (sarees, dupattas, fabric) can be returned
-          unused, with their tags and packing, within {returnWindow} of delivery. Request it on{" "}
+          unused, with their tags and packing{returnWindow}. Request it on{" "}
           <Link href="/track" className={LINK}>Track your order</Link>; our team approves the request and arranges pickup.
         </li>
         <li>
@@ -65,15 +62,14 @@ export default function RefundPolicyPage() {
       <ul className={UL}>
         <li>Refunds go back to the account you paid from.</li>
         <li>A cancelled paid order is refunded after cancellation; a returned handloom is refunded once we receive and check it.</li>
-        <li>
-          Refund time: <Fill value={policies.refundTime} label="Refund time" />.
-        </li>
+        {policies.refundTime ? <li>Refund time: {policies.refundTime}.</li> : null}
       </ul>
 
       <h2 className={H2}>Catering, festivals and artists</h2>
       <p className={P}>
-        Cancellation terms for confirmed event bookings:{" "}
-        <Fill value={policies.eventCancellation} label="Event booking cancellation terms" />.
+        {policies.eventCancellation
+          ? `Cancellation terms for confirmed event bookings: ${policies.eventCancellation}.`
+          : "Please ask us for the cancellation terms before you confirm a booking."}
       </p>
     </PolicyPage>
   );

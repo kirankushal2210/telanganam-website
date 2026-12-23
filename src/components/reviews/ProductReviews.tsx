@@ -61,17 +61,17 @@ export function ProductReviews({
   }, [reviews, sort, stars]);
 
   return (
-    <section aria-labelledby="reviews-heading" id="reviews" className="mt-[var(--section-y)]">
-      <h2 id="reviews-heading" className="type-editorial-l">
+    <section aria-labelledby="reviews-heading" id="reviews">
+      <h2 id="reviews-heading" className="type-editorial-m text-center">
         Customer reviews
       </h2>
 
       {load.status === "loading" ? (
-        <div className="mt-4 min-h-[120px]">
+        <div className="mt-4 flex min-h-[120px] justify-center">
           <LoadingLine>Loading reviews…</LoadingLine>
         </div>
       ) : load.status === "error" ? (
-        <p role="status" className="mt-4 flex flex-wrap items-center gap-x-2 text-[15px] text-[var(--text-primary)]">
+        <p role="status" className="mt-4 flex flex-wrap items-center justify-center gap-x-2 text-[15px] text-[var(--text-primary)]">
           Reviews couldn&apos;t load just now.
           <Button
             variant="quiet"
@@ -84,7 +84,7 @@ export function ProductReviews({
           </Button>
         </p>
       ) : summary.count === 0 ? (
-        <div className="mt-4 max-w-[60ch] text-[15px] leading-relaxed">
+        <div className="mx-auto mt-4 max-w-[60ch] text-center text-[15px] leading-relaxed">
           <p className="text-[var(--text-primary)]">No reviews of {productName} yet.</p>
           <HowToReview productName={productName} />
         </div>

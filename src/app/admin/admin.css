@@ -1,0 +1,107 @@
+/* Strictly scoped styling for /admin workspace.
+   Imported only in src/app/admin/layout.tsx so zero storefront files are modified. */
+
+.admin-workspace {
+  --adm-background: #f8f9fa;
+  --adm-foreground: #09090b;
+  --adm-card: #ffffff;
+  --adm-card-foreground: #09090b;
+  --adm-popover: #ffffff;
+  --adm-popover-foreground: #09090b;
+  --adm-primary: #09090b;
+  --adm-primary-foreground: #ffffff;
+  --adm-secondary: #f4f4f5;
+  --adm-secondary-foreground: #09090b;
+  --adm-muted: #f4f4f5;
+  --adm-muted-foreground: #71717a;
+  --adm-accent: #f4f4f5;
+  --adm-accent-foreground: #09090b;
+  --adm-destructive: #dc2626;
+  --adm-destructive-foreground: #ffffff;
+  --adm-border: #e4e4e7;
+  --adm-input: #e4e4e7;
+  --adm-ring: #09090b;
+  --sidebar: #fafafa;
+  --sidebar-foreground: #3f3f46;
+  --sidebar-primary: #09090b;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4f4f5;
+  --sidebar-accent-foreground: #09090b;
+  --sidebar-border: #e4e4e7;
+  --sidebar-ring: #09090b;
+  --focus-ring: #09090b;
+  color-scheme: light;
+  background-color: #f8f9fa;
+  color: #09090b;
+  font-family: var(--font-inter), var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: #d4d4d8 transparent;
+}
+
+.admin-workspace h1,
+.admin-workspace h2,
+.admin-workspace h3,
+.admin-workspace h4 {
+  font-family: var(--font-inter), var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: -0.02em;
+}
+
+.admin-workspace *,
+.admin-workspace ::before,
+.admin-workspace ::after {
+  border-color: #e4e4e7;
+}
+
+.admin-workspace ::selection {
+  background-color: #e4e4e7;
+  color: #09090b;
+}
+
+.adm-card {
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+}
+
+.adm-row {
+  transition: background-color 140ms ease-out;
+}
+
+@media (hover: hover) {
+  .adm-row:hover {
+    background-color: #f8f9fa;
+  }
+}
+
+/* Harmonize existing /admin/* sub-page classes inside the new sans-serif workspace
+   without modifying any files outside src/app/admin. */
+.admin-workspace .ledger-serif {
+  font-family: var(--font-inter), var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.admin-workspace .ledger-panel {
+  background-color: #ffffff;
+  border: 1px solid #e4e4e7;
+  border-radius: 12px;
+}
+
+.admin-workspace .ledger-row:hover {
+  background-color: #f8f9fa;
+}
+
+.admin-workspace .ledger-mono,
+.admin-workspace .ledger-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Radix portals spawned from inside /admin inherit clean sans-serif styling */
+[data-slot="dialog-content"].admin-theme,
+[data-slot="sheet-content"].admin-theme,
+[data-slot="dropdown-menu-content"].admin-theme {
+  --adm-background: #f8f9fa;
+  --adm-foreground: #09090b;
+  --adm-border: #e4e4e7;
+  font-family: var(--font-inter), var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+}

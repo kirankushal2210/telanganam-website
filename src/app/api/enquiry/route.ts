@@ -1,14 +1,14 @@
 import type { NextRequest } from "next/server";
 import { checkEnquiry, enquiryRef } from "@/lib/enquiry-rules";
+import { keepInInbox } from "@/lib/inbox";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
 
 /* Booking enquiries (POST /api/enquiry). The server checks every field with
    the same rules as the form, gives the enquiry its reference number and
    writes it to the server log, so an enquiry is on record even if the
    visitor's browser is cleared. Bots that fill the hidden field get an
-   ordinary-looking answer and nothing is recorded. Until the shared
-   database is connected, staff see enquiries in Admin > Enquiries on the
-   device the form was sent from, and in the server log. */
+   ordinary-looking answer and nothing is recorded. A copy goes to the shop's
+   inbox (lib/inbox.ts), which Admin > Enquiries reads on any device. */
 
 const MAX_BODY = 8_000;
 // At most 8 enquiries per connection in 10 minutes
@@ -50,5 +50,6 @@ export async function POST(request: NextRequest) {
     "[enquiry]",
     JSON.stringify({ ref, receivedAt: new Date().toISOString(), ...result.value }),
   );
+  await keepInInbox("enquiry", ref, result.value);
   return Response.json({ ok: true, ref }, { headers: NO_STORE });
 }

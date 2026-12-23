@@ -1,15 +1,16 @@
 import React from "react";
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/Button";
+import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { Reveal } from "@/components/ui/Reveal";
 import { StoryBlock } from "@/components/home/StoryBlock";
 import { FAMILY_BRANDS, PROOF_STATS } from "@/data/services";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/about" },
-  title: "Our family: Pakka Telangana, Telangana Dhaba and Telangaanam",
+  title: "Our story: Pakka Telangana and Telangana Dhaba",
   description:
-    "The story behind Telangaanam — Pakka Telangana in SR Nagar and Kompally (opened 31 Oct 2025), Telangana Dhaba's ~300 folk artists, stone-ground masalas and Pochampally handlooms.",
+    "The family behind Telangaanam: Pakka Telangana in SR Nagar and Kompally, Telangana Dhaba's roughly 300 folk artists, stone-ground masalas and Pochampally handlooms.",
 };
 
 // Kitchen and weaver standards: facts from data/ only (owner decision 7)
@@ -37,21 +38,19 @@ const STANDARDS = [
 export default function AboutPage() {
   return (
     <>
-      <div className="ikat-rule" aria-hidden="true" />
-      <div className="container-page pt-4 pb-10 sm:pt-6">
-        <h1 className="type-editorial-xl mt-2 max-w-[20ch]">One Telangana family of kitchens, folk stages &amp; craft looms</h1>
-        <p className="mt-4 max-w-[var(--measure)] text-[17px] leading-[1.6] text-[var(--text-muted)]">
-          Telangaanam brings what we serve at our restaurant tables and dhaba nights directly to your pantry, wardrobe, and
-          family celebrations, without middlemen.
-        </p>
-      </div>
+      <CollectionHeader
+        crumbs={[{ href: "/", label: "Home" }, { label: "Our story" }]}
+        title="One Telangana family of kitchens, folk stages & craft looms"
+        description="Telangaanam brings what we serve at our restaurant tables and dhaba nights directly to your pantry, wardrobe, and family celebrations, without middlemen."
+        image="/images/catering.jpg"
+      />
 
       <div className="container-page">
-        <dl className="grid grid-cols-2 gap-x-6 border-y border-[var(--border)] lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-[var(--border)]">
+        <dl className="grid grid-cols-2 gap-x-6 border-b border-[var(--border)] lg:grid-cols-4 lg:gap-x-0 lg:divide-x lg:divide-[var(--border)]">
           {PROOF_STATS.map((stat) => (
             <div key={stat.value} className="flex flex-col-reverse py-5 lg:px-6 lg:first:pl-0">
               <dt className="mt-1 text-sm text-[var(--text-muted)]">{stat.label}</dt>
-              <dd className="font-sans text-xl font-semibold tabular-nums text-[var(--text-primary)]">{stat.value}</dd>
+              <dd className="type-panel text-[var(--text-primary)]">{stat.value}</dd>
             </div>
           ))}
         </dl>

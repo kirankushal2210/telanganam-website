@@ -58,3 +58,13 @@ export function addEnquiryNote(ref: string, text: string) {
     ),
   }));
 }
+
+// An enquiry read from the shop's inbox, added once
+export function importEnquiry(ref: string, createdAt: string, input: EnquiryInput) {
+  if (readStore().enquiries.some((e) => e.ref === ref)) return;
+  const enquiry: Enquiry = { ...input, recordedOnServer: true, ref, createdAt, status: "new", quote: null, staffNotes: [] };
+  updateStore((s) => ({
+    ...s,
+    enquiries: [enquiry, ...s.enquiries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+  }));
+}

@@ -31,9 +31,16 @@ export interface HeroBanner {
   focus?: "left" | "center" | "right";
   // A button drawn on the picture (see src/data/banners.ts)
   cta?: { label: string; at: CtaSpot; atPhone?: CtaSpot };
+  // The 9:16 picture for a phone held upright (home slider only). `ctaY` is
+  // where the middle of the button sits, in % of its height, always centred.
+  tall?: { src: string; ctaY: number };
 }
 
 const INTERVAL_MS = 5000;
+
+// A phone held upright. globals.css .hero-frame and .banner-cta--tall use the
+// same query: change them together.
+const UPRIGHT_PHONE = "(max-width: 639px) and (orientation: portrait)";
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const subscribeReducedMotion = (cb: () => void) => {
@@ -58,19 +65,40 @@ const ctaStyle = (wide: CtaSpot, phone: CtaSpot) =>
 /* One banner picture. Phones get a lighter file (quality 75), wider screens
    keep quality 90 so the printed words stay sharp. Both are in `qualities`
    in next.config.ts. */
-function BannerPicture({ banner, first }: { banner: HeroBanner; first: boolean }) {
+function BannerPicture({
+  banner,
+  first,
+  clipBorder = false,
+  tall = false,
+}: {
+  banner: HeroBanner;
+  first: boolean;
+  clipBorder?: boolean;
+  tall?: boolean;
+}) {
   const common = { src: banner.src, alt: banner.alt, fill: true, sizes: "100vw" } as const;
   const phone = getImageProps({ ...common, quality: 75 }).props;
   const { srcSet: wideSrcSet, ...img } = getImageProps({ ...common, quality: 90 }).props;
+  const upright = tall && banner.tall ? getImageProps({ ...common, src: banner.tall.src, quality: 75 }).props : null;
   // A preload in <head>, one per screen size, so the first picture starts
   // downloading before the page's scripts (React 19 hoists these)
   if (first) {
-    preload(phone.src, { as: "image", imageSrcSet: phone.srcSet, imageSizes: "100vw", media: "(max-width: 639px)", fetchPriority: "high" });
+    if (upright) {
+      preload(upright.src, { as: "image", imageSrcSet: upright.srcSet, imageSizes: "100vw", media: UPRIGHT_PHONE, fetchPriority: "high" });
+    }
+    preload(phone.src, {
+      as: "image",
+      imageSrcSet: phone.srcSet,
+      imageSizes: "100vw",
+      media: upright ? "(max-width: 639px) and (orientation: landscape)" : "(max-width: 639px)",
+      fetchPriority: "high",
+    });
     preload(img.src, { as: "image", imageSrcSet: wideSrcSet, imageSizes: "100vw", media: "(min-width: 640px)", fetchPriority: "high" });
   }
   const focus = banner.focus === "left" ? "object-left" : banner.focus === "center" ? "object-center" : "object-right";
   return (
     <picture>
+      {upright ? <source media={UPRIGHT_PHONE} srcSet={upright.srcSet} sizes="100vw" /> : null}
       <source media="(max-width: 639px)" srcSet={phone.srcSet} sizes="100vw" />
       <source media="(min-width: 640px)" srcSet={wideSrcSet} sizes="100vw" />
       <img
@@ -79,7 +107,11 @@ function BannerPicture({ banner, first }: { banner: HeroBanner; first: boolean }
         // The first picture is the largest thing on screen: fetch it first
         fetchPriority={first ? "high" : "low"}
         loading={first ? "eager" : "lazy"}
-        className={`object-cover sm:object-center ${focus}`}
+        className={`object-cover sm:object-center ${focus} ${
+          clipBorder
+            ? "lg:[clip-path:inset(4.4%_2.3%)] lg:[mask-image:linear-gradient(to_right,transparent_0%,black_12%,black_88%,transparent_100%)] lg:[-webkit-mask-image:linear-gradient(to_right,transparent_0%,black_12%,black_88%,transparent_100%)]"
+            : ""
+        }`}
       />
     </picture>
   );
@@ -164,12 +196,19 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
           opacity, with nothing moving across the screen. */}
       {/* Plain divs: a list item may not take role="group", and the slide
           role is what screen readers need here (WAI-ARIA carousel pattern) */}
-      {/* Full width at every size, in the pictures' own 2:1 shape, so the
-          whole picture and its border show (on a laptop the bottom may sit
-          just below the first screen) */}
+      {/* Full width at every size. A phone held upright gets the 9:16 pictures
+          (.hero-frame); wider screens the 2:1 ones, so the whole picture and
+          its border show */}
       {/* `@container` (inline-size) lets the pause button sit in from the
           printed border by a share of the banner's width (globals .hero-pause) */}
-      <div className="@container relative w-full aspect-[2/1]" aria-live="off">
+      <div
+        className="@container relative w-full overflow-hidden hero-frame lg:aspect-auto lg:h-[calc(100svh-var(--header-h,106px)-36px)] lg:min-h-[420px]"
+        style={{
+          background:
+            "linear-gradient(90deg, #f3dec0 0%, #faefd9 18%, #fdf5e4 50%, #faefd9 82%, #f3dec0 100%)",
+        }}
+        aria-live="off"
+      >
         {banners.map((b, i) => (
           <div
             key={b.src}
@@ -183,23 +222,69 @@ export function HeroBanners({ banners }: { banners: HeroBanner[] }) {
             <Link
               href={b.href}
               tabIndex={i === index ? 0 : -1}
-              className="block absolute inset-0 focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+              className="block absolute inset-0 overflow-hidden lg:inset-[16px] lg:flex lg:items-center lg:justify-center focus:outline-none focus-visible:ring-4 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
             >
-              {(i === 0 || restReady) && <BannerPicture banner={b} first={i === 0} />}
-              {/* The slide is already the link, so the button is a span that
-                  looks like one; it scales with the picture */}
-              {b.cta ? (
-                <span
-                  aria-hidden="true"
-                  style={ctaStyle(b.cta.at, b.cta.atPhone ?? b.cta.at)}
-                  className={`banner-cta absolute ${buttonClasses({ variant: "primary", size: "md" })}`}
-                >
-                  {b.cta.label}
-                </span>
-              ) : null}
+              {/* True un-stretched 2:1 center frame sized so its baked-in outer
+                  border (4.4% top/bottom) tucks neatly behind the 18px real ikat
+                  border on all 4 sides, while all 5 CTA buttons stay pixel-locked */}
+              <div className="relative h-full w-full lg:h-[109.6%] lg:w-auto lg:max-w-none lg:shrink-0 lg:aspect-[2/1]">
+                {(i === 0 || restReady) && <BannerPicture banner={b} first={i === 0} clipBorder tall />}
+                {b.cta ? (
+                  <span
+                    aria-hidden="true"
+                    style={{ ...ctaStyle(b.cta.at, b.cta.atPhone ?? b.cta.at), "--cta-y-tall": `${b.tall?.ctaY ?? 50}%` } as React.CSSProperties}
+                    className={`banner-cta ${b.tall ? "banner-cta--tall" : ""} absolute ${buttonClasses({ variant: "primary", size: "md" })}`}
+                  >
+                    {b.cta.label}
+                  </span>
+                ) : null}
+              </div>
             </Link>
           </div>
         ))}
+
+        {/* Continuous real extracted ikat diamond border around all 4 sides on desktop */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 z-[3] hidden h-[18px] lg:block"
+          style={{
+            backgroundImage: "url('/images/ikat-border-h.png')",
+            backgroundRepeat: "repeat-x",
+            backgroundSize: "auto 100%",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-[3] hidden h-[18px] -scale-y-100 lg:block"
+          style={{
+            backgroundImage: "url('/images/ikat-border-h.png')",
+            backgroundRepeat: "repeat-x",
+            backgroundSize: "auto 100%",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 z-[3] hidden w-[18px] -scale-x-100 lg:block"
+          style={{
+            backgroundImage: "url('/images/ikat-border-v.png')",
+            backgroundRepeat: "repeat-y",
+            backgroundSize: "100% auto",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 z-[3] hidden w-[18px] lg:block"
+          style={{
+            backgroundImage: "url('/images/ikat-border-v.png')",
+            backgroundRepeat: "repeat-y",
+            backgroundSize: "100% auto",
+          }}
+        />
+        {/* Clean corner caps joining the 4 real border strips */}
+        <span aria-hidden="true" className="pointer-events-none absolute top-0 left-0 z-[3] hidden size-[18px] border border-[#E6B85C]/70 bg-[#89090B] lg:block" />
+        <span aria-hidden="true" className="pointer-events-none absolute top-0 right-0 z-[3] hidden size-[18px] border border-[#E6B85C]/70 bg-[#89090B] lg:block" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 z-[3] hidden size-[18px] border border-[#E6B85C]/70 bg-[#89090B] lg:block" />
+        <span aria-hidden="true" className="pointer-events-none absolute bottom-0 right-0 z-[3] hidden size-[18px] border border-[#E6B85C]/70 bg-[#89090B] lg:block" />
         {count > 1 ? (
           <button
             type="button"

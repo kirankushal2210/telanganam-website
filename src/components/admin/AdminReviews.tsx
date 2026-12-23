@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { PRODUCTS } from "@/data/catalog";
 import { ASPECTS, type Review } from "@/lib/reviews";
 import { formatDateTime } from "@/lib/store/dates";
@@ -15,8 +15,8 @@ type Load =
 
 /* Staff approve or reject reviews before they appear on the site, and can
    reply. The list comes from the server, so it is the same on every device.
-   The staff key (set on the server as REVIEWS_ADMIN_KEY) is kept in memory
-   only, so it is asked for again after the page is closed. */
+   Staff signed in at /staff see it straight away; otherwise the staff key is
+   asked for and kept in memory only. */
 export function AdminReviews() {
   const [key, setKey] = useState("");
   const [keyInput, setKeyInput] = useState("");
@@ -39,6 +39,20 @@ export function AdminReviews() {
       setLoad({ status: "error", error: "The server could not be reached." });
     }
   };
+
+  // Signed-in staff (the /staff cookie) need no second key
+  const opened = useRef(false);
+  useEffect(() => {
+    if (opened.current) return;
+    opened.current = true;
+    void (async () => {
+      const res = await fetch("/api/reviews/admin").catch(() => null);
+      if (!res?.ok) return;
+      setKey("signed-in");
+      const data = (await res.json()) as { reviews?: Review[]; connected?: boolean };
+      setLoad({ status: "ok", reviews: data.reviews ?? [], connected: Boolean(data.connected) });
+    })();
+  }, []);
 
   const unlock = (e: React.FormEvent) => {
     e.preventDefault();

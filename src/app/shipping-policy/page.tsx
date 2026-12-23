@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/data/config";
 import { formatInr } from "@/lib/format";
 import { COUNTRIES, internationalEnabled } from "@/lib/international";
-import { Fill, H2, LINK, P, PolicyPage, UL } from "@/components/legal/PolicyPage";
+import { H2, LINK, P, PolicyPage, UL } from "@/components/legal/PolicyPage";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/shipping-policy" },
@@ -95,7 +95,7 @@ export default function ShippingPolicyPage() {
       <ul className={UL}>
         <li>Orders are packed and dispatched after payment is received.</li>
         <li>
-          Dispatch time: <Fill value={policies.dispatchTime} label="Dispatch time" />. Delivery time depends on the
+          {policies.dispatchTime ? `Dispatch time: ${policies.dispatchTime}. ` : null}Delivery time depends on the
           courier and your location; we don&apos;t promise a delivery date.
         </li>
         <li>Food is packed in sealed food-grade packs, with the batch and best-before date on the product page and the order.</li>
@@ -117,7 +117,7 @@ export default function ShippingPolicyPage() {
       <h2 className={H2}>Damaged or wrong items</h2>
       <p className={P}>
         If a parcel arrives damaged or with the wrong item, please send us photos of the parcel and the item{" "}
-        <Fill value={policies.damageReportWindow} label="Time limit for reporting damage" /> on WhatsApp or through{" "}
+        {policies.damageReportWindow || "as soon as you can"}, on WhatsApp or through{" "}
         <Link href="/contact" className={LINK}>Contact us</Link>, so we can look into it. See also our{" "}
         <Link href="/refund-policy" className={LINK}>refund and cancellation policy</Link>.
       </p>

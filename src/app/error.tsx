@@ -46,7 +46,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
           <AlertIcon className="w-6 h-6" />
         </div>
         <h1 className="type-editorial-xl mt-5 max-w-[18ch] text-balance">You&apos;re offline</h1>
-        <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.6] text-[var(--text-muted)]">
+        <p className="mt-6 max-w-[46ch] text-[15px] leading-[1.6] text-[var(--text-muted)]">
           Check your connection and try again. Your bag is saved on this device.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
@@ -61,7 +61,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
   return (
     <section className="container-page section-y">
       <h1 className="type-editorial-xl max-w-[18ch] text-balance">Something went wrong on this page</h1>
-      <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.6] text-[var(--text-muted)]">
+      <p className="mt-6 max-w-[46ch] text-[15px] leading-[1.6] text-[var(--text-muted)]">
         It&apos;s on our side, not yours. Your bag is safe. Try again, or carry on from the shop.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">

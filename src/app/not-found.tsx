@@ -17,9 +17,8 @@ const SECTIONS = [
 export default function NotFound() {
   return (
     <section className="container-page section-y">
-      <p className="type-eyebrow">404</p>
-      <h1 className="type-editorial-xl mt-2 max-w-[18ch] text-balance">We couldn&apos;t find that page</h1>
-      <p className="mt-6 max-w-[46ch] text-[17px] leading-[1.6] text-[var(--text-muted)]">
+      <h1 className="type-editorial-xl max-w-[18ch] text-balance">We couldn&apos;t find that page</h1>
+      <p className="mt-6 max-w-[46ch] text-[15px] leading-[1.6] text-[var(--text-muted)]">
         The link may be old, or the product may have moved. Everything we make is still in the shop.
       </p>
       <div className="mt-8 flex flex-wrap gap-3">

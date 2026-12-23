@@ -13,14 +13,16 @@ import { MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
 import { availableQty, effectivePrice, isHidden, useStore } from "@/lib/store/store";
 import { formatDay } from "@/lib/store/dates";
+import { ProductFold } from "@/components/shop/ProductFold";
 import { WishlistButton } from "@/components/shop/WishlistButton";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { Notice } from "@/components/ui/Notice";
 import { usePinnedBarPadding } from "@/lib/use-pinned-bar";
 
-/* Purchase panel on the product page: price of the chosen size, size
-   choice (radio group), real stock, quantity (capped by stock and the
+/* Purchase panel on the product page, laid out after flamingoestate.com
+   (owner, 23 December 2026): the sizes in one pill, a box with the chosen
+   size's price and facts, then quantity and Add to bag. Real stock, quantity (capped by stock and the
    per-line limit), Add to bag and Buy now. On phones a slim purchase bar
    sticks to the bottom once the main button scrolls away (today's
    behaviour; the owner may choose "whenever it is out of view"); the page
@@ -36,8 +38,11 @@ const isSaree = (p: Product) => p.category === "handlooms" && p.slug.endsWith("-
 export function ProductDetailClient({
   product,
   section,
+  children,
 }: {
   product: Product;
+  // The story and the product's own folds: they sit under the buttons
+  children?: React.ReactNode;
   // For the withdrawn notice's link (PD-1)
   section: { href: string; label: string };
 }) {
@@ -134,54 +139,46 @@ export function ProductDetailClient({
 
   if (hidden) {
     return (
-      <Notice
-        tone="info"
-        action={
-          <ButtonLink href={section.href} variant="quiet" className="whitespace-normal">
-            See more in {section.label}
-          </ButtonLink>
-        }
-      >
-        <p>This product isn&apos;t available right now.</p>
-      </Notice>
+      <>
+        <Notice
+          tone="info"
+          action={
+            <ButtonLink href={section.href} variant="quiet" className="whitespace-normal">
+              See more in {section.label}
+            </ButtonLink>
+          }
+        >
+          <p>This product isn&apos;t available right now.</p>
+        </Notice>
+        {children}
+      </>
     );
   }
 
   const sizeName = product.category === "handlooms" ? "Size or fabric" : product.category === "combos" ? "Box" : "Pack size";
 
   const perUnit = pricePer100g(price, variant.weightOrMeasure);
+  const { freeDeliveryThresholdHyderabad: hyd, freeDeliveryThresholdIndia: india } = SITE_CONFIG;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <p className="flex flex-wrap items-baseline gap-x-2">
-          {/* The price is the biggest thing in the buy box (playbook ch. 03) */}
-          <span aria-live="polite" className="text-[2.25rem] leading-tight font-semibold text-[var(--text-primary)] tabular-nums">
-            {formatPrice(price)}
-          </span>
-          <ApproxPrice amount={typeof price === "number" ? price : null} className="text-sm text-[var(--text-muted)] tabular-nums" />
-          {perUnit ? <span className="text-sm text-[var(--text-muted)] tabular-nums">({perUnit})</span> : null}
-        </p>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">
-          For {variant.unitLabel} · MRP, inclusive of all taxes
-        </p>
-      </div>
-
-      {/* Size choice */}
+    <div className="space-y-4">
+      {/* Size choice: one pill with a part for each size, the chosen one filled */}
       {product.variants.length > 1 ? (
-        <fieldset>
-          <legend className="mb-2 text-base font-semibold text-[var(--text-primary)]">
-            {sizeName}: <span className="font-normal text-[var(--text-muted)]">{variant.weightOrMeasure}</span>
-          </legend>
-          <div role="radiogroup" aria-label={sizeName} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {product.variants.map((v, idx) => {
-              // PD-3: a sold-out size says so before it is tapped
-              const left = availableQty(state, v.id);
-              const sizeSoldOut = left !== null && left <= 0;
-              return (
-              <Button
+        <div
+          role="radiogroup"
+          aria-label={sizeName}
+          className={`grid gap-1 border border-[var(--ink)] p-1 ${
+            product.variants.length === 2 ? "grid-cols-2 rounded-full" : product.variants.length === 3 ? "grid-cols-3 rounded-full" : "grid-cols-2 rounded-[28px]"
+          }`}
+        >
+          {product.variants.map((v, idx) => {
+            // PD-3: a sold-out size says so before it is tapped
+            const left = availableQty(state, v.id);
+            const sizeSoldOut = left !== null && left <= 0;
+            return (
+              <button
                 key={v.id}
-                variant="chip"
+                type="button"
                 role="radio"
                 aria-checked={idx === selectedIdx}
                 onClick={() => {
@@ -189,55 +186,64 @@ export function ProductDetailClient({
                   setQty(1);
                   setStatus("");
                 }}
-                className="min-h-14 flex-col items-start justify-center gap-0 px-3 py-2 text-left whitespace-normal"
+                className="control-transition flex min-h-12 min-w-0 cursor-pointer flex-col items-center justify-center rounded-full px-2 text-center leading-tight text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] aria-checked:bg-[var(--accent)] aria-checked:text-[var(--on-accent)]"
               >
-                <span className="block text-base font-semibold">{v.weightOrMeasure}</span>
-                {sizeSoldOut ? (
-                  <span className="block text-sm font-medium text-[var(--semantic-error)]">Sold out</span>
-                ) : (
-                  <span className="block text-sm font-normal tabular-nums text-[var(--text-muted)]">
-                    {formatPrice(effectivePrice(state, v.id, v.price))}
-                  </span>
-                )}
-              </Button>
-              );
-            })}
-          </div>
-        </fieldset>
-      ) : (
-        <p className="text-sm text-[var(--text-muted)]">
-          {sizeName}: <span className="text-[var(--text-primary)]">{variant.weightOrMeasure}</span>
-        </p>
-      )}
+                <span className="block text-[15px] font-medium">{v.weightOrMeasure}</span>
+                <span className="mt-0.5 block text-[13px] tabular-nums">
+                  {sizeSoldOut ? "Sold out" : formatPrice(effectivePrice(state, v.id, v.price))}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      ) : null}
 
-      {/* Stock and batch, from the store */}
-      <div aria-live="polite" className="text-sm space-y-1">
-        {loading ? (
-          <p className="text-[var(--text-muted)]">Checking stock…</p>
-        ) : soldOut ? (
-          <p className="font-medium text-[var(--semantic-error)]">Sold out in this size. Try another size or check back soon.</p>
-        ) : low ? (
-          <p className="font-medium text-[var(--accent-text)]">Only {available} left in this size</p>
-        ) : (
-          <p className="font-medium text-[var(--semantic-positive)]">In stock</p>
-        )}
-        {nextBatch && !soldOut ? (
-          <p className="text-xs text-[var(--text-muted)]">
-            Ships from batch {nextBatch.code}: made {formatDay(nextBatch.madeOn)}, best before{" "}
-            {formatDay(nextBatch.bestBefore)}
+      {/* The chosen size: its price, and what is true of it today */}
+      <div className="rounded-[14px] border border-[var(--ink)] px-4 py-4 sm:px-5">
+        <div className="flex items-baseline justify-between gap-4">
+          <p className="text-base text-[var(--text-primary)]">
+            <span className="sr-only">{sizeName}: </span>
+            {variant.weightOrMeasure}
           </p>
-        ) : null}
-        {inBag > 0 ? <p className="text-xs text-[var(--text-muted)]">{inBag} already in your bag</p> : null}
+          <p className="flex flex-wrap items-baseline justify-end gap-x-2">
+            <ApproxPrice amount={typeof price === "number" ? price : null} className="text-sm text-[var(--text-muted)] tabular-nums" />
+            <span aria-live="polite" className="text-[1.375rem] leading-tight text-[var(--text-primary)] tabular-nums">
+              {formatPrice(price)}
+            </span>
+          </p>
+        </div>
+        <ul className="mt-3 list-disc space-y-1 pl-4 text-sm leading-snug text-[var(--text-muted)] marker:text-[var(--text-primary)]">
+          <li aria-live="polite">
+            {loading ? (
+              "Checking stock…"
+            ) : soldOut ? (
+              <span className="font-medium text-[var(--semantic-error)]">Sold out in this size. Try another size or check back soon.</span>
+            ) : low ? (
+              <span className="font-medium text-[var(--accent-text)]">Only {available} left in this size</span>
+            ) : (
+              <span className="font-medium text-[var(--semantic-positive)]">In stock</span>
+            )}
+          </li>
+          <li>MRP, inclusive of all taxes{perUnit ? <span className="tabular-nums"> ({perUnit})</span> : null}</li>
+          {nextBatch && !soldOut ? (
+            <li>
+              Ships from batch {nextBatch.code}: made {formatDay(nextBatch.madeOn)}, best before {formatDay(nextBatch.bestBefore)}
+            </li>
+          ) : null}
+          <li>
+            Free delivery over {formatInr(hyd)} in Hyderabad city, {formatInr(india)} across India
+          </li>
+          {inBag > 0 ? <li>{inBag} already in your bag</li> : null}
+        </ul>
       </div>
 
-      {/* Quantity and Add to bag on one row, Buy now under them */}
       {/* Quantity and Add to bag on one row (both 52px), Buy now under them
           as the quieter second choice, so only one terracotta button shows */}
-      <div className="grid gap-3">
-        {/* Under 480px the stepper gets its own row, so "Add to bag · ₹…"
+      <div className="grid gap-2">
+        {/* Under 380px the stepper gets its own row, so "Add to bag · ₹…"
             has the full width and never breaks (audit #15) */}
-        <div className="flex flex-wrap min-[480px]:flex-nowrap items-stretch gap-3">
-          <div className="inline-flex shrink-0 items-center h-[var(--btn-h-lg)] rounded-[var(--radius-button)] border border-[var(--border-strong)] bg-[var(--surface)]">
+        <div className="flex flex-wrap min-[380px]:flex-nowrap items-stretch gap-2">
+          <div className="inline-flex shrink-0 items-center h-[var(--btn-h-lg)] rounded-full border border-[var(--ink)]">
             <Button
               variant="icon"
               onClick={() => setQty(Math.max(1, qtyShown - 1))}
@@ -247,7 +253,7 @@ export function ProductDetailClient({
             >
               <MinusIcon className="w-5 h-5" />
             </Button>
-            <span aria-live="polite" aria-label={`Quantity ${qtyShown}`} className="w-10 text-center text-base font-semibold tabular-nums">
+            <span aria-live="polite" aria-label={`Quantity ${qtyShown}`} className="w-7 text-center text-base tabular-nums">
               {qtyShown}
             </span>
             <Button
@@ -267,7 +273,7 @@ export function ProductDetailClient({
             size="lg"
             onClick={handleAddToBag}
             disabled={!canBuy}
-            className="flex-1 basis-full min-[480px]:basis-0 min-w-0 whitespace-normal"
+            className="flex-1 basis-full min-[380px]:basis-0 min-w-0 !px-4 whitespace-normal"
           >
             {canBuy && lineTotal !== null ? (
               <>
@@ -302,7 +308,6 @@ export function ProductDetailClient({
         ) : null}
       </div>
 
-      <PurchaseFacts textile={product.category === "handlooms"} />
       {product.category === "combos" ? (
         <Notice tone="info">
           <p>Sending it as a gift? Enter the receiver&apos;s address at checkout and add your message there.</p>
@@ -320,25 +325,11 @@ export function ProductDetailClient({
           Ask price on WhatsApp
         </Button>
       ) : null}
-      {product.bulkAvailable ? (
-        <div className="text-[15px] text-[var(--text-muted)]">
-          <p>Ordering 10+ packs for an event?</p>
-          <Button
-            variant="quiet"
-            icon={<MessageIcon className="w-5 h-5 text-[var(--whatsapp)]" />}
-            onClick={() => askOnWhatsApp(true)}
-            className="-ml-1 whitespace-normal text-left"
-          >
-            Ask for bulk pricing on WhatsApp
-          </Button>
-        </div>
-      ) : null}
-
       {/* Phone purchase bar; the page reserves its height below lg */}
       <div
         ref={barRef}
         aria-hidden={!showBar}
-        className={`lg:hidden fixed inset-x-0 bottom-0 z-40 border-t border-[var(--border)] bg-[var(--surface)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-[var(--dur-base)] ease-out motion-reduce:transition-none ${
+        className={`lg:hidden fixed inset-x-0 bottom-0 !mb-0 z-40 border-t border-[var(--border)] bg-[var(--surface)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] transition-transform duration-[var(--dur-base)] ease-out motion-reduce:transition-none ${
           showBar ? "translate-y-0" : "translate-y-full pointer-events-none"
         }`}
       >
@@ -361,70 +352,68 @@ export function ProductDetailClient({
           </Button>
         </div>
       </div>
+
+      {children}
+
+      <div className="!mt-0">
+        <PurchaseFacts textile={product.category === "handlooms"} />
+        {product.bulkAvailable ? (
+          <ProductFold title="Ordering 10 or more packs">
+            <Button
+              variant="quiet"
+              icon={<MessageIcon className="w-5 h-5 text-[var(--whatsapp)]" />}
+              onClick={() => askOnWhatsApp(true)}
+              className="-ml-1 whitespace-normal text-left"
+            >
+              Ask for bulk pricing on WhatsApp
+            </Button>
+          </ProductFold>
+        ) : null}
+      </div>
     </div>
   );
 }
 
-/* The three facts a buyer checks before paying, next to the buttons, each
-   from the real configuration and policies: delivery, returns, payment. */
+/* The three facts a buyer checks before paying, each from the real
+   configuration and policies. The free-delivery rule is in the box above;
+   these open on a tap. The page adds its own rows under these. */
 function PurchaseFacts({ textile }: { textile: boolean }) {
   const online = useOnlinePayment();
-  const { freeDeliveryThresholdHyderabad: hyd, freeDeliveryThresholdIndia: india, returnWindowDays, policies } = SITE_CONFIG;
-  const LINK = "text-link";
-  const rows: { icon: React.ReactNode; title: string; body: React.ReactNode }[] = [
-    {
-      icon: <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19.5a1.8 1.8 0 1 0 0-.01M17.5 19.5a1.8 1.8 0 1 0 0-.01" />,
-      title: "Delivery",
-      body: (
-        <>
-          Free over {formatInr(hyd)} in Hyderabad city and over {formatInr(india)} across India. The charge for your
-          PIN code is shown at checkout.
-          {policies.dispatchTime ? ` Dispatched ${policies.dispatchTime}.` : null}
-        </>
-      ),
-    },
-    {
-      icon: <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" />,
-      title: "Returns",
-      body: textile ? (
-        <>
-          Unused, with tags{policies.returnWindowConfirmed ? `, within ${returnWindowDays} days of delivery` : ""}.{" "}
-          <Link href="/refund-policy" className={LINK}>
-            Returns policy
-          </Link>
-        </>
-      ) : (
-        <>
-          Food can&apos;t be returned, for freshness. Damaged or wrong item?{" "}
-          <Link href="/shipping-policy" className={LINK}>
-            How to report it
-          </Link>
-        </>
-      ),
-    },
-    {
-      icon: <path d="M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3" />,
-      title: "Payment",
-      body:
-        online === null
-          ? "Shown at checkout."
-          : online.enabled
-            ? "UPI, card or net banking at checkout."
-            : "Place your order now. Our team confirms it and sends a UPI payment link on WhatsApp.",
-    },
-  ];
+  const { returnWindowDays, policies } = SITE_CONFIG;
   return (
-    <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
-      {rows.map((r) => (
-        <li key={r.title} className="flex gap-3 py-3 text-[15px]">
-          <svg viewBox="0 0 24 24" aria-hidden="true" className="mt-0.5 w-5 h-5 shrink-0 text-[var(--ink)]" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            {r.icon}
-          </svg>
-          <p className="text-[var(--text-muted)] leading-relaxed">
-            <span className="font-semibold text-[var(--text-primary)]">{r.title}.</span> {r.body}
+    <div>
+      <ProductFold title="Delivery">
+        <p>
+          The charge for your PIN code is shown at checkout.
+          {policies.dispatchTime ? ` Dispatched ${policies.dispatchTime}.` : null}
+        </p>
+      </ProductFold>
+      <ProductFold title="Returns">
+        {textile ? (
+          <p>
+            Unused, with tags{policies.returnWindowConfirmed ? `, within ${returnWindowDays} days of delivery` : ""}.{" "}
+            <Link href="/refund-policy" className="text-link">
+              Returns policy
+            </Link>
           </p>
-        </li>
-      ))}
-    </ul>
+        ) : (
+          <p>
+            Food can&apos;t be returned, for freshness. Damaged or wrong item?{" "}
+            <Link href="/shipping-policy" className="text-link">
+              How to report it
+            </Link>
+          </p>
+        )}
+      </ProductFold>
+      <ProductFold title="Payment">
+        <p>
+          {online === null
+            ? "Shown at checkout."
+            : online.enabled
+              ? "UPI, card or net banking at checkout."
+              : "Place your order now. Our team confirms it and sends a UPI payment link on WhatsApp."}
+        </p>
+      </ProductFold>
+    </div>
   );
 }

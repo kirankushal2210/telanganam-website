@@ -240,3 +240,12 @@ export function ChevronDownIcon({ className = "w-5 h-5" }: IconProps) {
     </svg>
   );
 }
+
+/* Arrow after a link; `.go-arrow` moves it 4px when the link is hovered */
+export function ArrowIcon({ className = "" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={`go-arrow ${className}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 12h14M13 6l6 6-6 6" />
+    </svg>
+  );
+}

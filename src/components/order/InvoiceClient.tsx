@@ -10,7 +10,6 @@ import { invoiceFor, type Invoice, type InvoiceLine } from "@/lib/invoice";
 import { formatDay } from "@/lib/store/dates";
 import { formatInrPaise } from "@/lib/format";
 import { countryName } from "@/lib/international";
-import { Fill } from "@/components/legal/PolicyPage";
 import type { Order } from "@/lib/store/types";
 import { Button, ButtonLink } from "@/components/ui/Button";
 
@@ -129,9 +128,9 @@ function InvoiceSheet({ invoice, order }: { invoice: Invoice; order: Order }) {
       <header className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <p className="font-display text-2xl text-neutral-900">{SITE_CONFIG.brandName}</p>
-          <p className="mt-3 font-medium"><Fill value={legal.name} label="Company name" /></p>
-          <p className="max-w-[40ch]"><Fill value={legal.registeredAddress} label="Registered address" /></p>
-          <p className="mt-1">GSTIN: <span className="font-mono"><Fill value={legal.gstin} label="GSTIN" /></span></p>
+          {legal.name ? <p className="mt-3 font-medium">{legal.name}</p> : null}
+          <p className="max-w-[40ch]">{legal.registeredAddress || SITE_CONFIG.location}</p>
+          {legal.gstin ? <p className="mt-1">GSTIN: <span className="font-mono">{legal.gstin}</span></p> : null}
           {SITE_CONFIG.fssai ? <p>FSSAI Lic. No. <span className="font-mono">{SITE_CONFIG.fssai}</span></p> : null}
         </div>
         <div className="sm:text-right">
@@ -268,7 +267,7 @@ function InvoiceSheet({ invoice, order }: { invoice: Invoice; order: Order }) {
           {SITE_CONFIG.returnWindowDays} days of delivery (see the refund policy on the website).
         </p>
         <p className="mt-1">
-          Questions: <Fill value={SITE_CONFIG.email} label="Email" /> · <Fill value={SITE_CONFIG.phone} label="Phone" />
+          Questions: {[SITE_CONFIG.email, SITE_CONFIG.phone].filter(Boolean).join(" · ") || "use the Contact page on our website"}
         </p>
         <p className="mt-3">This is a computer-generated invoice and does not need a signature.</p>
       </footer>

@@ -86,7 +86,7 @@ type Lookup = { pin: string; result: PincodeResult | "loading" } | null;
 const INPUT = "ui-field";
 // Every label is a grid item: min-w-0 lets it (and its select) shrink to the
 // column instead of pushing the page sideways on phones
-const LABEL = "grid min-w-0 gap-2 text-[15px] font-medium text-[var(--text-primary)]";
+const LABEL = "grid min-w-0 content-start gap-2 text-[15px] font-medium text-[var(--text-primary)]";
 // The hint under a field (CO-7)
 const HINT = "text-sm font-normal text-[var(--text-muted)]";
 
@@ -452,7 +452,8 @@ export default function CheckoutPage() {
 
   if (items.length === 0 && !placing) {
     return (
-      <div className="container-page py-12 sm:py-16">
+      // As tall as the loading state before it, so the footer does not jump up
+      <div className="container-page min-h-[calc(70vh+11rem)] py-12 sm:py-16">
         <div className="empty-panel mx-auto max-w-[720px]">
           <h1 className="type-panel text-[var(--text-primary)] mb-2">Nothing to check out yet</h1>
           <p className="text-base text-[var(--text-muted)] mb-6">
@@ -630,7 +631,7 @@ export default function CheckoutPage() {
           {abroad ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className={`${LABEL} content-start`}>
+                <label className={LABEL}>
                   Postcode or ZIP *
                   <input
                     type="text"
@@ -644,7 +645,7 @@ export default function CheckoutPage() {
                   />
                   {errorText("pincode")}
                 </label>
-                <label className={`${LABEL} content-start`}>
+                <label className={LABEL}>
                   City or town *
                   <input
                     type="text"
@@ -684,7 +685,7 @@ export default function CheckoutPage() {
           {!abroad ? (
             <>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className={`${LABEL} content-start`}>
+                <label className={LABEL}>
                   PIN code *
                   <input
                     type="text"
@@ -706,7 +707,7 @@ export default function CheckoutPage() {
                     {pinStatus}
                   </span>
                 </label>
-                <label className={`${LABEL} content-start`}>
+                <label className={LABEL}>
                   City or town *
                   <input
                     type="text"
@@ -736,7 +737,7 @@ export default function CheckoutPage() {
               ) : null}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className={`${LABEL} content-start`}>
+                <label className={LABEL}>
                   State *
                   <select
                     autoComplete="address-level1"
@@ -754,7 +755,7 @@ export default function CheckoutPage() {
                   </select>
                   {errorText("region")}
                 </label>
-                <label className={`${LABEL} content-start`}>
+                <label className={LABEL}>
                   Area or locality
                   <input
                     type="text"
@@ -1031,7 +1032,7 @@ export default function CheckoutPage() {
               <span className="font-medium text-[var(--text-primary)]">
                 Total
               </span>
-              <span className="font-display text-[1.75rem] leading-tight font-semibold text-[var(--text-primary)] tabular-nums">
+              <span className="font-sans text-[1.75rem] leading-tight font-medium text-[var(--text-primary)] tabular-nums">
                 <RollingNumber value={formatInr(total)} />{" "}
                 <ApproxPrice
                   amount={total}

@@ -82,7 +82,7 @@ export function StoryBlock({
     <div className={`min-w-0 ${hero ? "lg:col-span-7 lg:order-1" : `lg:col-span-5 ${side === "right" ? "lg:order-1" : ""}`}`}>
       {eyebrow ? <p className="type-eyebrow mb-3">{eyebrow}</p> : null}
       <Heading className={titleClass}>{title}</Heading>
-      <div className={`mt-4 text-[17px] leading-[1.6] text-[var(--text-muted)] ${hero ? "max-w-[var(--measure)]" : "max-w-[46ch]"} [&>p+p]:mt-3`}>
+      <div className={`mt-4 text-[15px] leading-[1.6] text-[var(--text-muted)] ${hero ? "max-w-[var(--measure)]" : "max-w-[46ch]"} [&>p+p]:mt-3`}>
         {typeof body === "string" ? <p>{body}</p> : body}
       </div>
       {fact ? <p className="mt-4 text-sm font-medium text-[var(--text-muted)]">{fact}</p> : null}

@@ -141,7 +141,7 @@ export function OrderView({ order }: { order: Order }) {
             <div className="flex justify-between"><dt className="text-[var(--text-muted)]">Coupon {order.couponCode}</dt><dd className="tabular-nums text-[var(--semantic-positive)]">−{formatInr(order.discount)}</dd></div>
           ) : null}
           <div className="flex justify-between"><dt className="text-[var(--text-muted)]">Delivery</dt><dd className="tabular-nums">{shippingToBeConfirmed(order.customer.zone) && order.shipping === 0 ? "Confirmed on WhatsApp" : order.shipping === 0 ? "Free" : formatInr(order.shipping)}</dd></div>
-          <div className="flex justify-between items-baseline pt-2 border-t border-[var(--border)]"><dt className="font-medium">Total</dt><dd className="font-display text-xl font-medium tabular-nums">{formatInr(order.total)} <ApproxPrice amount={order.total} /></dd></div>
+          <div className="flex justify-between items-baseline pt-2 border-t border-[var(--border)]"><dt className="font-medium">Total</dt><dd className="font-sans text-xl font-medium tabular-nums">{formatInr(order.total)} <ApproxPrice amount={order.total} /></dd></div>
           {order.tax?.kind === "export" ? (
             <p className="text-xs text-[var(--text-muted)]">No GST: export of goods (zero-rated). Import duties or taxes in {countryName(order.customer.country)}, if any, are paid by the receiver.</p>
           ) : order.tax ? (

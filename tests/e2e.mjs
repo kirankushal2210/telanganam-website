@@ -116,6 +116,14 @@ async function evaluate(expression) {
 async function go(path) {
   await send("Page.navigate", { url: BASE + path });
   await sleep(2500);
+  // On a busy computer the page can need longer: product cards are ready once
+  // stock has loaded and their buttons have names. Gives up after 15 seconds,
+  // and the check that needed the button then fails as it should.
+  for (let i = 0; i < 60; i++) {
+    const ready = await evaluate(`document.readyState === "complete" && (!document.querySelector("article.product-card") || Boolean(document.querySelector('article.product-card button[aria-label^="Add to bag:"], article.product-card [aria-label^="Remove one"], article.product-card [aria-label^="Ask the price"]')))`).catch(() => false);
+    if (ready) break;
+    await sleep(250);
+  }
 }
 // React-controlled inputs need the native setter plus an input event
 const fill = (selector, value) => evaluate(`(() => {
@@ -133,13 +141,15 @@ const clickText = (text, tag = "button") => evaluate(`(() => {
   if (!el) return false; el.click(); return true;
 })()`);
 const store = () => evaluate(`JSON.parse(localStorage.getItem("telanganam_store_v1") || "null")`);
-const bodyText = () => evaluate(`document.body.innerText`);
+// Headings and buttons are shown in capitals by CSS; read the words as they are written
+const bodyText = () => evaluate(`(() => { const s = document.createElement("style"); s.textContent = "*{text-transform:none!important}"; document.head.append(s); const t = document.body.innerText; s.remove(); return t; })()`);
 let lastText = "";
 const cartTextIncludes = (t) => lastText.includes(t);
 
 try {
   let ver;
-  for (let i = 0; i < 30 && !ver; i++) {
+  // Up to a minute: the browser can take a while to open on a busy computer
+  for (let i = 0; i < 200 && !ver; i++) {
     try { ver = await (await fetch(`http://127.0.0.1:${PORT}/json/version`)).json(); } catch { await sleep(300); }
   }
   const target = await (await fetch(`http://127.0.0.1:${PORT}/json/new?about:blank`, { method: "PUT" })).json();
@@ -150,7 +160,7 @@ try {
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id).resolve(msg.result ?? msg); pending.delete(msg.id); }
     if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description?.split("\n")[0]);
     // The server turning away a changed tracking link (tested on purpose) is expected
-    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open") && !(/status of 401/.test(msg.params.entry.text) && String(msg.params.entry.url || "").includes("/api/newsletter"))) errors.push(msg.params.entry.text + (msg.params.entry.url ? " [" + msg.params.entry.url.replace(BASE, "").slice(0, 80) + "]" : ""));
+    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open") && !(/status of 401/.test(msg.params.entry.text) && /\/api\/(newsletter|staff)$/.test(String(msg.params.entry.url || "")))) errors.push(msg.params.entry.text + (msg.params.entry.url ? " [" + msg.params.entry.url.replace(BASE, "").slice(0, 80) + "]" : ""));
     // Faked server answers (see fake() above), e.g. an India Post outage
     if (msg.method === "Fetch.requestPaused") {
       const hit = fakes.find((f) => msg.params.request.url.includes(f.match));
@@ -259,7 +269,23 @@ try {
   const track = await bodyText();
   check("Tracking finds the order with number + phone", track.includes("Cancel this order") && track.includes(orderNo));
 
-  // 5. Admin: order visible, mark packed then shipped
+  // 5. Admin: locked until staff sign in, then the order is visible and can
+  // be marked packed and shipped
+  if (LOCAL_RUN) {
+    await go("/admin/orders");
+    check("Admin asks for a staff sign-in", (await evaluate("location.pathname")) === "/staff" && (await bodyText()).includes("Staff sign-in"));
+    await fill('input[type="password"]', "wrong-key-000000000000");
+    await clickText("Sign in");
+    let wrong = "";
+    for (let i = 0; i < 20 && !wrong.includes("not right"); i++) { await sleep(250); wrong = await bodyText(); }
+    check("A wrong staff key is refused", wrong.includes("not right"));
+    await fill('input[type="password"]', STAFF_KEY);
+    await clickText("Sign in");
+    for (let i = 0; i < 40 && (await evaluate("location.pathname")) !== "/admin/orders"; i++) await sleep(250);
+    check("The staff key opens the page that was asked for", (await evaluate("location.pathname")) === "/admin/orders");
+    const noCookie = await fetch(BASE + "/api/staff/inbox");
+    check("The orders inbox needs a staff sign-in", noCookie.status === 401, "status " + noCookie.status);
+  }
   await go(`/admin/orders?no=${orderNo}`);
   check("Order shows in staff admin", (await bodyText()).includes(orderNo));
   check("Packing waits for payment", !(await bodyText()).includes("Mark packed") && (await bodyText()).includes("once the payment is received"));
@@ -321,8 +347,8 @@ try {
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
   await sleep(200);
-  const tab = await evaluate(`document.activeElement?.getAttribute("role") + ":" + document.activeElement?.textContent + ":" + document.querySelector('[role="tabpanel"]').innerText.includes("Mutton Masala")`);
-  check("Each category in the menu has its own icon", await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] svg:first-child')].length >= 5`));
+  const tab = await evaluate(`document.activeElement?.getAttribute("role") + ":" + document.activeElement?.textContent + ":" + document.querySelector('[role="tabpanel"]').textContent.includes("Mutton Masala")`);
+  check("The top menu is plain words, with no icons", await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > * > svg')].length === 0`));
   check("Kitchen tabs move with the arrow keys", tab === "tab:Masalas:true", tab);
   // Phone menu lists the four groups in the same order
   await evaluate(`document.querySelector('button[aria-label="Open menu"]').click()`);
@@ -527,14 +553,22 @@ try {
   const stale = (await store()).orders.find((o) => o.number === "TLG-OLD-UNPAID");
   check("Unpaid order cancelled after 24 hours, stock back", stale?.status === "cancelled" && (await store()).stock["ikat-silk-saree-std"] === 7, `${stale?.status}, stock ${(await store()).stock["ikat-silk-saree-std"]}`);
 
-  // 9f. Desktop two-row header: search field, mega panel, Escape, pinned row 2
+  // 9f. Desktop header (one white row): search, mega panel, Escape, pinned
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await go("/");
-  check("Desktop header has a search field in the top row", await evaluate(`Boolean(document.querySelector("#header-search"))`));
+  const row = await evaluate(`(() => { const x = (s) => document.querySelector(s).getBoundingClientRect(); const logo = x('header a[href="/"]'), nav = x('nav[aria-label="Primary navigation"]'), bag = x('header [data-bag-target]'); return [logo.left < 60, nav.left > logo.right, Math.abs((nav.left + nav.right) / 2 - innerWidth / 2) < 40, bag.left > nav.right, innerWidth - bag.right < 60].join(); })()`);
+  check("Desktop header: logo far left, menu in the centre, bag far right", row === "true,true,true,true,true", row);
+  await evaluate(`document.querySelector('button[aria-label="Search products"]').click()`);
+  await sleep(300);
+  await fill("#site-search", "sakinalu");
+  await sleep(300);
+  check("Desktop search opens from the header and suggests Sakinalu", await evaluate(`Boolean(document.querySelector('[role="dialog"] a[href="/shop/sakinalu"]'))`));
+  await evaluate(`document.querySelector('button[aria-label="Close search"]').click()`);
+  await sleep(200);
   await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")).click()`);
   await sleep(300);
-  const panel = await evaluate(`(() => { const b = [...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")); const p = document.getElementById(b.getAttribute("aria-controls")); return b.getAttribute("aria-expanded") + ":" + (!p.hidden) + ":" + Boolean(p.querySelector('a[href="/food?category=masalas"]')) + ":" + Boolean(p.querySelector("svg")) + ":" + Boolean(p.querySelector('a[href="/food"]')); })()`);
-  check("Kitchen menu panel opens with icon links and Shop all", panel === "true:true:true:true:true", panel);
+  const panel = await evaluate(`(() => { const b = [...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")); const p = document.getElementById(b.getAttribute("aria-controls")); return b.getAttribute("aria-expanded") + ":" + (!p.hidden) + ":" + Boolean(p.querySelector('a[href="/food?category=masalas"]')) + ":" + Boolean(p.querySelector("img")) + ":" + Boolean(p.querySelector('a[href="/food"]')); })()`);
+  check("Kitchen menu panel opens with its links, a photo and Shop all", panel === "true:true:true:true:true", panel);
   await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")).focus()`);
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
@@ -571,8 +605,8 @@ try {
   check("Removing it empties the wishlist", (await bodyText()).includes("Nothing saved yet"));
   await go("/");
   await evaluate("void window.scrollTo({ top: 1500, behavior: 'instant' })"); await sleep(300);
-  const navTop = await evaluate(`Math.round(document.querySelector("header").getBoundingClientRect().top) + "/" + Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().top)`);
-  check("The whole header (logo row and category row) stays pinned at the top when scrolling", navTop.startsWith("0/") && Number(navTop.split("/")[1]) > 0 && Number(navTop.split("/")[1]) < 120, `header/category row top ${navTop}px`);
+  const navTop = await evaluate(`Math.round(document.querySelector("header").getBoundingClientRect().top) + "/" + Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().bottom)`);
+  check("The header, menu included, stays pinned at the top when scrolling", navTop.startsWith("0/") && Number(navTop.split("/")[1]) > 0 && Number(navTop.split("/")[1]) < 120, `header top/menu bottom ${navTop}px`);
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
   // 9g. Server price check and PIN backup, with faked server answers
@@ -621,12 +655,26 @@ try {
   let badText = "";
   for (let i = 0; i < 30 && !badText.includes("not valid"); i++) { await sleep(250); badText = await bodyText(); }
   check("A changed tracking link does not open", badText.includes("not valid") && !badText.includes(orderNo));
+  // The inbox is switched off first, so only the tracking link can add it
+  const dropOrders = () => evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.orders = []; s.enquiries = []; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); })()`);
+  await fake([{ match: "/api/staff/inbox", status: 503, body: { ok: false } }]);
+  await dropOrders();
   await go("/admin/orders");
   await fill('input[placeholder^="https"]', BASE + "/track?r=" + receipt);
   await clickText("Add order");
   let imported;
   for (let i = 0; i < 30 && !imported; i++) { await sleep(250); imported = (await store()).orders.find((o) => o.number === orderNo); }
   check("Staff add a customer's order from the tracking link", Boolean(imported) && imported.history.some((h) => h.text.includes("tracking link")) && imported.priceCheck?.status === "verified", imported ? imported.priceCheck?.status : "not added");
+  await fake([]);
+  if (LOCAL_RUN) {
+    // A device that never saw the order gets it from the website's inbox
+    await dropOrders();
+    await go("/admin/orders");
+    let arrived, s;
+    for (let i = 0; i < 30 && !(arrived && s.enquiries.length); i++) { await sleep(250); s = await store(); arrived = s.orders.find((o) => o.number === orderNo); }
+    check("Orders reach Admin on another device by themselves", Boolean(arrived) && arrived.history.some((h) => h.text.includes("from the website")) && arrived.priceCheck?.status === "verified", arrived ? "received" : "not received");
+    check("Enquiries sent to the website reach Admin", s.enquiries.length > 0 && s.enquiries.every((q) => q.recordedOnServer === true), s.enquiries.length + " received");
+  }
   // Reviews: written from the order's tracking link, approved by staff.
   // Only on the local test server, so the live site gets no test reviews.
   if (LOCAL_RUN) {
@@ -655,8 +703,6 @@ try {
     const noKey = await fetch(BASE + "/api/reviews/admin");
     check("Approving reviews needs the staff key", noKey.status === 401, "status " + noKey.status);
     await go("/admin/reviews");
-    await fill('input[type="password"]', STAFF_KEY);
-    await clickText("Open reviews");
     let adminText = "";
     for (let i = 0; i < 30 && !adminText.includes("Tastes like home"); i++) { await sleep(250); adminText = await bodyText(); }
     await fill("main textarea", "Thank you! Try it in our bagara annam too.");
@@ -749,7 +795,7 @@ try {
   check("Signing up twice says so", (await bodyText()).includes("already on the list"));
   const nlList = await evaluate(`fetch("/api/newsletter", { headers: { "x-staff-key": ${JSON.stringify(STAFF_KEY)} } }).then(r => r.json())`);
   check("Staff can list newsletter sign-ups with the staff key", nlList?.subscribers?.some((s) => s.email === "panduga@example.com"), JSON.stringify(nlList).slice(0, 100));
-  check("Newsletter list needs the staff key", (await evaluate(`fetch("/api/newsletter").then(r => r.status)`)) === 401);
+  check("Newsletter list needs the staff key", (await evaluate(`fetch("/api/newsletter", { credentials: "omit" }).then(r => r.status)`)) === 401);
   await go("/account");
   const accountUrl = await evaluate("location.pathname");
   check("Account page sends a visitor who is not signed in to sign in", accountUrl === "/account/login", accountUrl);

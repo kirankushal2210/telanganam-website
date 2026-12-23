@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Cinzel, DM_Sans, Inter } from "next/font/google";
+import { Cinzel, DM_Sans, Hanken_Grotesk, Inter, Newsreader } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/context/CartContext";
 import { MotionProvider } from "@/components/layout/MotionProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { BackToTop } from "@/components/layout/BackToTop";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { ConsentBanner } from "@/components/layout/ConsentBanner";
 import { CartDrawer } from "@/components/shop/CartDrawer";
@@ -13,7 +14,7 @@ import { BROWN_THEME_PATHS } from "@/lib/theme";
 import { SITE_URL } from "@/lib/site";
 import { supabasePublicConfig } from "@/lib/supabase/env";
 
-// DESIGN.md: DM Sans for headings and all
+// DESIGN.md: Newsreader for headings and names, Hanken Grotesk for all
 // functional UI. next/font self-hosts the subsets at build time and uses
 // font-display: swap.
 // Cinzel: inscription-style capitals, used only for the home hero brand line
@@ -37,16 +38,35 @@ const inter = Inter({
   preload: false,
 });
 
+// Headings and product names: the closest free match to the serif on
+// flamingoestate.com (owner, 23 December 2026)
+const newsreader = Newsreader({
+  variable: "--font-newsreader",
+  subsets: ["latin"],
+  axes: ["opsz"],
+  display: "swap",
+});
+
+// Everything else
+const hanken = Hanken_Grotesk({
+  variable: "--font-hanken",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+// Only for the button on the home banner, which keeps its look
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
+  weight: "600",
   display: "swap",
+  preload: false,
 });
 
 // Browser chrome colour on phones, matching the canvas in each theme
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fcfaf8" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#1f1411" },
   ],
 };
@@ -59,7 +79,7 @@ export const metadata: Metadata = {
     template: "%s | Telangaanam",
   },
   description:
-    "Telangaanam D2C store and celebrations desk: stone-ground Telangana masalas, handmade pindi vantalu, Pochampally ikat handlooms, Telangana catering, dawath at home, Maisamma and Yellamma festivals, cultural events, and neera & padi stations.",
+    "Stone-ground Telangana masalas, handmade pindi vantalu, Pochampally ikat handlooms and gift boxes, plus catering, festivals and folk artists for your event.",
   // No fixed share title here: each page's own title and description are
   // used when its link is shared (the home page sets its own below)
   openGraph: {
@@ -90,7 +110,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${cinzel.variable} ${inter.variable} ${dmSans.variable} h-full`}
+      className={`${cinzel.variable} ${inter.variable} ${hanken.variable} ${newsreader.variable} ${dmSans.variable} h-full`}
       // The before-paint script sets data-site-theme, which the server
       // HTML doesn't have
       suppressHydrationWarning
@@ -106,6 +126,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <SiteHeader accountsOn={supabasePublicConfig() !== null} />
             <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
             <SiteFooter />
+            <BackToTop />
             <CartDrawer />
             <WhatsAppPreviewModal />
             <ConsentBanner />

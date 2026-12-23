@@ -1,8 +1,24 @@
 import type { Metadata } from "next";
-import { AdminDashboard } from "@/components/admin/AdminDashboard";
+import { MetricCards } from "@/app/admin/_components/MetricCards";
+import { SalesReportSection } from "@/app/admin/_components/SalesReportSection";
+import { LastTransactionsCard } from "@/app/admin/_components/LastTransactionsCard";
+import { CongratulationsCarousel } from "@/app/admin/_components/CongratulationsCarousel";
 
-export const metadata: Metadata = { title: "Dashboard" };
+export const metadata: Metadata = { title: "Overview" };
 
 export default function AdminHomePage() {
-  return <AdminDashboard />;
+  return (
+    <div className="flex flex-1 flex-col gap-3">
+      <MetricCards />
+      <SalesReportSection />
+      <div className="grid shrink-0 grid-cols-1 gap-3 lg:grid-cols-12">
+        <div className="min-w-0 lg:col-span-8">
+          <LastTransactionsCard />
+        </div>
+        <div className="min-w-0 lg:col-span-4">
+          <CongratulationsCarousel />
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -16,16 +16,15 @@ import { Button } from "@/components/ui/Button";
 import { flyTo } from "@/lib/fly-to-bag";
 import { announce } from "@/lib/announce";
 
-/* The product card used everywhere (spec §3): no box, no shadow. One link
-   wraps the photo, the name and the line (fix 1), so the tap target is the
-   whole top of the card and a screen reader hears one link. The heart, size
-   choice and Add to bag stay outside it. The line may run to two lines (fix
-   2). Size chips are only used when each can be 44px wide; otherwise a 48px
-   select (fix 3). Card buttons stay secondary on purpose: a grid of 8–20
-   terracotta buttons would leave nothing standing out (Von Restorff);
-   terracotta is for the one main action of a page. States come from real
-   stock: loading, sold out, only N left, and "all available stock is in your
-   bag". */
+/* The product card used everywhere, after flamingoestate.com: a rounded
+   photo, then from the left the name, the pack sizes as plain words, and one
+   outlined pill with "Add to bag" on the left and the price on the right. No
+   box around the card and no description: that is on the product page. One
+   link wraps the photo and the name, so the tap target is the top of the card
+   and a screen reader hears one link; the heart, sizes and pill stay outside
+   it. The price sits on the pill but not in the button, so it is read as text
+   and stays put while the button's words change. States come from real stock:
+   loading, sold out, only N left, and "all available stock is in your bag". */
 
 export const imageRatioFor = (p: Product) => (p.category === "handlooms" ? "aspect-[4/5]" : "aspect-square");
 
@@ -94,8 +93,8 @@ export function ProductTile({
 
   return (
     <article className={`${className} product-card relative flex min-w-0 flex-col`}>
-      <Link href={href} className="group/link block rounded-[var(--radius-card)] focus-visible:outline-offset-4">
-        <div ref={mediaRef} className="card-media relative overflow-hidden rounded-[var(--radius-card)] bg-[var(--surface-subtle)]">
+      <Link href={href} className="group/link block">
+        <div ref={mediaRef} className="card-media relative overflow-hidden bg-[var(--surface-subtle)]">
           <div className={`relative ${imageRatioFor(product)}`}>
             <Image
               src={product.image}
@@ -110,19 +109,18 @@ export function ProductTile({
             ) : null}
           </div>
         </div>
-        <div className="pt-4">
-          <h3 className="flex items-start gap-1.5 text-base font-semibold leading-snug text-[var(--text-primary)]">
-            {product.veg && showsVegMark(product) ? <VegMark kind={product.veg} compact size={14} className="mt-[3px] shrink-0" /> : null}
+        <div className="pt-3">
+          <h3 className="flex items-start gap-1.5 type-name text-[var(--text-primary)]">
+            {product.veg && showsVegMark(product) ? <VegMark kind={product.veg} compact size={14} className="mt-1 shrink-0 sm:mt-[5px]" /> : null}
             <span className="line-clamp-2 underline-offset-[3px] group-hover/link:underline group-focus-visible/link:underline">{product.name}</span>
           </h3>
-          <p className="mt-2 line-clamp-2 text-sm leading-snug text-[var(--text-muted)]">{product.shortDesc}</p>
         </div>
       </Link>
 
-      <WishlistButton productId={product.id} name={product.name} className="absolute right-1 top-1 z-10" />
+      <WishlistButton productId={product.id} name={product.name} className="absolute right-2 top-2 z-10" />
       {soldOut || low ? (
         <span
-          className={`absolute left-2 top-2 z-10 rounded-[var(--radius-button)] px-2 py-1 text-[13px] font-semibold ${
+          className={`absolute left-2.5 top-2.5 z-10 rounded-full px-2.5 py-1 text-[13px] font-medium ${
             soldOut ? "bg-[var(--ink)] text-[var(--on-ink)]" : "bg-[var(--surface)] text-[var(--text-primary)]"
           }`}
         >
@@ -130,32 +128,26 @@ export function ProductTile({
         </span>
       ) : null}
 
-      <div className="flex flex-1 flex-col">
-        <p aria-live="polite" className="mt-2 flex flex-wrap items-baseline gap-x-2 tabular-nums">
-          <span className="text-[17px] font-semibold text-[var(--text-primary)]">{formatPrice(price)}</span>
-          {perUnit ? <span className="text-xs text-[var(--text-muted)]">({perUnit})</span> : null}
-          <ApproxPrice amount={typeof price === "number" ? price : null} />
-        </p>
-
-        <div className="mt-auto pt-3">
+      <div className="mt-auto flex flex-col">
+        <div>
           {product.variants.length === 1 ? (
-            <p className="flex h-11 items-center text-[15px] text-[var(--text-muted)]">{variant.weightOrMeasure}</p>
+            <p className="flex h-11 items-center text-sm text-[var(--text-muted)]">{variant.weightOrMeasure}</p>
           ) : sizesAsChips ? (
-            <div role="radiogroup" aria-label={`${product.name} size`} className="flex gap-1.5">
+            <div role="radiogroup" aria-label={`${product.name} size`} className="flex gap-x-2.5">
               {product.variants.map((v) => (
-                <Button
+                <button
                   key={v.id}
-                  variant="chip"
+                  type="button"
                   role="radio"
                   aria-checked={v.id === variant.id}
                   onClick={() => {
                     setVariantId(v.id);
                     setNotice("");
                   }}
-                  className="min-w-0 flex-1 whitespace-normal px-1 py-1 leading-[1.15]"
+                  className="min-h-11 min-w-11 cursor-pointer text-left text-sm leading-tight text-[var(--text-muted)] underline-offset-[6px] decoration-1 transition-colors duration-150 hover:text-[var(--text-primary)] aria-checked:text-[var(--text-primary)] aria-checked:underline"
                 >
                   {v.weightOrMeasure}
-                </Button>
+                </button>
               ))}
             </div>
           ) : (
@@ -166,7 +158,7 @@ export function ProductTile({
                 setNotice("");
               }}
               aria-label={`${product.name} size`}
-              className="ui-field"
+              className="ui-field !min-h-11 !border-transparent !bg-transparent !px-0 text-sm"
             >
               {product.variants.map((v) => (
                 <option key={v.id} value={v.id}>
@@ -176,70 +168,83 @@ export function ProductTile({
             </select>
           )}
 
-          <div className="mt-2">
-            {qty > 0 ? (
-              <div className="flex items-center justify-between h-11 rounded-[var(--radius-button)] bg-[var(--ink)] text-[var(--on-ink)]">
-                <Button
-                  variant="icon"
-                  onClick={() => {
-                    setNotice("");
-                    setQty(variant.id, qty - 1);
-                  }}
-                  aria-label={`Remove one ${product.name}, ${variant.weightOrMeasure}`}
-                  className="text-[var(--on-ink)] hover:bg-[var(--ink-hover)] rounded-r-none"
-                >
-                  <MinusIcon className="w-5 h-5" />
-                </Button>
-                {/* The add itself is announced once by CD-2, so "Added" is not live */}
-                <span className="inline-flex items-center gap-1 text-[15px] font-semibold tabular-nums" aria-live={justAdded ? "off" : "polite"}>
-                  {justAdded ? (
-                    <>
-                      <CheckIcon className="w-4 h-4" /> Added
-                    </>
-                  ) : (
-                    <>
-                      <span key={qty} className="juice-pop">{qty}</span> in bag
-                    </>
-                  )}
-                </span>
-                <Button
-                  variant="icon"
-                  onClick={() => add()}
-                  disabled={atLimit}
-                  aria-label={`Add one more ${product.name}, ${variant.weightOrMeasure}`}
-                  className="text-[var(--on-ink)] hover:bg-[var(--ink-hover)] rounded-l-none aria-disabled:text-[var(--on-ink)] aria-disabled:opacity-40"
-                >
-                  <PlusIcon className="w-5 h-5" />
-                </Button>
-              </div>
-            ) : unpriced && !loading ? (
-              <Button
-                variant="whatsapp"
-                size="sm"
-                full
-                icon={<MessageIcon className="w-5 h-5" />}
-                aria-label={`Ask the price of ${product.name} on WhatsApp`}
-                onClick={() =>
-                  dispatchWhatsApp(`Namaste Telangaanam. Please share the price of ${product.name} (${variant.label}).`)
-                }
-              >
-                Ask price
-              </Button>
-            ) : (
-              <Button
-                variant="secondary"
-                size="sm"
-                full
-                onClick={() => add(true)}
-                disabled={loading || soldOut}
-                // The accessible name starts with the visible text (WCAG 2.5.3); a
-                // disabled button keeps just its visible text
-                aria-label={loading || soldOut ? undefined : `Add to bag: ${product.name}, ${variant.weightOrMeasure}`}
-              >
-                {loading ? "Checking stock…" : soldOut ? "Sold out" : "Add to bag"}
-              </Button>
-            )}
-          </div>
+          {unpriced && !loading ? (
+            <Button
+              variant="whatsapp"
+              size="sm"
+              full
+              icon={<MessageIcon className="w-5 h-5" />}
+              aria-label={`Ask the price of ${product.name} on WhatsApp`}
+              onClick={() =>
+                dispatchWhatsApp(`Namaste Telangaanam. Please share the price of ${product.name} (${variant.label}).`)
+              }
+            >
+              Ask price
+            </Button>
+          ) : (
+            <div className={`card-pill relative flex h-11 items-center justify-between rounded-full border ${qty > 0 ? "border-[var(--ink)]" : loading || soldOut ? "border-[var(--border-strong)] px-3 sm:px-4" : "card-pill--add border-[var(--ink)] px-3 sm:px-4"}`}>
+              {qty > 0 ? (
+                <>
+                  <Button
+                    variant="icon"
+                    onClick={() => {
+                      setNotice("");
+                      setQty(variant.id, qty - 1);
+                    }}
+                    aria-label={`Remove one ${product.name}, ${variant.weightOrMeasure}`}
+                  >
+                    <MinusIcon className="w-4 h-4" />
+                  </Button>
+                  {/* The add itself is announced once by CD-2, so "Added" is not live */}
+                  <span className="inline-flex items-center justify-center gap-1 text-[13px] font-medium uppercase tracking-[0.03em] tabular-nums" aria-live={justAdded ? "off" : "polite"}>
+                    {justAdded ? (
+                      <>
+                        <CheckIcon className="w-4 h-4" /> Added
+                      </>
+                    ) : (
+                      <>
+                        <span key={qty} className="juice-pop">{qty}</span> <span className="max-sm:sr-only">in bag</span>
+                      </>
+                    )}
+                  </span>
+                  <Button
+                    variant="icon"
+                    onClick={() => add()}
+                    disabled={atLimit}
+                    aria-label={`Add one more ${product.name}, ${variant.weightOrMeasure}`}
+                  >
+                    <PlusIcon className="w-4 h-4" />
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!loading && !soldOut) add(true);
+                    }}
+                    aria-disabled={loading || soldOut ? true : undefined}
+                    // The accessible name starts with the visible text (WCAG 2.5.3); a
+                    // disabled button keeps just its visible text
+                    aria-label={loading || soldOut ? undefined : `Add to bag: ${product.name}, ${variant.weightOrMeasure}`}
+                    className="h-full cursor-pointer whitespace-nowrap text-[12px] font-medium uppercase tracking-[0.03em] after:absolute after:-inset-px after:rounded-full after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--focus-ring)] aria-disabled:cursor-not-allowed aria-disabled:text-[var(--text-muted)] sm:text-[13px]"
+                  >
+                    {loading ? "Checking stock…" : soldOut ? "Sold out" : "Add to bag"}
+                  </button>
+                  {/* While the stock loads, a phone card has no room for both */}
+                  <p aria-live="polite" className={`pointer-events-none text-[13px] tabular-nums sm:text-sm ${loading ? "max-sm:hidden" : ""}`}>
+                    {formatPrice(price)}
+                  </p>
+                </>
+              )}
+            </div>
+          )}
+          {/* The line keeps its height when empty, so sizes and prices line up
+              across a row. With the card in the bag, the price moves here */}
+          <p className="mt-1.5 min-h-4 text-xs tabular-nums text-[var(--text-muted)]">
+            {qty > 0 && !unpriced ? <span className="text-[var(--text-primary)]">{formatPrice(price)} </span> : null}
+            <ApproxPrice amount={typeof price === "number" ? price : null} /> {perUnit ? `(${perUnit})` : null}
+          </p>
           {notice ? (
             <p role="status" className="mt-2 text-sm font-medium text-[var(--text-primary)]">
               {notice}
@@ -264,7 +269,7 @@ export function ProductGrid({
 }) {
   return (
     <ul
-      className={`grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 ${columns === 4 ? "xl:grid-cols-4" : ""} gap-x-3 gap-y-8 lg:gap-x-6 lg:gap-y-12`}
+      className={`grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 ${columns === 4 ? "xl:grid-cols-4" : ""} gap-x-3 gap-y-8 sm:gap-x-4 lg:gap-x-5 lg:gap-y-12`}
     >
       {products.map((product, i) => (
         <li key={product.id} className="flex">
@@ -276,18 +281,25 @@ export function ProductGrid({
 }
 
 // One row of product cards that scrolls sideways, with previous / next
-// arrow buttons (shown only when there is more to see). Nothing moves by
-// itself: arrows, swipe, trackpad or the keyboard move it.
+// arrow buttons (shown only when there is more to see) and a thin line under
+// it that shows how far along you are. The next card always shows at the
+// right edge. Nothing moves by itself: arrows, swipe, trackpad or the
+// keyboard move it.
 export function ProductRow({ products, label }: { products: Product[]; label: string }) {
   const listRef = useRef<HTMLUListElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);
+  const barRef = useRef<HTMLSpanElement>(null);
 
   const measure = useCallback(() => {
     const el = listRef.current;
     if (!el) return;
     setCanPrev(el.scrollLeft > 4);
     setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+    if (barRef.current) {
+      barRef.current.style.width = `${(el.clientWidth / el.scrollWidth) * 100}%`;
+      barRef.current.style.left = `${(el.scrollLeft / el.scrollWidth) * 100}%`;
+    }
   }, []);
 
   useEffect(() => {
@@ -322,37 +334,40 @@ export function ProductRow({ products, label }: { products: Product[]; label: st
 
   // Floating arrows over the photos: icon buttons with a visible circle
   const ARROW =
-    "absolute top-[30%] z-10 rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-float)] hover:bg-[var(--ink)] hover:text-[var(--on-ink)]";
+    "absolute top-[28%] z-10 rounded-full bg-[var(--surface)] text-[var(--ink)] shadow-[var(--shadow-float)] hover:bg-[var(--ink)] hover:text-[var(--on-ink)]";
 
   return (
     <div role="group" aria-label={label} className="relative">
       <ul
         ref={listRef}
-        className="flex gap-3 lg:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="-my-1 -mx-[var(--gutter)] flex gap-3 overflow-x-auto px-[var(--gutter)] py-1 scroll-px-[var(--gutter)] lg:gap-5 snap-x snap-mandatory scroll-smooth motion-reduce:scroll-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {products.map((product) => (
           <li
             key={product.id}
-            className="flex shrink-0 snap-start w-[80%] min-[360px]:w-[calc((100%-0.75rem)/2)] md:w-[calc((100%-1.5rem)/3)] lg:w-[calc((100%-3rem)/3)] xl:w-[calc((100%-4.5rem)/4)]"
+            className="flex shrink-0 snap-start w-[72%] min-[360px]:w-[calc((100%-0.75rem)/2.12)] md:w-[calc((100%-2.25rem)/3.2)] xl:w-[calc((100%-5rem)/4.25)]"
           >
             <ProductTile product={product} className="w-full" />
           </li>
         ))}
       </ul>
       {canPrev ? (
-        <Button variant="icon" onClick={() => move(-1)} aria-label={`Previous ${label}`} className={`${ARROW} left-1 lg:-left-5`}>
+        <Button variant="icon" onClick={() => move(-1)} aria-label={`Previous ${label}`} className={`${ARROW} left-1 lg:-left-6`}>
           <svg viewBox="0 0 24 24" aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="m15 6-6 6 6 6" />
           </svg>
         </Button>
       ) : null}
       {canNext ? (
-        <Button variant="icon" onClick={() => move(1)} aria-label={`Next ${label}`} className={`${ARROW} right-1 lg:-right-5`}>
+        <Button variant="icon" onClick={() => move(1)} aria-label={`Next ${label}`} className={`${ARROW} right-1 lg:-right-6`}>
           <svg viewBox="0 0 24 24" aria-hidden="true" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="m9 6 6 6-6 6" />
           </svg>
         </Button>
       ) : null}
+      <div aria-hidden="true" className={`relative mx-auto mt-6 h-px max-w-[78%] bg-[var(--border-strong)] ${canPrev || canNext ? "" : "invisible"}`}>
+        <span ref={barRef} className="absolute -top-px h-[3px] rounded-full bg-[var(--ink)]" />
+      </div>
     </div>
   );
 }
