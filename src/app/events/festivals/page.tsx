@@ -61,7 +61,7 @@ function PackageSection({
           <h2 id={`${id}-heading`} className="type-editorial-l">
             {title}
           </h2>
-          <p className="mt-3 max-w-[var(--measure)] text-[17px] leading-[1.6] text-[var(--text-muted)]">{intro}</p>
+          <p className="mt-3 max-w-[var(--measure)] text-[15px] leading-[1.6] text-[var(--text-muted)]">{intro}</p>
         </div>
         <Reveal as="ul" className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:gap-6">
           {packages.map((pkg) => (

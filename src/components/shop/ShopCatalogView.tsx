@@ -41,6 +41,12 @@ const SHORT_CATEGORY: Partial<Record<ProductCategory, string>> = {
   "pindi-vantalu": "Pindi Vantalu",
 };
 
+// List page headers use the new studio photos; the site menu keeps its own.
+const HEADER_PHOTO: Record<string, string> = {
+  handlooms: "/images/section-handlooms.jpg",
+  gifts: "/images/section-gifts.jpg",
+};
+
 function filterGroupsFor(section: ShopSection | undefined): FilterGroup[] {
   if (!section) {
     return [
@@ -201,7 +207,7 @@ export function CatalogView({
     : null;
 
   // Header follows the URL: a kitchen category or a search gets its own title
-  const header = useMemo((): { crumbs: Crumb[]; title: string; description: string; image?: string } => {
+  const header = useMemo((): { crumbs: Crumb[]; title: string; description?: string; image?: string } => {
     const home: Crumb = { href: "/", label: "Home" };
     if (!section) {
       return query
@@ -223,10 +229,10 @@ export function CatalogView({
         crumbs: [home, { href: section.href, label: section.label }, { label: SHORT_CATEGORY[cat.id] ?? cat.label }],
         title: SHORT_CATEGORY[cat.id] ?? cat.label,
         description: cat.description,
-        image: cat.id === "pindi-vantalu" ? "/images/sakinalu.jpg" : section.image,
+        image: cat.id === "pindi-vantalu" ? "/images/sakinalu-studio.jpg" : (HEADER_PHOTO[section.id] ?? section.image),
       };
     }
-    return { crumbs: [home, { label: section.label }], title: section.label, description: section.line, image: section.image };
+    return { crumbs: [home, { label: section.label }], title: section.label, image: HEADER_PHOTO[section.id] ?? section.image };
   }, [section, query, active.category]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -431,9 +437,9 @@ export function CatalogView({
         </div>
 
         {/* Bulk orders (kept from the earlier shop page) */}
-        <div className="mt-12 lg:mt-16 rounded-[var(--radius-editorial)] bg-[var(--surface-cream)] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+        <div className="mt-14 lg:mt-20 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] p-6 sm:px-8 sm:py-7 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
-            <h2 className="font-sans text-xl font-semibold text-[var(--text-primary)]">Wedding favours &amp; bulk hampers</h2>
+            <h2 className="type-editorial-m">Wedding favours &amp; bulk hampers</h2>
             <p className="text-[15px] text-[var(--text-muted)] mt-1">
               Pindi vantalu tins, masala boxes and ikat trunks for weddings and corporate gifting.
             </p>

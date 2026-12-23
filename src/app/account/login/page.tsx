@@ -16,7 +16,7 @@ export default function LoginPage() {
   return (
     <div className="mx-auto max-w-[1180px] px-4 sm:px-8 py-12 sm:py-16">
       <header className="max-w-[60ch]">
-        <h1 className="font-display text-3xl sm:text-4xl font-medium text-[var(--text-primary)]">Sign in</h1>
+        <h1 className="type-editorial-xl">Sign in</h1>
         <p className="mt-3 text-[var(--text-muted)] leading-relaxed">
           See your orders in one place, download invoices and track deliveries.
         </p>

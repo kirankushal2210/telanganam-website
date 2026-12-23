@@ -5,7 +5,7 @@ import { ArrowIcon } from "@/components/brand/Icons";
 import { Reveal } from "@/components/ui/Reveal";
 
 /* Collection / category / story card (spec §4, P5): the whole card is one
-   link; photo, then title (DM Sans 20px), one craft line (max 2 lines) and a
+   link; photo, then title (20px), one craft line (max 2 lines) and a
    quiet cue that is a span, not a second link. Text sits below the photo,
    never on it. Hover and keyboard focus zoom the photo (`.media-card`,
    globals.css). Words come from copy.md HM-2 to HM-8, HM-16 to HM-18,
@@ -33,9 +33,9 @@ const RATIO: Record<Ratio, string> = {
 // Phone / wide columns. 4 = 2 on phones, 4 from 1024px (category cards);
 // 3 = 1, then 3 from 768px; 2 = 1, then 2 from 640px.
 const GRID: Record<2 | 3 | 4, string> = {
-  2: "grid-cols-1 sm:grid-cols-2 gap-y-8 gap-x-4 lg:gap-x-8 lg:gap-y-12",
-  3: "grid-cols-1 md:grid-cols-3 gap-y-8 gap-x-4 md:gap-x-6 lg:gap-x-8 lg:gap-y-12",
-  4: "grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-3 lg:gap-x-6 lg:gap-y-12",
+  2: "grid-cols-1 sm:grid-cols-2 gap-y-8 gap-x-3 lg:gap-x-5",
+  3: "grid-cols-1 md:grid-cols-3 gap-y-8 gap-x-3 lg:gap-x-5",
+  4: "grid-cols-2 lg:grid-cols-4 gap-y-8 gap-x-3 lg:gap-x-5",
 };
 const SIZES: Record<2 | 3 | 4, string> = {
   2: "(max-width: 639px) 100vw, 50vw",
@@ -88,14 +88,14 @@ export function CollectionCards({
                 className="object-cover"
               />
             </div>
-            <div className="flex flex-1 flex-col pt-4">
-              <Heading className={`font-sans text-xl font-semibold leading-tight ${dark ? "text-[var(--on-forest)]" : "text-[var(--text-primary)]"}`}>
+            <div className="flex flex-1 flex-col pt-3">
+              <Heading className={`type-name ${dark ? "text-[var(--on-forest)]" : "text-[var(--text-primary)]"}`}>
                 {item.title}
               </Heading>
-              <p className={`mt-1.5 line-clamp-2 text-[15px] leading-normal ${dark ? "text-[var(--on-forest-muted)]" : "text-[var(--text-muted)]"}`}>
+              <p className={`mt-1 line-clamp-2 text-sm leading-normal ${dark ? "text-[var(--on-forest-muted)]" : "text-[var(--text-muted)]"}`}>
                 {item.line}
               </p>
-              <span className={`mt-3 inline-flex items-center gap-1.5 text-[15px] font-semibold ${dark ? "text-[var(--on-forest)]" : "text-[var(--accent-text)]"}`}>
+              <span className={`mt-2 inline-flex items-center gap-1.5 text-sm underline decoration-1 underline-offset-4 ${dark ? "text-[var(--on-forest)]" : "text-[var(--text-primary)]"}`}>
                 {item.cue}
                 <ArrowIcon />
               </span>

@@ -26,7 +26,7 @@ export default function CateringPage() {
             fresh morning mutton, in-house ginger-garlic paste, and traditional istharaku or buffet service.
           </>
         }
-        image="/images/catering.jpg"
+        image="/images/service-catering-feast.jpg"
       >
         {/* Audit #16: the enquiry is on the first screen */}
         <ButtonLink href="#catering-quote-form" variant="primary" size="md">

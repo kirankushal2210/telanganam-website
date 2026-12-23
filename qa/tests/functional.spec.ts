@@ -87,7 +87,8 @@ test.describe("@functional Navigation", () => {
 test.describe("@functional Search", () => {
   test("header search finds Sakinalu and opens results", async ({ page }) => {
     await page.goto("/");
-    const box = page.locator("#header-search");
+    await page.getByRole("button", { name: "Search products" }).click();
+    const box = page.locator("#site-search");
     await box.fill("sakinalu");
     await box.press("Enter");
     await expect(page).toHaveURL(/\/shop\?q=sakinalu/);

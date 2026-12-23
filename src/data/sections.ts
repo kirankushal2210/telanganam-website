@@ -1,5 +1,4 @@
 import { PRODUCTS, type ProductCategory } from "@/data/catalog";
-import type { SubIconName } from "@/components/brand/SubIcons";
 
 /* How the site is grouped, in this order everywhere (top menu, home page,
    footer): 1 Events, 2 Telangaanam Kitchen, 3 Handlooms, 4 Gifts.
@@ -23,7 +22,7 @@ export const EVENT_PAGES: EventPage[] = [
     label: "Catering",
     te: "క్యాటరింగ్",
     line: "Home dawaths, weddings, functions & office lunches",
-    image: "/images/service-catering-thali.jpg",
+    image: "/images/service-catering-feast.jpg",
   },
   {
     id: "pandugas",
@@ -31,7 +30,7 @@ export const EVENT_PAGES: EventPage[] = [
     label: "Festivals",
     te: "పండుగలు",
     line: "Maisamma, Yellamma, Bonalu & live stations",
-    image: "/images/service-pandugas-bonalu.jpg",
+    image: "/images/service-festivals-three.jpg",
   },
   {
     id: "artists",
@@ -39,8 +38,7 @@ export const EVENT_PAGES: EventPage[] = [
     label: "Book an artist",
     te: "కళాకారులు",
     line: "Dappu, folk singers & storytellers",
-    image: "/images/service-folk.jpg",
-    focus: "50% 0%",
+    image: "/images/service-artists-troupe.jpg",
   },
 ];
 
@@ -125,43 +123,37 @@ export interface CategoryGroup {
   line: string;
   image: string;
   children: { href: string; label: string }[];
-  // Desktop menu panel: a row of illustrated sub-collections + Shop all
+  // Desktop menu panel: the sub-collections + Shop all
   menu: {
-    items: { href: string; label: string; icon: SubIconName }[];
+    items: { href: string; label: string }[];
     shopAll: { href: string; label: string };
   };
 }
-
-const giftIcon: Record<string, SubIconName> = {
-  "telangana-masala-combo": "masala-box",
-  "panduga-pindi-box": "pindi-box",
-  "telanganam-utsav-hamper": "trunk",
-};
 
 // Real routes and catalog data only
 const MENUS: Record<CategoryGroup["id"], CategoryGroup["menu"]> = {
   events: {
     items: [
-      { href: "/events/catering", label: "Catering", icon: "catering" },
-      { href: "/events/festivals", label: "Festivals", icon: "pandugas" },
-      { href: "/events/artists", label: "Book an artist", icon: "artists" },
-      { href: "/book", label: "Send an enquiry", icon: "enquiry" },
+      { href: "/events/catering", label: "Catering" },
+      { href: "/events/festivals", label: "Festivals" },
+      { href: "/events/artists", label: "Book an artist" },
+      { href: "/book", label: "Send an enquiry" },
     ],
     shopAll: { href: "/events", label: "See all events" },
   },
   food: {
     items: [
-      { href: "/food?category=masalas", label: "Masalas", icon: "masalas" },
-      { href: "/food?category=pindi-vantalu&taste=savoury", label: "Savoury snacks", icon: "savoury" },
-      { href: "/food?category=pindi-vantalu&taste=sweet", label: "Sweets", icon: "sweet" },
+      { href: "/food?category=masalas", label: "Masalas" },
+      { href: "/food?category=pindi-vantalu&taste=savoury", label: "Savoury snacks" },
+      { href: "/food?category=pindi-vantalu&taste=sweet", label: "Sweets" },
     ],
     shopAll: { href: "/food", label: "Shop all" },
   },
   handlooms: {
     items: [
-      { href: "/handlooms?fabric=silk", label: "Silk sarees", icon: "silk" },
-      { href: "/handlooms?fabric=cotton", label: "Cotton sarees & dupattas", icon: "cotton" },
-      { href: "/handlooms?fabric=fabric", label: "Fabric by the metre", icon: "fabric" },
+      { href: "/handlooms?fabric=silk", label: "Silk sarees" },
+      { href: "/handlooms?fabric=cotton", label: "Cotton sarees & dupattas" },
+      { href: "/handlooms?fabric=fabric", label: "Fabric by the metre" },
     ],
     shopAll: { href: "/handlooms", label: "Shop all" },
   },
@@ -169,7 +161,6 @@ const MENUS: Record<CategoryGroup["id"], CategoryGroup["menu"]> = {
     items: PRODUCTS.filter((p) => p.category === "combos").map((p) => ({
       href: `/shop/${p.slug}`,
       label: p.name,
-      icon: giftIcon[p.slug] ?? "trunk",
     })),
     shopAll: { href: "/gifts", label: "Shop all" },
   },

@@ -176,7 +176,7 @@ export default function FaqPage() {
                       <Disclosure
                         headingLevel="h3"
                         defaultOpen={gi === 0 && i === 0}
-                        summary={<span className="py-3 text-base font-medium leading-snug">{item.q}</span>}
+                        summary={<span className="type-name py-3 normal-case">{item.q}</span>}
                         panelClassName="pb-5"
                       >
                         {item.a.map((p) => (
@@ -193,7 +193,7 @@ export default function FaqPage() {
           </div>
 
           {/* FQ-15 */}
-          <div className="mt-12 flex flex-wrap items-center justify-between gap-5 rounded-[var(--radius-editorial)] bg-[var(--surface-cream)] p-6 sm:p-8">
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-5 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] p-6 sm:p-8">
             <p className="text-[17px] font-medium text-[var(--text-primary)]">Didn&apos;t find your answer?</p>
             <div className="flex flex-wrap items-center gap-3">
               <ButtonLink href="/shop" variant="primary" size="md">

@@ -141,7 +141,8 @@ const clickText = (text, tag = "button") => evaluate(`(() => {
   if (!el) return false; el.click(); return true;
 })()`);
 const store = () => evaluate(`JSON.parse(localStorage.getItem("telanganam_store_v1") || "null")`);
-const bodyText = () => evaluate(`document.body.innerText`);
+// Headings and buttons are shown in capitals by CSS; read the words as they are written
+const bodyText = () => evaluate(`(() => { const s = document.createElement("style"); s.textContent = "*{text-transform:none!important}"; document.head.append(s); const t = document.body.innerText; s.remove(); return t; })()`);
 let lastText = "";
 const cartTextIncludes = (t) => lastText.includes(t);
 
@@ -346,8 +347,8 @@ try {
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "ArrowRight", code: "ArrowRight", windowsVirtualKeyCode: 39 });
   await sleep(200);
-  const tab = await evaluate(`document.activeElement?.getAttribute("role") + ":" + document.activeElement?.textContent + ":" + document.querySelector('[role="tabpanel"]').innerText.includes("Mutton Masala")`);
-  check("Each category in the menu has its own icon", await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] svg:first-child')].length >= 5`));
+  const tab = await evaluate(`document.activeElement?.getAttribute("role") + ":" + document.activeElement?.textContent + ":" + document.querySelector('[role="tabpanel"]').textContent.includes("Mutton Masala")`);
+  check("The top menu is plain words, with no icons", await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > * > svg')].length === 0`));
   check("Kitchen tabs move with the arrow keys", tab === "tab:Masalas:true", tab);
   // Phone menu lists the four groups in the same order
   await evaluate(`document.querySelector('button[aria-label="Open menu"]').click()`);
@@ -552,14 +553,22 @@ try {
   const stale = (await store()).orders.find((o) => o.number === "TLG-OLD-UNPAID");
   check("Unpaid order cancelled after 24 hours, stock back", stale?.status === "cancelled" && (await store()).stock["ikat-silk-saree-std"] === 7, `${stale?.status}, stock ${(await store()).stock["ikat-silk-saree-std"]}`);
 
-  // 9f. Desktop two-row header: search field, mega panel, Escape, pinned row 2
+  // 9f. Desktop header (one white row): search, mega panel, Escape, pinned
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
   await go("/");
-  check("Desktop header has a search field in the top row", await evaluate(`Boolean(document.querySelector("#header-search"))`));
+  const row = await evaluate(`(() => { const x = (s) => document.querySelector(s).getBoundingClientRect(); const logo = x('header a[href="/"]'), nav = x('nav[aria-label="Primary navigation"]'), bag = x('header [data-bag-target]'); return [logo.left < 60, nav.left > logo.right, Math.abs((nav.left + nav.right) / 2 - innerWidth / 2) < 40, bag.left > nav.right, innerWidth - bag.right < 60].join(); })()`);
+  check("Desktop header: logo far left, menu in the centre, bag far right", row === "true,true,true,true,true", row);
+  await evaluate(`document.querySelector('button[aria-label="Search products"]').click()`);
+  await sleep(300);
+  await fill("#site-search", "sakinalu");
+  await sleep(300);
+  check("Desktop search opens from the header and suggests Sakinalu", await evaluate(`Boolean(document.querySelector('[role="dialog"] a[href="/shop/sakinalu"]'))`));
+  await evaluate(`document.querySelector('button[aria-label="Close search"]').click()`);
+  await sleep(200);
   await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")).click()`);
   await sleep(300);
-  const panel = await evaluate(`(() => { const b = [...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")); const p = document.getElementById(b.getAttribute("aria-controls")); return b.getAttribute("aria-expanded") + ":" + (!p.hidden) + ":" + Boolean(p.querySelector('a[href="/food?category=masalas"]')) + ":" + Boolean(p.querySelector("svg")) + ":" + Boolean(p.querySelector('a[href="/food"]')); })()`);
-  check("Kitchen menu panel opens with icon links and Shop all", panel === "true:true:true:true:true", panel);
+  const panel = await evaluate(`(() => { const b = [...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")); const p = document.getElementById(b.getAttribute("aria-controls")); return b.getAttribute("aria-expanded") + ":" + (!p.hidden) + ":" + Boolean(p.querySelector('a[href="/food?category=masalas"]')) + ":" + Boolean(p.querySelector("img")) + ":" + Boolean(p.querySelector('a[href="/food"]')); })()`);
+  check("Kitchen menu panel opens with its links, a photo and Shop all", panel === "true:true:true:true:true", panel);
   await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button')].find(b => b.textContent.includes("Telangaanam Kitchen")).focus()`);
   await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
   await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Escape", code: "Escape", windowsVirtualKeyCode: 27 });
@@ -596,8 +605,8 @@ try {
   check("Removing it empties the wishlist", (await bodyText()).includes("Nothing saved yet"));
   await go("/");
   await evaluate("void window.scrollTo({ top: 1500, behavior: 'instant' })"); await sleep(300);
-  const navTop = await evaluate(`Math.round(document.querySelector("header").getBoundingClientRect().top) + "/" + Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().top)`);
-  check("The whole header (logo row and category row) stays pinned at the top when scrolling", navTop.startsWith("0/") && Number(navTop.split("/")[1]) > 0 && Number(navTop.split("/")[1]) < 120, `header/category row top ${navTop}px`);
+  const navTop = await evaluate(`Math.round(document.querySelector("header").getBoundingClientRect().top) + "/" + Math.round(document.querySelector('nav[aria-label="Primary navigation"]').getBoundingClientRect().bottom)`);
+  check("The header, menu included, stays pinned at the top when scrolling", navTop.startsWith("0/") && Number(navTop.split("/")[1]) > 0 && Number(navTop.split("/")[1]) < 120, `header top/menu bottom ${navTop}px`);
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
   // 9g. Server price check and PIN backup, with faked server answers

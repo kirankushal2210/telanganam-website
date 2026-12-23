@@ -28,7 +28,7 @@ export default function ArtistsPage() {
         crumbs={[{ href: "/", label: "Home" }, { href: "/events", label: "Events" }, { label: "Book an artist" }]}
         title="Book an artist"
         description="Roughly 300 folk singers, dappu performers and storytellers have played the Telangana Dhaba stage. Pick one and we'll confirm the date and fee."
-        image="/images/service-artists.jpg"
+        image="/images/service-artists-troupe.jpg"
         focus="50% 30%"
       >
         {!empty ? (

@@ -50,7 +50,7 @@ export default function AboutPage() {
           {PROOF_STATS.map((stat) => (
             <div key={stat.value} className="flex flex-col-reverse py-5 lg:px-6 lg:first:pl-0">
               <dt className="mt-1 text-sm text-[var(--text-muted)]">{stat.label}</dt>
-              <dd className="font-sans text-xl font-semibold tabular-nums text-[var(--text-primary)]">{stat.value}</dd>
+              <dd className="type-panel text-[var(--text-primary)]">{stat.value}</dd>
             </div>
           ))}
         </dl>

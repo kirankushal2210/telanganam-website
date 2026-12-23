@@ -37,7 +37,7 @@ export default function EventsPage() {
         <h2 id="how-heading" className="type-editorial-l">
           How booking works
         </h2>
-        <p className="mt-3 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--text-muted)]">
+        <p className="mt-3 max-w-[60ch] text-[15px] leading-[1.6] text-[var(--text-muted)]">
           Not sure what you need? Tell us the date and the number of guests, and we&apos;ll put together catering, a
           festival or artists for you.
         </p>

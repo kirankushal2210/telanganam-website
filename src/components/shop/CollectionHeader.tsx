@@ -7,7 +7,7 @@ export interface Crumb {
   label: string;
 }
 
-/* Page header (spec §2, SC-14, SC-15): a cream band with the breadcrumb, the
+/* Page header (spec §2, SC-14, SC-15): a white band with the breadcrumb, the
    page's h1 and its one line, and from 1024px a photo on the right. Phones
    get no photo, so the products stay on the first screen (audit #6); it is
    lazy, so phones do not download it either. */
@@ -50,9 +50,9 @@ export function CollectionHeader({
               ))}
             </ol>
           </nav>
-          <h1 className="type-editorial-xl mt-1 text-balance">{title}</h1>
+          <h1 className="type-editorial-xl mt-2 text-balance">{title}</h1>
           {description ? (
-            <p className="mt-3 max-w-[60ch] text-[17px] leading-[1.6] text-[var(--text-muted)]">{description}</p>
+            <p className="mt-2 max-w-[60ch] text-[15px] leading-normal text-[var(--text-muted)]">{description}</p>
           ) : null}
           {children ? <div className="mt-6">{children}</div> : null}
         </div>

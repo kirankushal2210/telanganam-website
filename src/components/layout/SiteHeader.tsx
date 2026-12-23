@@ -9,100 +9,49 @@ import { SITE_CONFIG } from "@/data/config";
 import { PRODUCTS } from "@/data/catalog";
 import { formatInr } from "@/lib/format";
 import { searchCatalog } from "@/lib/search";
-import { BagIcon, CloseIcon, MenuIcon, SearchIcon, UserIcon } from "@/components/brand/Icons";
-import { NavIcon, type NavIconName } from "@/components/brand/NavIcons";
-import { SubIcon } from "@/components/brand/SubIcons";
+import { ArrowIcon, BagIcon, CloseIcon, MenuIcon, SearchIcon } from "@/components/brand/Icons";
 import { HeartIcon } from "@/components/shop/WishlistButton";
 import { useWishlist } from "@/lib/wishlist";
 import { CATEGORY_GROUPS, MAIN_NAV, type CategoryGroup } from "@/data/sections";
 import { Button, ButtonLink, buttonClasses } from "@/components/ui/Button";
 
-/* Two-row header (desktop):
-     row 1  search field · logo (centre) · track order, bag
-     row 2  Events · Telangaanam Kitchen · Handlooms · Gifts · Our Story, each
-            with its own small illustration, and a wide menu panel per group
-   Both rows stay pinned at the top of the screen.
-   Phones: menu button · logo · search, bag; the drawer lists the same order. */
+/* Header (owner, 23 Dec 2026: laid out like saltandstone.com):
+     strip  black: the delivery rule, and Track order from 1024px
+     row    logo at the far left · the menu in the centre · search,
+            wishlist, account and bag at the far right
+   The white row stays pinned. Each category opens a full-width panel.
+   Phones: logo at the left; search, wishlist, bag and menu at the right. */
 
-const CONTAINER = "mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-12";
+// Edge to edge, so the logo sits at the far left on wide screens too
+const BAR = "px-4 sm:px-6 lg:px-10";
 
 const isActive = (pathname: string, href: string) => {
   const path = href.split("?")[0];
   return pathname === path || (path !== "/" && pathname.startsWith(`${path}/`));
 };
 
-function Chevron({ open }: { open: boolean }) {
+function TopStrip() {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={`w-3.5 h-3.5 transition-transform duration-150 motion-reduce:transition-none ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="m6 9 6 6 6-6" />
-    </svg>
-  );
-}
-
-function TrackIcon({ className = "w-5 h-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7" />
-      <circle cx="7" cy="17.5" r="1.8" fill="var(--bg)" />
-      <circle cx="17.5" cy="17.5" r="1.8" fill="var(--bg)" />
-    </svg>
-  );
-}
-
-/* Beige strip at the very top: the four section tabs in the mandatory order
-   (CATEGORY_GROUPS: Events, Telangaanam Kitchen, Handlooms, Gifts; the
-   current one in black) with the delivery rule beside them. On phones the
-   Kitchen tab says "Kitchen" so all four fit, and the delivery line sits
-   under them. */
-const SECTIONS = CATEGORY_GROUPS.map((g) => ({
-  href: g.href,
-  label: g.label,
-  short: g.id === "food" ? "Kitchen" : g.label,
-}));
-
-function TopStrip({ pathname }: { pathname: string }) {
-  return (
-    <section className="section-switch" aria-label="Shop sections and delivery">
-      <div className={`${CONTAINER} flex flex-col sm:flex-row sm:max-lg:flex-wrap sm:items-center gap-1.5 sm:gap-x-5 sm:gap-y-0.5 py-1`}>
-        <nav aria-label="Sections">
-          <ul className="flex gap-1 min-[400px]:gap-1.5 sm:gap-2">
-            {SECTIONS.map((s) => {
-              const active = isActive(pathname, s.href);
-              return (
-                <li key={s.href} className="flex-auto sm:flex-none">
-                  <Link
-                    href={s.href}
-                    aria-current={active ? "page" : undefined}
-                    className={`section-switch-tab flex items-center justify-center h-9 sm:h-7 px-2 sm:px-3.5 rounded-[var(--radius-button)] text-xs sm:text-[13px] leading-none transition-colors duration-150 ${active ? "is-active font-semibold" : "font-medium"}`}
-                  >
-                    {s.short !== s.label ? (
-                      <>
-                        <span className="sm:hidden">{s.short}</span>
-                        <span className="hidden sm:inline">{s.label}</span>
-                      </>
-                    ) : (
-                      s.label
-                    )}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
+    <section className="top-strip" aria-label="Delivery">
+      <div className={`${BAR} grid min-h-9 items-center gap-4 py-1.5 lg:grid-cols-[1fr_auto_1fr] lg:py-0`}>
         {/* Only the delivery rule the checkout actually applies */}
-        <p className="section-switch-note min-w-0 text-center sm:text-left text-xs sm:text-[13px] leading-snug">
-          Free delivery over {formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)} in Hyderabad city and over{" "}
+        <p className="text-center text-[12px] leading-snug sm:text-[13px] lg:col-start-2">
+          Free delivery over {formatInr(SITE_CONFIG.freeDeliveryThresholdHyderabad)} in Hyderabad city,{" "}
           {formatInr(SITE_CONFIG.freeDeliveryThresholdIndia)} across India
         </p>
+        <Link
+          href="/track"
+          className="hidden min-h-9 items-center justify-self-end text-[13px] underline-offset-4 hover:underline lg:inline-flex"
+        >
+          Track order
+        </Link>
       </div>
     </section>
   );
 }
 
-// Product names for the rotating "Search for …" hint (real catalog names)
-const HINTS = PRODUCTS.filter((p) => p.featured).map((p) => p.name);
 // Three real products to suggest when a search finds nothing
-const TRY = PRODUCTS.filter((p) => p.featured).slice(0, 3);
+const TRY = (["masalas", "pindi-vantalu", "handlooms", "combos"] as const).flatMap((c) => PRODUCTS.find((p) => p.featured && p.category === c) ?? []);
 
 // A search with no match is not a dead end: suggest real products and the
 // four sections
@@ -136,116 +85,11 @@ function NoMatch({ query, onPick, className = "" }: { query: string; onPick: () 
   );
 }
 
-// Desktop search field in row 1: live results from the catalog under the
-// field; Enter opens the search results page
-function HeaderSearch() {
-  const router = useRouter();
-  const [query, setQuery] = useState("");
-  const [focused, setFocused] = useState(false);
-  const [hint, setHint] = useState(0);
-  const wrapRef = useRef<HTMLDivElement>(null);
-  const results = searchCatalog(query).slice(0, 6);
-  const showList = focused && query.trim().length > 0;
-
-  // Rotate the hint while idle; stays still for reduced motion
-  useEffect(() => {
-    if (focused || query || HINTS.length < 2) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = window.setInterval(() => setHint((h) => (h + 1) % HINTS.length), 2600);
-    return () => window.clearInterval(t);
-  }, [focused, query]);
-
-  return (
-    <div
-      ref={wrapRef}
-      className="light-pop relative w-full max-w-[360px]"
-      onBlur={(e) => {
-        if (!wrapRef.current?.contains(e.relatedTarget as Node)) setFocused(false);
-      }}
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          setQuery("");
-          (e.target as HTMLElement).blur?.();
-        }
-      }}
-    >
-      <form
-        role="search"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!query.trim()) return;
-          router.push(`/shop?q=${encodeURIComponent(query.trim())}`);
-          setFocused(false);
-        }}
-      >
-        <label htmlFor="header-search" className="sr-only">
-          Search products
-        </label>
-        <input
-          id="header-search"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onFocus={() => setFocused(true)}
-          placeholder={HINTS.length ? `Search for ${HINTS[hint]}` : "Search products"}
-          autoComplete="off"
-          className="w-full h-11 rounded-[var(--radius-button)] border border-[var(--text-primary)] bg-[var(--surface)] pl-4 pr-11 text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)]"
-        />
-        <Button type="submit" variant="icon" aria-label="Search" className="absolute right-0 top-0">
-          <SearchIcon className="w-[18px] h-[18px]" />
-        </Button>
-      </form>
-      {showList ? (
-        <div
-          aria-live="polite"
-          className="absolute left-0 right-0 top-full mt-1 z-50 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface)] py-1"
-        >
-          {results.length === 0 ? (
-            <NoMatch query={query} onPick={() => { setQuery(""); setFocused(false); }} className="px-4 py-3" />
-          ) : (
-            <ul>
-              {results.map((p) => (
-                <li key={p.id}>
-                  <Link
-                    href={`/shop/${p.slug}`}
-                    onClick={() => {
-                      setQuery("");
-                      setFocused(false);
-                    }}
-                    className="flex items-center gap-3 px-3 py-2 text-sm text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]"
-                  >
-                    <span className="relative w-10 h-10 shrink-0 overflow-hidden rounded-[var(--radius-button)] bg-[var(--surface-subtle)]">
-                      <Image src={p.image} alt="" fill sizes="40px" className="object-cover" />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block font-medium truncate">{p.name}</span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <ButtonLink
-                  href={`/shop?q=${encodeURIComponent(query.trim())}`}
-                  onClick={() => setFocused(false)}
-                  variant="quiet"
-                  className="mx-2 text-[15px]"
-                >
-                  See all results for &ldquo;{query.trim()}&rdquo;
-                </ButtonLink>
-              </li>
-            </ul>
-          )}
-        </div>
-      ) : null}
-    </div>
-  );
-}
-
 const ITEM =
-  "group inline-flex items-center gap-1.5 h-11 px-1 text-[13px] font-semibold uppercase tracking-[0.06em] transition-colors duration-150 cursor-pointer";
+  "relative inline-flex h-full items-center whitespace-nowrap text-[13px] font-medium uppercase tracking-[0.04em] cursor-pointer after:absolute after:inset-x-0 after:bottom-4 after:h-px after:origin-left after:bg-current after:transition-transform after:duration-[var(--dur-base)] after:ease-out hover:after:scale-x-100";
 
-// Row-2 item with a wide panel: opens on hover, click or keyboard; Escape
-// closes it and returns focus; leaving the item or tabbing away closes it
+// A menu word with a full-width panel: opens on hover, click or keyboard;
+// Escape closes it and returns focus; leaving or tabbing away closes it
 function MegaItem({
   group,
   open,
@@ -261,21 +105,13 @@ function MegaItem({
   const liRef = useRef<HTMLLIElement>(null);
   const id = useId();
   const active = isActive(pathname, group.href) || group.children.some((c) => isActive(pathname, c.href));
-  // Where the little pointer sits: under this button, measured against the
-  // panel container (1440px max, 48px side padding at desktop widths)
-  const [pointerX, setPointerX] = useState(0);
-  const show = () => {
-    const btn = buttonRef.current?.getBoundingClientRect();
-    const nav = liRef.current?.closest("nav")?.getBoundingClientRect();
-    if (btn && nav) setPointerX(btn.left + btn.width / 2 - (nav.left + Math.max(0, (nav.width - 1440) / 2) + 48));
-    setOpen(true);
-  };
 
   return (
     <li
       ref={liRef}
       data-nav-item
-      onMouseEnter={show}
+      className="h-full"
+      onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
       onBlur={(e) => {
         if (!liRef.current?.contains(e.relatedTarget as Node)) setOpen(false);
@@ -292,54 +128,42 @@ function MegaItem({
         type="button"
         aria-expanded={open}
         aria-controls={id}
-        onClick={() => (open ? setOpen(false) : show())}
-        className={`${ITEM} relative ${open || active ? "text-[var(--accent-text)]" : "text-[var(--text-primary)] hover:text-[var(--accent-text)]"}`}
+        // The pointer already opened it by hovering, so a mouse click keeps it
+        // open; Enter and Space (detail 0) open and close it
+        onClick={(e) => setOpen(e.detail === 0 ? !open : true)}
+        // Gifts in the brand red, the one highlighted word of the menu
+        className={`${ITEM} ${group.id === "gifts" ? "text-[var(--accent-text)]" : ""} ${open || active ? "after:scale-x-100" : "after:scale-x-0"}`}
       >
-        <NavIcon name={group.id as NavIconName} className="w-5 h-5" />
-        <span>{group.label}</span>
-        <Chevron open={open} />
-        {active ? <span aria-hidden="true" className="absolute inset-x-1 bottom-1.5 h-0.5 rounded-full bg-[var(--turmeric)]" /> : null}
+        {group.label}
       </button>
 
-      {/* Panel spans the nav row; a small pointer sits under this item */}
-      <div id={id} hidden={!open} className="light-pop absolute inset-x-0 top-full z-50">
-        <div className={CONTAINER}>
-          <div className="relative">
-            <span
-              aria-hidden="true"
-              style={{ left: pointerX }}
-              className="absolute -top-[7px] w-3.5 h-3.5 -translate-x-1/2 rotate-45 border-l border-t border-[var(--border)] bg-[var(--surface)]"
-            />
-            <div className="brown-menu relative overflow-hidden rounded-[var(--radius-editorial)] border border-[var(--border)] bg-[var(--surface)] px-8 pt-9 pb-12">
-              {/* Soft hills, drawn in a light brown tint */}
-              <svg aria-hidden="true" viewBox="0 0 1200 140" preserveAspectRatio="none" className="absolute inset-x-0 bottom-0 h-28 w-full">
-                <path d="M0 90C150 60 260 40 400 48s240 60 380 40 220-80 420-60v112H0z" fill="var(--forest-tint)" />
-                <path d="M0 118c140-20 280-40 440-24s260 34 420 18 220-30 340-16v44H0z" fill="var(--forest-tint-strong)" />
-              </svg>
-              <ul className="relative flex flex-wrap items-start justify-center gap-x-10 xl:gap-x-14 gap-y-6">
-                {group.menu.items.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={() => setOpen(false)}
-                      className="group/i flex w-32 xl:w-36 flex-col items-center text-center rounded-[var(--radius-card)] p-1"
-                    >
-                      <SubIcon name={item.icon} className="w-[76px] h-[76px]" />
-                      <span className="mt-3 text-[15px] font-medium leading-snug text-[var(--forest)] group-hover/i:text-[var(--accent-text)] group-hover/i:underline underline-offset-4">
-                        {item.label}
-                      </span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-              <div className="relative mt-8 flex justify-center">
-                <ButtonLink href={group.menu.shopAll.href} onClick={() => setOpen(false)} variant="secondary" size="md">
-                  {group.menu.shopAll.label}
-                  <span className="sr-only"> {group.label}</span>
-                </ButtonLink>
-              </div>
+      <div id={id} hidden={!open} className="menu-panel absolute inset-x-0 top-full z-50 border-y border-[var(--border)] bg-[var(--surface)]">
+        <div className={`${BAR} grid grid-cols-[1fr_minmax(280px,30%)] gap-12 py-10`}>
+          <div className="flex flex-col">
+            <ul className="grid gap-1">
+              {group.menu.items.map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={() => setOpen(false)}
+                    className="inline-flex min-h-11 items-center text-[26px] leading-tight tracking-[-0.01em] underline-offset-[6px] decoration-1 hover:underline"
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-auto pt-8">
+              <ButtonLink href={group.menu.shopAll.href} onClick={() => setOpen(false)} variant="secondary" size="sm">
+                {group.menu.shopAll.label}
+                <span className="sr-only"> {group.label}</span>
+              </ButtonLink>
             </div>
           </div>
+          {/* The photo is a second way into the section, for the pointer only */}
+          <Link href={group.href} onClick={() => setOpen(false)} tabIndex={-1} aria-hidden="true" className="card-media relative block aspect-[4/3]">
+            <Image src={group.image} alt="" fill sizes="30vw" className="object-cover" />
+          </Link>
         </div>
       </div>
     </li>
@@ -362,27 +186,24 @@ function PrimaryNav({ pathname }: { pathname: string }) {
     document.addEventListener("mousedown", onDoc);
     return () => document.removeEventListener("mousedown", onDoc);
   }, [openId]);
+  const story = isActive(pathname, "/about");
 
   return (
-    <nav aria-label="Primary navigation" data-primary-nav className="hidden lg:block relative border-t border-[var(--border)]">
-      <ul className="flex items-center justify-center gap-6 xl:gap-10">
+    <nav aria-label="Primary navigation" data-primary-nav className="hidden h-full lg:block">
+      <ul className="flex h-full items-center gap-5 xl:gap-7">
         {CATEGORY_GROUPS.map((g) => (
           <MegaItem
             key={g.id}
             group={g}
             pathname={pathname}
             open={openId === g.id}
-            setOpen={(v) => setOpenId(v ? g.id : null)}
+            // Leaving one word must not close the panel another just opened
+            setOpen={(v) => setOpenId((now) => (v ? g.id : now === g.id ? null : now))}
           />
         ))}
-        <li data-nav-item>
-          <Link
-            href="/about"
-            aria-current={isActive(pathname, "/about") ? "page" : undefined}
-            className={`${ITEM} ${isActive(pathname, "/about") ? "text-[var(--accent-text)]" : "text-[var(--text-primary)] hover:text-[var(--accent-text)]"}`}
-          >
-            <NavIcon name="story" className="w-5 h-5" />
-            <span>Our Story</span>
+        <li data-nav-item className="h-full">
+          <Link href="/about" aria-current={story ? "page" : undefined} className={`${ITEM} ${story ? "after:scale-x-100" : "after:scale-x-0"}`}>
+            Our Story
           </Link>
         </li>
       </ul>
@@ -429,7 +250,7 @@ function useDialog(onClose: () => void, panelRef: React.RefObject<HTMLElement | 
   }, [onClose, panelRef]);
 }
 
-// Phone search: a panel over the page with live results
+// Search: a panel over the page with live results, on every screen size
 function SearchPanel({ onClose }: { onClose: () => void }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -439,8 +260,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Search products">
-      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(42,29,22,0.4)]" />
-      <div ref={panelRef} className="relative bg-[var(--surface)] border-b border-[var(--border)]">
+      <div aria-hidden="true" onClick={onClose} className="scrim-in absolute inset-0 bg-[var(--scrim)]" />
+      <div ref={panelRef} className="menu-panel relative max-h-[100dvh] overflow-y-auto bg-[var(--surface)]">
         <form
           role="search"
           onSubmit={(e) => {
@@ -449,7 +270,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             onClose();
             router.push(`/shop?q=${encodeURIComponent(query.trim())}`);
           }}
-          className={`${CONTAINER} py-4 flex items-center gap-2 sm:gap-3`}
+          className={`${BAR} py-3 lg:py-6 flex items-center gap-2 sm:gap-3 border-b border-[var(--border)] focus-within:border-[var(--ink)]`}
         >
           <SearchIcon className="hidden sm:block w-5 h-5 text-[var(--text-muted)] shrink-0" />
           <label htmlFor="site-search" className="sr-only">Search products</label>
@@ -458,9 +279,9 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search masalas, pindi vantalu, sarees…"
+            placeholder="Search products"
             autoComplete="off"
-            className="flex-1 min-w-0 h-11 bg-transparent text-base text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none"
+            className="flex-1 min-w-0 h-12 bg-transparent text-lg lg:text-[26px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] !outline-none"
           />
           <Button type="submit" variant="secondary" size="sm">
             Search
@@ -469,67 +290,69 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <CloseIcon className="w-6 h-6" />
           </Button>
         </form>
-        {query.trim() ? (
-          <div className={`${CONTAINER} pb-4`} aria-live="polite">
-            {results.length === 0 ? (
-              <NoMatch query={query} onPick={onClose} className="py-2" />
-            ) : (
-              <ul className="divide-y divide-[var(--border)]">
-                {results.map((p) => (
+        <div className={`${BAR} py-6 lg:py-8`} aria-live="polite">
+          {query.trim() && results.length === 0 ? (
+            <NoMatch query={query} onPick={onClose} />
+          ) : (
+            <>
+              <p className="text-sm text-[var(--text-muted)]">{query.trim() ? "Products" : "Try one of these"}</p>
+              <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
+                {(query.trim() ? results : TRY).map((p) => (
                   <li key={p.id}>
-                    <Link href={`/shop/${p.slug}`} onClick={onClose} className="flex items-center min-h-12 text-base text-[var(--text-primary)] hover:underline underline-offset-4">
-                      <span className="font-medium">{p.name}</span>
+                    <Link href={`/shop/${p.slug}`} onClick={onClose} className="flex items-center gap-4 py-1.5 text-base underline-offset-4 hover:underline">
+                      <span className="card-media relative h-16 w-16 shrink-0">
+                        <Image src={p.image} alt="" fill sizes="64px" className="object-cover" />
+                      </span>
+                      <span className="min-w-0">{p.name}</span>
                     </Link>
                   </li>
                 ))}
               </ul>
-            )}
-          </div>
-        ) : null}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
 }
-
-const ICON_FOR: Record<string, NavIconName> = {
-  "/events": "events",
-  "/food": "food",
-  "/handlooms": "handlooms",
-  "/gifts": "gifts",
-  "/about": "story",
-};
 
 function MobileDrawer({ onClose, pathname, accountsOn }: { onClose: () => void; pathname: string; accountsOn: boolean }) {
   const panelRef = useRef<HTMLDivElement>(null);
   useDialog(onClose, panelRef);
   return (
     <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-[rgba(42,29,22,0.4)]" />
-      <div ref={panelRef} id="mobile-nav-drawer" className="absolute inset-y-0 left-0 w-[min(86vw,360px)] overflow-y-auto bg-[var(--surface)] px-5 pb-8 pt-4">
-        <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold text-[var(--text-primary)]">Menu</span>
-          <Button variant="icon" onClick={onClose} aria-label="Close menu" className="-mr-2">
+      <div aria-hidden="true" onClick={onClose} className="scrim-in absolute inset-0 bg-[var(--scrim)]" />
+      <div
+        ref={panelRef}
+        id="mobile-nav-drawer"
+        className="drawer-in absolute inset-y-0 right-0 flex w-full max-w-[420px] flex-col overflow-y-auto bg-[var(--surface)] px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-6"
+      >
+        <div className="flex h-16 shrink-0 items-center justify-between">
+          <Link href="/" onClick={onClose} className="flex min-h-11 items-center" aria-label={`${SITE_CONFIG.brandName} home`}>
+            <span aria-hidden="true" className="logo-mark h-10" />
+          </Link>
+          <Button variant="icon" onClick={onClose} aria-label="Close menu" className="-mr-2.5">
             <CloseIcon className="w-6 h-6" />
           </Button>
         </div>
-        <nav aria-label="Mobile navigation" className="mt-2">
-          <ul className="divide-y divide-[var(--border)]">
+        <nav aria-label="Mobile navigation" className="flex flex-1 flex-col">
+          <ul className="mt-2">
             {MAIN_NAV.map((link) => (
-              <li key={link.label} className="py-2">
+              <li key={link.label} className="border-b border-[var(--border)] py-2">
                 <Link
                   href={link.href}
                   onClick={onClose}
                   aria-current={pathname === link.href ? "page" : undefined}
-                  className="flex items-center gap-3 min-h-12 text-base font-semibold text-[var(--text-primary)]"
+                  className={`flex min-h-12 items-center justify-between text-[26px] leading-tight tracking-[-0.01em] ${link.href === "/gifts" ? "text-[var(--accent-text)]" : ""}`}
                 >
-                  {ICON_FOR[link.href] ? <NavIcon name={ICON_FOR[link.href]} className="w-8 h-8" /> : null}
                   {link.label}
+                  <ArrowIcon className="!h-5 !w-5" />
                 </Link>
                 {link.children ? (
-                  <ul className="pb-1">
+                  <ul className="flex flex-wrap gap-x-5 pb-1">
                     {link.children.slice(1).map((child) => (
                       <li key={child.href}>
-                        <Link href={child.href} onClick={onClose} className="flex items-center min-h-11 pl-11 text-base text-[var(--text-muted)] hover:text-[var(--text-primary)]">
+                        <Link href={child.href} onClick={onClose} className="flex min-h-11 items-center text-base text-[var(--text-muted)] hover:text-[var(--text-primary)]">
                           {child.label}
                         </Link>
                       </li>
@@ -539,23 +362,21 @@ function MobileDrawer({ onClose, pathname, accountsOn }: { onClose: () => void; 
               </li>
             ))}
           </ul>
-          {/* Navigation, not actions: plain list rows under the categories, so
-              the four categories stay the focus of the menu */}
-          <ul className="mt-4 border-t border-[var(--border)] pt-2">
+          <ul className="mt-auto grid grid-cols-2 gap-x-4 pt-8">
             {[
-              { href: "/track", label: "Track your order", icon: <TrackIcon className="w-[22px] h-[22px]" /> },
-              { href: "/wishlist", label: "Wishlist", icon: <HeartIcon className="w-[22px] h-[22px]" /> },
-              { href: "/shop", label: "All products", icon: <SearchIcon className="w-[22px] h-[22px]" /> },
-              ...(accountsOn ? [{ href: "/account", label: "Your account", icon: <UserIcon className="w-[22px] h-[22px]" /> }] : []),
+              { href: "/track", label: "Track your order" },
+              { href: "/wishlist", label: "Wishlist" },
+              { href: "/shop", label: "All products" },
+              { href: "/contact", label: "Contact us" },
+              ...(accountsOn ? [{ href: "/account", label: "Your account" }] : []),
             ].map((l) => (
               <li key={l.href}>
                 <Link
                   href={l.href}
                   onClick={onClose}
                   aria-current={pathname === l.href ? "page" : undefined}
-                  className="flex items-center gap-3 min-h-12 pl-1.5 text-base text-[var(--text-primary)] hover:underline underline-offset-4"
+                  className="flex min-h-11 items-center text-base underline-offset-4 hover:underline"
                 >
-                  <span className="grid w-8 place-items-center text-[var(--text-muted)]">{l.icon}</span>
                   {l.label}
                 </Link>
               </li>
@@ -566,6 +387,11 @@ function MobileDrawer({ onClose, pathname, accountsOn }: { onClose: () => void; 
     </div>
   );
 }
+
+const BADGE =
+  "juice-pop absolute right-0.5 top-0.5 grid h-5 min-w-5 place-items-center rounded-full bg-[var(--accent-text)] px-1 text-[11px] font-semibold text-white";
+const WORD =
+  "hidden min-h-11 items-center px-2 text-[13px] font-medium uppercase tracking-[0.04em] underline-offset-4 hover:underline lg:inline-flex";
 
 export function SiteHeader({ accountsOn = false }: { accountsOn?: boolean }) {
   const pathname = usePathname();
@@ -604,58 +430,19 @@ export function SiteHeader({ accountsOn = false }: { accountsOn?: boolean }) {
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-[var(--radius-button)] focus:bg-[var(--surface)] focus:px-4 focus:py-2 focus:text-sm">
         Skip to content
       </a>
-      <TopStrip pathname={pathname} />
-      {/* The whole header (logo row and, on desktop, the category row) stays
-          pinned at the top while the page scrolls */}
-      <header ref={headerRef} className="sticky top-0 z-40 top-band bg-[var(--surface)] border-b border-[var(--border)]">
-        {/* Phones: menu, logo in the middle, icons. Desktop: logo on the left,
-            then search, Track order and the icons on the right. */}
-        <div className={`${CONTAINER} h-16 lg:h-[62px] grid grid-cols-[1fr_auto_1fr] lg:grid-cols-[auto_1fr_auto] items-center gap-3`}>
-          <div className="flex items-center">
-            <Button
-              ref={menuButtonRef}
-              variant="icon"
-              onClick={() => setMobileOpen(true)}
-              className="lg:hidden -ml-2"
-              aria-expanded={mobileOpen}
-              aria-controls="mobile-nav-drawer"
-              aria-label="Open menu"
-            >
-              <MenuIcon className="w-6 h-6" />
-            </Button>
-            <Link href="/" className="hidden lg:flex items-center min-h-11 rounded-[var(--radius-button)]" aria-label={`${SITE_CONFIG.brandName} home`}>
-              <span aria-hidden="true" className="logo-mark h-12" />
-            </Link>
-          </div>
-
-          <Link href="/" className="flex lg:hidden items-center min-h-11 rounded-[var(--radius-button)]" aria-label={`${SITE_CONFIG.brandName} home`}>
-            <span aria-hidden="true" className="logo-mark h-11" />
+      <TopStrip />
+      <header ref={headerRef} className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--surface)] text-[var(--text-primary)]">
+        <div className={`${BAR} grid h-16 grid-cols-[auto_1fr] items-center gap-3 lg:h-[72px] lg:grid-cols-[1fr_auto_1fr] lg:gap-6`}>
+          <Link href="/" className="flex min-h-11 items-center justify-self-start" aria-label={`${SITE_CONFIG.brandName} home`}>
+            <span aria-hidden="true" className="logo-mark h-10 sm:h-11 lg:h-12" />
           </Link>
 
-          <div className="flex items-center justify-end gap-1 sm:gap-2">
-            <div className="hidden lg:block w-[280px] xl:w-[340px] mr-2">
-              <HeaderSearch />
-            </div>
-            <Button
-              ref={searchButtonRef}
-              variant="icon"
-              onClick={() => setSearchOpen(true)}
-              aria-label="Search products"
-              className="lg:hidden"
-            >
-              <SearchIcon className="w-6 h-6" />
+          <PrimaryNav pathname={pathname} />
+
+          <div className="-mr-2.5 flex items-center justify-end lg:-mr-2 lg:gap-1">
+            <Button ref={searchButtonRef} variant="icon" onClick={() => setSearchOpen(true)} aria-label="Search products">
+              <SearchIcon className="w-[22px] h-[22px]" />
             </Button>
-            <ButtonLink href="/track" variant="icon" className="hidden lg:inline-flex w-auto px-3 gap-2 text-[15px] font-medium">
-              <TrackIcon className="w-[22px] h-[22px]" />
-              Track order
-            </ButtonLink>
-            {/* Only while customer accounts are switched on: otherwise the
-                page behind it says accounts are off (a dead end) */}
-            {accountsOn ? (
-              <ButtonLink href="/account" variant="icon" aria-label="Your account" className="hidden sm:inline-flex">
-                <UserIcon className="w-[22px] h-[22px]" />
-              </ButtonLink>
-            ) : null}
             {/* Counts show only above zero (no "0" badges) */}
             <ButtonLink
               href="/wishlist"
@@ -666,38 +453,53 @@ export function SiteHeader({ accountsOn = false }: { accountsOn?: boolean }) {
             >
               <HeartIcon className="w-[22px] h-[22px]" />
               {wishlist.count > 0 ? (
-                <span
-                  aria-hidden="true"
-                  key={wishlist.count}
-                  data-wishlist-badge
-                  className="juice-pop absolute right-0.5 top-0.5 grid place-items-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold bg-[var(--forest)] text-[var(--on-forest)]"
-                >
+                <span aria-hidden="true" key={wishlist.count} data-wishlist-badge className={BADGE}>
                   {wishlist.count}
                 </span>
               ) : null}
             </ButtonLink>
-            <Button
-              variant="icon"
+            {/* Only while customer accounts are switched on: otherwise the
+                page behind it says accounts are off (a dead end) */}
+            {accountsOn ? (
+              <Link href="/account" aria-label="Your account" className={WORD}>
+                Account
+              </Link>
+            ) : null}
+            {/* An icon on phones, the word "Bag" from 1024px */}
+            <button
+              type="button"
               onClick={openDrawer}
               data-bag-target
-              className="tabular-nums"
+              className="relative inline-flex h-11 min-w-11 cursor-pointer items-center justify-center text-[13px] font-medium uppercase tabular-nums tracking-[0.04em] underline-offset-4 hover:underline lg:px-2"
               aria-label={`Open shopping bag, ${totalCount} ${totalCount === 1 ? "item" : "items"}`}
             >
-              <BagIcon className="w-[22px] h-[22px]" />
+              <BagIcon className="w-[22px] h-[22px] lg:hidden" />
+              <span className="hidden lg:inline">Bag</span>
               {totalCount > 0 ? (
+                // Drawn with CSS: the button's visible words stay "Bag", which
+                // its accessible name contains (WCAG 2.5.3)
                 <span
                   aria-hidden="true"
                   key={totalCount}
                   data-bag-badge
-                  className="juice-pop absolute right-0.5 top-0.5 grid place-items-center min-w-5 h-5 px-1 rounded-full text-[11px] font-bold bg-[var(--forest)] text-[var(--on-forest)]"
-                >
-                  {totalCount}
-                </span>
+                  data-count={totalCount}
+                  className={`${BADGE} after:content-[attr(data-count)] lg:static lg:ml-1.5`}
+                />
               ) : null}
+            </button>
+            <Button
+              ref={menuButtonRef}
+              variant="icon"
+              onClick={() => setMobileOpen(true)}
+              className="lg:hidden"
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-nav-drawer"
+              aria-label="Open menu"
+            >
+              <MenuIcon className="w-6 h-6" />
             </Button>
           </div>
         </div>
-        <PrimaryNav pathname={pathname} />
       </header>
       {mobileOpen ? <MobileDrawer onClose={closeMenu} pathname={pathname} accountsOn={accountsOn} /> : null}
       {searchOpen ? <SearchPanel onClose={closeSearch} /> : null}

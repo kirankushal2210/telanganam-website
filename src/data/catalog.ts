@@ -113,7 +113,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Home-style mutton curry masala stone-ground with whole aromatics",
     story:
       "Ground in small batches for Sunday curries and family dawaths. Whole green cardamom, cloves, cinnamon, star anise, red chillies, and fennel are slowly roasted before milling.",
-    image: "/images/mutton-masala.jpg",
+    image: "/images/mutton-masala-pack.jpg",
+    gallery: ["/images/mutton-masala-close.jpg", "/images/mutton-masala.jpg"],
     featured: true,
     variants: [
       {
@@ -162,7 +163,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Roasted red chilli, coriander, and curry leaf blend for curry and fry",
     story:
       "Formulated for natukodi pulusu and crisp kodi vepudu. Sun-dried red chillies, coriander seeds, cumin, and fresh curry leaves are milled for steady Telangana heat.",
-    image: "/images/chicken-masala.jpg",
+    image: "/images/chicken-masala-pack.jpg",
+    gallery: ["/images/chicken-masala-close.jpg", "/images/chicken-masala.jpg"],
     featured: true,
     variants: [
       {
@@ -211,7 +213,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Coarse roasted spice and dry coconut blend for boti curry",
     story:
       "Boti curry is a staple of a Telangana dawath. Dark-roasted black pepper and cloves meet toasted kopra so the gravy thickens with smoky depth.",
-    image: "/images/boti-masala.jpg",
+    image: "/images/boti-masala-pack.jpg",
+    gallery: ["/images/boti-masala-close.jpg", "/images/boti-masala.jpg"],
     featured: true,
     variants: [
       {
@@ -260,7 +263,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Mortar-ground fenugreek, garlic, and spice blend for talakaya kura",
     story:
       "Slow-cooked talakaya kura asks for toasted fenugreek, coriander, cumin, and whole black pepper pounded in small batches so the broth balances rich marrow.",
-    image: "/images/talakaya-masala.jpg",
+    image: "/images/talakaya-masala-pack.jpg",
+    gallery: ["/images/talakaya-masala-close.jpg", "/images/talakaya-masala.jpg"],
     featured: true,
     variants: [
       {
@@ -309,7 +313,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Hand-piped rice flour, sesame, and ajwain spirals",
     story:
       "Local raw rice is soaked overnight, hand-piped into concentric rings onto cotton cloth, and fried golden in fresh groundnut oil with sesame seeds and ajwain.",
-    image: "/images/sakinalu.jpg",
+    image: "/images/sakinalu-studio.jpg",
+    gallery: ["/images/sakinalu-close.jpg", "/images/sakinalu.jpg"],
     featured: true,
     variants: [
       {
@@ -357,7 +362,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Crisp rice-flour crackers with chana dal, chilli, and curry leaves",
     story:
       "Thin pressed rice-flour discs dotted with soaked split Bengal gram, crushed red chillies, cumin, and fresh curry leaves.",
-    image: "/images/chekkalu.jpg",
+    image: "/images/chekkalu-studio.jpg",
+    gallery: ["/images/chekkalu-close.jpg", "/images/chekkalu.jpg"],
     featured: true,
     variants: [
       {
@@ -405,7 +411,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Crisp star-pressed rice and urad flour spirals fried fresh",
     story:
       "Rice flour blended with roasted urad dal flour and cumin is pressed through brass moulds into light golden coils.",
-    image: "/images/murukulu.jpg",
+    image: "/images/murukulu-studio.jpg",
+    gallery: ["/images/murukulu-close.jpg", "/images/murukulu.jpg"],
     variants: [
       {
         id: "murukulu-250g",
@@ -452,7 +459,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Soft-crisp rice flour and jaggery discs topped with white sesame",
     story:
       "Wet-milled rice flour folded into warm Telangana bellam syrup, pressed golden in ghee and groundnut oil, and finished with toasted sesame.",
-    image: "/images/ariselu.jpg",
+    image: "/images/ariselu-studio.jpg",
+    gallery: ["/images/ariselu-close.jpg", "/images/ariselu.jpg"],
     featured: true,
     variants: [
       {
@@ -500,7 +508,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Flaky half-moon pastries filled with coconut, jaggery, and cardamom",
     story:
       "Crisp crescent pastry pockets stuffed with dry coconut, roasted chana dal, and fragrant cardamom, then braided along the edge by hand.",
-    image: "/images/garijalu.jpg",
+    image: "/images/garijalu-studio.jpg",
+    gallery: ["/images/garijalu-close.jpg", "/images/garijalu.jpg"],
     variants: [
       {
         id: "garijalu-250g",
@@ -546,7 +555,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Ridged shell-shaped wheat bites coated in dark palm jaggery",
     story:
       "Rolled piece by piece across a ridged wooden board into cowrie shells, fried crisp, and glazed in warm cardamom-scented bellam syrup.",
-    image: "/images/bellam-gavvalu.jpg",
+    image: "/images/bellam-gavvalu-studio.jpg",
+    gallery: ["/images/bellam-gavvalu-close.jpg", "/images/bellam-gavvalu.jpg"],
     variants: [
       {
         id: "bellam-gavvalu-250g",
@@ -592,7 +602,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Roasted sesame and unrefined jaggery laddus rolled by hand",
     story:
       "Dry-roasted white and black sesame seeds bound while warm in slow-simmered jaggery syrup with zero refined sugar.",
-    image: "/images/nuvvula-undalu.jpg",
+    image: "/images/nuvvula-undalu-studio.jpg",
+    gallery: ["/images/nuvvula-undalu-close.jpg", "/images/nuvvula-undalu.jpg"],
     variants: [
       {
         id: "nuvvula-undalu-250g",
@@ -638,7 +649,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Slow-roasted urad dal laddus blended with jaggery and desi ghee",
     story:
       "Whole black-gram is roasted until nutty, coarse-milled, and hand-shaped with powdered jaggery and warm cow ghee.",
-    image: "/images/sunnundalu.jpg",
+    image: "/images/sunnundalu-studio.jpg",
+    gallery: ["/images/sunnundalu-close.jpg", "/images/sunnundalu.jpg"],
     featured: true,
     variants: [
       {
@@ -684,7 +696,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Handwoven mulberry silk double-ikat saree with gold zari border",
     story:
       "Woven by artisan households in Bhoodan Pochampally, recognized by the UNWTO as one of the world's best tourism villages. Warp and weft yarns are resist-dyed prior to weaving.",
-    image: "/images/ikat-silk-saree.jpg",
+    image: "/images/ikat-silk-saree-studio.jpg",
+    gallery: ["/images/ikat-silk-saree-close.jpg", "/images/ikat-silk-saree.jpg"],
     featured: true,
     variants: [
       {
@@ -723,7 +736,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Breathable handloom cotton ikat in turmeric and leaf green",
     story:
       "Crisp 80s-count Telangana cotton woven for warm afternoons, daily wear, and family pujas with traditional diamond ikat borders.",
-    image: "/images/ikat-cotton-saree.jpg",
+    image: "/images/ikat-cotton-saree-studio.jpg",
+    gallery: ["/images/ikat-cotton-saree-close.jpg", "/images/ikat-cotton-saree.jpg"],
     featured: true,
     variants: [
       {
@@ -804,7 +818,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Double-ikat dupatta in indigo, kumkum, and ivory with tassels",
     story:
       "A 2.5-metre handloom dupatta finished with hand-knotted warp tassels to pair with kurtas, linen outfits, or festive wear.",
-    image: "/images/ikat-dupatta.jpg",
+    image: "/images/ikat-dupatta-studio.jpg",
+    gallery: ["/images/ikat-dupatta-close.jpg", "/images/ikat-dupatta.jpg"],
     featured: true,
     variants: [
       {
@@ -843,7 +858,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Handloom Pochampally ikat yardage sold by the metre",
     story:
       "44-inch wide Pochampally handloom ikat cloth cut to order for kurtas, blouses, jackets, and home textiles.",
-    image: "/images/ikat-fabric.jpg",
+    image: "/images/ikat-fabric-studio.jpg",
+    gallery: ["/images/ikat-fabric-close.jpg", "/images/ikat-fabric.jpg"],
     variants: [
       {
         id: "ikat-fabric-1m",
@@ -890,7 +906,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Mutton, Chicken, Boti, and Talakaya masalas packed together",
     story:
       "All four stone-ground non-veg masala blends from the Pakka Telangana kitchen packed in one box with preparation notes.",
-    image: "/images/mutton-masala.jpg",
+    image: "/images/telangana-masala-combo-studio.jpg",
+    gallery: ["/images/mutton-masala-close.jpg", "/images/chicken-masala-close.jpg"],
     featured: true,
     variants: [
       {
@@ -930,7 +947,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Sakinalu, Chekkalu, Ariselu, Bellam Gavvalu, and Sunnundalu assortment",
     story:
       "Five Telangana snacks and jaggery sweets packed together in food-grade festival boxes for family visits and wedding return gifts.",
-    image: "/images/sakinalu.jpg",
+    image: "/images/panduga-pindi-box-studio.jpg",
+    gallery: ["/images/ariselu-close.jpg", "/images/sakinalu-close.jpg"],
     variants: [
       {
         id: "pindi-box-125",
@@ -969,7 +987,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Pochampally Ikat Dupatta with the 4-Masala Box and Pindi Vantalu",
     story:
       "Brings together a Pochampally double-ikat cotton dupatta, four stone-ground masalas, and fresh Sakinalu and Ariselu for gifting.",
-    image: "/images/ikat-dupatta.jpg",
+    image: "/images/telanganam-utsav-hamper-studio.jpg",
+    gallery: ["/images/ikat-dupatta-studio.jpg", "/images/ikat-dupatta-close.jpg"],
     variants: [
       {
         id: "utsav-hamper-std",

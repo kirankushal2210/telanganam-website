@@ -1032,7 +1032,7 @@ export default function CheckoutPage() {
               <span className="font-medium text-[var(--text-primary)]">
                 Total
               </span>
-              <span className="font-display text-[1.75rem] leading-tight font-semibold text-[var(--text-primary)] tabular-nums">
+              <span className="font-sans text-[1.75rem] leading-tight font-medium text-[var(--text-primary)] tabular-nums">
                 <RollingNumber value={formatInr(total)} />{" "}
                 <ApproxPrice
                   amount={total}

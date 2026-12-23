@@ -145,7 +145,7 @@ export function CateringConfigurator() {
                       full
                       aria-pressed={selected}
                       onClick={() => toggleDish(dish.name)}
-                      className="justify-between whitespace-normal px-4 text-left text-base"
+                      className="!rounded-[var(--radius-card)] justify-between whitespace-normal px-4 text-left text-base"
                     >
                       <span>{dish.name}</span>
                       <span className="inline-flex shrink-0 items-center gap-2.5 text-sm font-normal text-[var(--text-muted)]">

@@ -7,53 +7,43 @@
 :root,
 [data-page-theme="light"] {
   color-scheme: light;
-  /* Telangaanam design system (DESIGN.md): white canvas, light grey for
-     bands and boxes that need highlighting (as on vellankifoods.com),
-     earth-brown text, terracotta for commerce actions, forest green for
-     secondary actions and the footer, turmeric as a small highlight. */
-  /* P3: warm canvas, white cards (each carries a --border hairline), sand
-     for placeholders, skeletons, info notices and disabled fills only */
-  --bg: #faf7f1;
-  --surface: #ffffff;
-  --surface-subtle: #f3eee7;
-  --surface-cream: #f5edd9;
-  --surface-deep: #2a1d16;
-  --border: rgba(56, 37, 28, 0.12);
-  --border-strong: rgba(56, 37, 28, 0.26);
-  /* P12: border of fields and unselected chips, 3:1 on white and the canvas */
-  --border-field: rgba(56, 37, 28, 0.55);
+  /* Telangaanam design system (DESIGN.md, 23 Dec 2026): warm cream
+     pages and one deep maroon, from the logo, for words, lines and buttons,
+     laid out after flamingoestate.com. The header and the home
+     banner keep their own colours (see "Locked" below). */
+  --bg: #fdfbf6;
+  --surface: #fdfbf6;
+  --surface-subtle: #f6eee8;
+  --surface-cream: #f6eee8;
+  --surface-deep: #4a1712;
+  --border: rgba(74, 23, 18, 0.16);
+  --border-strong: rgba(74, 23, 18, 0.34);
+  /* P12: border of fields and unselected chips, 3:1 and more on white */
+  --border-field: rgba(74, 23, 18, 0.55);
 
-  /* Two text colours only: ink and one muted tone (6.2:1 on white).
+  /* Two text colours only: maroon (14:1 on white) and its muted tone (6.6:1).
      --text-secondary is kept as an alias so existing classes resolve. */
-  --text-primary: #38251c;
-  /* earth brown, 15:1 on the canvas */
-  --text-muted: #6e5b4d;
-  /* 6.2:1 on the canvas */
+  --text-primary: #4a1712;
+  --text-muted: #7a4f49;
   --text-secondary: var(--text-muted);
 
-  /* One brand colour: Telangana Daba brown, the logo ink (6.1:1 with white
-     text and on white) + WhatsApp green */
-  --accent: #8b3026;
-  /* terracotta: 8.6:1 with white text */
-  --accent-hover: #74271f;
-  --accent-tint: #f7e9e6;
+  /* Fills (buttons, ticks) are ink; --accent-text is the brick red of the
+     logo, for the few words that should stand out (8.6:1 on white) */
+  --accent: #4a1712;
+  --accent-hover: #6b241c;
+  --accent-tint: #f8edeb;
   --accent-text: #8b3026;
-  --forest: #354b35;
-  /* 9.4:1 with the canvas colour as text */
-  --forest-hover: #2a3c2a;
-  --forest-tint: #e9f1e6;
-  /* soft green for menu-panel hills */
-  --forest-tint-strong: #d6e6d1;
-  --on-forest: #fcfaf8;
-  --on-forest-muted: #d9e2da;
+  --forest: #4a1712;
+  --forest-hover: #360f0b;
+  --forest-tint: #f7f3f1;
+  --forest-tint-strong: #ebebe8;
+  --on-forest: #ffffff;
+  --on-forest-muted: #c6c2bd;
   --turmeric: #e4b65c;
-  /* highlight only, with brown text */
-  --turmeric-tint: #f8ecd0;
-  /* Hero text on the light celebration photo (cream ground): earth-brown
-     serif paragraph, offerings in bold terracotta for contrast */
+  /* highlight only, with dark text */
+  --turmeric-tint: #f7f3f1;
   --hero-text: #38251c;
   --hero-highlight: #8b3026;
-  /* Antique gold for the brand line on the white header (5:1 on white) */
   --brand-line: #9a6c1c;
   --semantic-positive: #1e7a4a;
   --semantic-positive-hover: #17613a;
@@ -63,10 +53,13 @@
   /* P13: error text and invalid border on the dark footer (8.97:1) */
   --semantic-error-on-dark: #f0a38f;
   /* Shapes */
-  --radius-button: 8px;
-  /* every button, chip, stepper and field */
-  --radius-card: 12px;
-  --radius-editorial: 16px;
+  --radius-button: 10px;
+  /* fields, steppers and small photos */
+  --radius-pill: 999px;
+  --radius-card: 8px;
+  /* product photos and boxes */
+  --radius-editorial: 20px;
+  /* the large feature photos */
 
   /* Buttons (src/components/ui/Button.tsx, DESIGN.md "Buttons").
      Heights are the same on phone and desktop; nothing goes below 44px. */
@@ -76,29 +69,32 @@
   /* forms, sheets, a second button beside a large one */
   --btn-h-sm: 44px;
   /* cards, chips, steppers, quiet links, icon hit area */
-  --btn-font-size: 1rem;
-  --btn-font-weight: 600;
+  --btn-font-size: 0.8125rem;
+  --btn-font-weight: 500;
+  --btn-radius: 999px;
+  --btn-case: uppercase;
+  --btn-track: 0.04em;
+  /* Nothing on the storefront is bolder than this (Tailwind's font-semibold) */
+  --font-weight-semibold: 500;
   --on-accent: #ffffff;
-  --accent-pressed: #5e1f19;
-  /* 12.46:1 with white */
+  --accent-pressed: #360f0b;
   /* WhatsApp green that carries white text (5.33:1). Brand #25d366 is only
      1.98:1 with white, so it is never a fill behind words. */
   --whatsapp: #1e7a4a;
   --whatsapp-hover: #17613a;
   /* Keyboard focus: 2px ring, 2px away from the control */
-  --focus-ring: #25211e;
+  --focus-ring: #4a1712;
 
   /* Logo mask colour: the brick red of the logo artwork */
-  --logo: #934e42;
+  --logo: #8b3026;
 
-  /* Ink: the charcoal brown of the header, for secondary buttons, selected
-     sizes and filters (15:1 with --on-ink). Beige: the top strip colour,
-     used as the fill of a selected choice and the delivery progress bar. */
-  --ink: #25211e;
-  --ink-hover: #000000;
-  --on-ink: #fbf7ef;
-  --beige: #e7d9b2;
-  --beige-soft: #f6f0e1;
+  /* Ink: secondary buttons, selected sizes and filters. --beige names are
+     kept for existing classes; they are the neutral grey now. */
+  --ink: #4a1712;
+  --ink-hover: #360f0b;
+  --on-ink: #ffffff;
+  --beige: #ece3df;
+  --beige-soft: #f7f3f1;
 
   /* Product shelf plank (top face → front edge) */
   --shelf-top-1: #e3e3e0;
@@ -127,16 +123,16 @@
   /* P15: only controls sitting on photos (card heart, rail arrows) */
   --shadow-float: 0 2px 8px rgba(37, 33, 30, 0.14);
   /* A card under the pointer, and the one main button under the pointer */
-  --shadow-raise: 0 2px 4px rgba(56, 37, 28, 0.05), 0 14px 30px -8px rgba(56, 37, 28, 0.18);
-  --shadow-action: 0 8px 18px -8px rgba(139, 48, 38, 0.6);
+  --shadow-raise: none;
+  --shadow-action: none;
   /* P11: behind every drawer and dialog */
-  --scrim: rgba(42, 29, 22, 0.4);
+  --scrim: rgba(22, 20, 18, 0.45);
 
   /* Layout (P7): .container-page and .section-y read these */
-  --container-max: 1440px;
+  --container-max: 1840px;
   --gutter: 16px;
-  --section-y: 40px;
-  --section-head-gap: 24px;
+  --section-y: 48px;
+  --section-head-gap: 16px;
   --measure: 48ch;
 }
 
@@ -148,10 +144,41 @@
 
 @media (min-width: 1024px) {
   :root {
-    --gutter: 48px;
+    --gutter: 40px;
     --section-y: 80px;
-    --section-head-gap: 36px;
+    --section-head-gap: 24px;
   }
+}
+
+/* Locked (owner, 23 Dec 2026: "leave the header and hero"): the header and
+   its search and menu panels keep the colours, corners and button style they
+   had before the rest of the site changed. The banner does the same in
+   [data-hero-banners]. */
+html:not([data-site-theme="brown"]) :is(body > header, [role="dialog"][aria-label="Search products"], [role="dialog"][aria-label="Menu"]) {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-subtle: #f4f4f2;
+  --border: rgba(22, 20, 18, 0.12);
+  --border-strong: rgba(22, 20, 18, 0.28);
+  --border-field: rgba(22, 20, 18, 0.5);
+  --text-primary: #161412;
+  --text-muted: #66615c;
+  --accent: #161412;
+  --accent-hover: #3a3632;
+  --accent-pressed: #000000;
+  --focus-ring: #161412;
+  --ink: #161412;
+  --ink-hover: #000000;
+  --beige: #e6e6e3;
+  --beige-soft: #f4f4f2;
+  --radius-button: 8px;
+  --radius-card: 8px;
+  --radius-editorial: 10px;
+  --btn-font-size: 1rem;
+  --btn-radius: 999px;
+  --btn-case: none;
+  --btn-track: 0;
+  --font-weight-semibold: 600;
 }
 
 /* Dark brown theme, set on <html> by URL (see ThemeSync.tsx) so the header,
@@ -209,13 +236,11 @@ html[data-site-theme="brown"] {
   --color-ink-muted: var(--text-muted);
   --color-chilli: var(--accent);
   --color-leaf: var(--semantic-positive);
-  /* One type family for the whole page; mono is used only for spec labels. */
-  /* Headings use the same sans as the header menu (DM Sans) */
-  --font-display: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-sans: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
-  /* Section and page headings: DM Sans too (owner, 11 Dec 2026: no serif
-     outside the home banner picture) */
-  --font-editorial: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Newsreader for headings and names, Hanken Grotesk for the rest; DM Sans
+     stays only on the banner button */
+  --font-display: var(--heading);
+  --font-sans: var(--font-hanken), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-editorial: var(--heading);
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --font-hero: -apple-system, BlinkMacSystemFont, "SF Pro Display", var(--font-inter), system-ui, sans-serif;
   --font-inscription: var(--font-cinzel), "Trajan Pro", Georgia, serif;
@@ -271,37 +296,37 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Every heading (h1, h2, .font-display and smaller) is DM Sans, the font of
-   the header menu; headings are semibold with slightly tighter letters */
-/* In the base layer, so a font class on a heading (font-sans, font-bold,
-   tracking-*) wins over these defaults */
+/* Headings are large and regular weight; small ones are medium. In the base
+   layer, so a font class on a heading wins over these defaults. */
+:root {
+  --font-weight-semibold: 500;
+  --font-weight-bold: 600;
+  --heading: var(--font-newsreader), Georgia, "Times New Roman", serif;
+}
+
 @layer base {
 
   h1,
-  h2 {
-    font-family: var(--font-display);
-    font-weight: 600;
+  h2,
+  .font-display {
+    font-family: var(--heading);
+    font-weight: 400;
   }
 
   h3,
   h4 {
     font-family: var(--font-sans);
-    font-weight: 600;
+    font-weight: 500;
   }
 
   h1 {
-    line-height: 1.08;
-    letter-spacing: -0.02em;
+    line-height: 1.04;
+    letter-spacing: -0.03em;
   }
 
   h2 {
-    line-height: 1.12;
-    letter-spacing: -0.015em;
-  }
-
-  .font-display {
-    font-family: var(--font-display);
-    font-weight: 600;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
   }
 }
 
@@ -463,80 +488,92 @@ h4 {
   }
 }
 
-/* Footer: dark brown instead of the forest green used elsewhere. Only the
-   colours change inside the footer, so its newsletter and links follow. */
+/* Footer: deep maroon with cream words. Only the colours change inside
+   the footer, so its newsletter and links follow. */
 .site-footer {
-  --forest: #241008;
-  --on-forest-muted: #dccfc8;
-  --focus-ring: #fcfaf8;
+  --forest: #4a1712;
+  --on-forest: #fdf6ee;
+  --on-forest-muted: #e6cfc6;
+  --semantic-error-on-dark: #ffc2b3;
+  --logo: #fdf6ee;
+  --text-primary: #fdf6ee;
+  --text-muted: #e6cfc6;
+  --border: rgba(253, 246, 238, 0.2);
+  --border-strong: rgba(253, 246, 238, 0.45);
+  --border-field: rgba(253, 246, 238, 0.6);
+  --focus-ring: #fdf6ee;
 }
 
-/* Main header (logo row, brand line, category row): dark brown #25211e.
-   Text, icons, hovers, the gold brand line and the logo switch to light
-   shades so they read on the dark (logo 5.6:1, words 13:1+). */
-.top-band,
-.section-switch,
+/* Product page from 1024px: the photo stage is as tall as the window under
+   the header, never wider than 1.4 times its height, beside the panel */
+.pdp-grid {
+  --stage: clamp(440px, calc(100dvh - var(--header-h, 0px) - 64px), 820px);
+}
+
+@media (min-width: 1024px) {
+  .pdp-grid {
+    grid-template-columns: minmax(0, calc(var(--stage) * 1.4 + 72px)) clamp(360px, 33vw, 460px);
+    grid-template-rows: auto 1fr;
+  }
+}
+
+/* The home banner keeps its own corners, colours and button font: the rest
+   of the site changed around it (owner: do not touch the banner) */
 [data-hero-banners] {
-  /* The header and the home banner keep their own corner sizes */
   --radius-button: 4px;
   --radius-card: 8px;
   --radius-editorial: 14px;
+  --accent: #8b3026;
+  --accent-hover: #74271f;
+  --surface-subtle: #f3eee7;
+  --ink: #25211e;
+  --ink-hover: #000000;
+  --on-ink: #fbf7ef;
+  --text-primary: #161412;
+  --text-muted: #66615c;
+  --border: rgba(22, 20, 18, 0.12);
+  --border-strong: rgba(22, 20, 18, 0.28);
+  --focus-ring: #161412;
+  --accent-pressed: #000000;
+  --btn-font-size: 1rem;
+  --btn-radius: 999px;
+  --btn-case: none;
+  --btn-track: 0;
+  --font-weight-semibold: 600;
 }
 
-.top-band {
-  --bg: #25211e;
-  --text-primary: #f3e9dc;
-  --text-muted: #cbbba9;
-  --accent-text: #f0c27a;
-  --surface-subtle: rgba(255, 255, 255, 0.08);
-  --border: rgba(243, 233, 220, 0.14);
-  --brand-line: #c9a24a;
-  --logo: #d9826b;
-  --focus-ring: #f3e9dc;
-  background-color: #25211e;
+[data-hero-banners] .banner-cta {
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+  font-weight: 600;
 }
 
-.top-band .brand-text {
-  background-image: linear-gradient(100deg, #c9a24a 0%, #e8c878 40%, #b8913c 70%, #d9b45e 100%);
-}
-
-/* White pop-ups inside the dark header (search field and its results, the
-   category panels) keep the light colours */
-.top-band .light-pop {
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --text-primary: #38251c;
-  --text-muted: #6e5b4d;
-  --accent-text: #8b3026;
-  --surface-subtle: #f4f4f4;
-  --border: rgba(56, 37, 28, 0.12);
-  --focus-ring: #25211e;
-}
-
-/* Top strip: beige band with the section tabs (Events · Food · Handlooms,
-   the current one in black) and the delivery line beside them */
-.section-switch {
-  background: #e7d9b2;
-}
-
-.section-switch-note {
-  color: #38251c;
-}
-
-.section-switch-tab {
-  background: #ddca94;
-  border: 1px solid #e2d1a2;
-  color: #1f1a14;
-}
-
-.section-switch-tab:hover {
-  background: #d2bc80;
-}
-
-.section-switch-tab.is-active {
+/* Black strip above the header: the delivery rule and Track order */
+.top-strip {
   background: #000000;
-  border-color: #000000;
   color: #ffffff;
+  --focus-ring: #ffffff;
+}
+
+/* Menu panels and the search panel fade down; the phone menu slides in */
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+@keyframes drawerIn {
+  from {
+    translate: 100% 0;
+  }
+}
+
+.menu-panel {
+  animation: menuIn var(--dur-base) var(--ease-out);
+}
+
+.drawer-in {
+  animation: drawerIn var(--dur-slow) var(--ease-out);
 }
 
 /* Juice: small feedback after an action. Uses `scale` and `translate`, so it
@@ -618,7 +655,7 @@ html[data-wish-flight] [data-wishlist-badge] {
 }
 
 .juice-burst i:nth-child(even) {
-  background: var(--accent);
+  background: var(--accent-text);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -630,7 +667,7 @@ html[data-wish-flight] [data-wishlist-badge] {
 /* Buttons: the one system (DESIGN.md "Buttons"). Use it through
    src/components/ui/Button.tsx (Button, ButtonLink, buttonClasses), not by
    writing these class names by hand.
-     primary        terracotta fill: the one main action on a screen
+     primary        ink fill: the one main action on a screen
      secondary      white, 1px ink border: the second choice beside it
      quiet          underlined text with a 44px hit area: low-priority actions
      icon           44 × 44, icon only, always with an aria-label
@@ -639,7 +676,7 @@ html[data-wish-flight] [data-wishlist-badge] {
      danger         red text (red outline at md/lg): remove, cancel
      chip           a choice among options; ink border + beige when chosen
      inverse        light outline for the dark footer
-   Sizes: lg 52px · md 48px · sm 44px · icon 44 × 44. Labels 16px / 600,
+   Sizes: lg 52px · md 48px · sm 44px · icon 44 × 44. Labels 16px / 500,
    sentence case. In the components layer so a utility (w-full, mt-3) can
    still adjust one button. */
 @layer components {
@@ -652,12 +689,13 @@ html[data-wish-flight] [data-wishlist-badge] {
     min-height: var(--btn-h-sm);
     padding: 0 1rem;
     border: 1px solid transparent;
-    border-radius: var(--radius-button);
+    border-radius: var(--btn-radius);
     font-family: var(--font-sans);
     font-size: var(--btn-font-size);
     font-weight: var(--btn-font-weight);
     line-height: 1.25;
-    letter-spacing: 0;
+    letter-spacing: var(--btn-track);
+    text-transform: var(--btn-case);
     text-align: center;
     text-decoration: none;
     white-space: nowrap;
@@ -698,6 +736,7 @@ html[data-wish-flight] [data-wishlist-badge] {
     height: var(--btn-h-sm);
     min-height: 0;
     padding: 0;
+    border-radius: var(--radius-pill);
     flex-shrink: 0;
   }
 
@@ -771,8 +810,11 @@ html[data-wish-flight] [data-wishlist-badge] {
     background: var(--surface);
     color: var(--text-primary);
     border-color: var(--border-field);
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 500;
+    /* Units stay as they are written: "250 g", never "250 G" */
+    text-transform: none;
+    letter-spacing: 0;
     padding-inline: 0.875rem;
   }
 
@@ -785,7 +827,6 @@ html[data-wish-flight] [data-wishlist-badge] {
     border-color: var(--ink);
     box-shadow: inset 0 0 0 1px var(--ink);
     background: var(--beige-soft);
-    font-weight: 600;
   }
 
   .ui-btn--inverse {
@@ -929,8 +970,11 @@ html[data-wish-flight] [data-wishlist-badge] {
   /* Field on the dark footer (P13). The invalid rule comes after :focus so
      typing still shows the light border, and beats [aria-invalid] red. */
   .ui-field--inverse {
-    border-color: rgba(252, 250, 248, 0.4);
-    background: rgba(252, 250, 248, 0.08);
+    border-width: 0 0 1px;
+    border-radius: 0;
+    border-color: var(--border-field);
+    background: transparent;
+    padding-inline: 0;
     color: var(--on-forest);
   }
 
@@ -1040,7 +1084,7 @@ html[data-wish-flight] [data-wishlist-badge] {
   overflow: hidden;
   border-radius: var(--radius-card);
   background: var(--surface-subtle);
-  outline: 1px solid var(--border);
+  outline: 1px solid transparent;
   outline-offset: -1px;
   transition: outline-color var(--dur-base) var(--ease-out);
 }
@@ -1081,6 +1125,21 @@ html[data-wish-flight] [data-wishlist-badge] {
   opacity: 1;
 }
 
+/* The card's pill fills in under the pointer, so the action is sure */
+.card-pill {
+  color: var(--text-primary);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .card-pill--add:hover {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
+
 /* A second photo replaces the zoom */
 .card-media:has([data-alt-photo]) img {
   scale: 1 !important;
@@ -1108,21 +1167,16 @@ html[data-wish-flight] [data-wishlist-badge] {
   transition: width 300ms var(--ease-out);
 }
 
-/* Header dropdown panels: brown icons, words, button and hills. Pages on the
-   dark brown theme get light shades so they stay readable. */
-.brown-menu {
-  --forest: #241008;
-  --forest-hover: #43241a;
-  --forest-tint: #f4ece8;
-  --forest-tint-strong: #eaddd6;
+/* The home banner's shape: 9:16 on a phone held upright, 2:1 up to a laptop,
+   where the component sets a height instead */
+.hero-frame {
+  aspect-ratio: 2 / 1;
 }
 
-html[data-site-theme="brown"] .brown-menu {
-  --forest: #f3e2d2;
-  --forest-hover: #e3cab5;
-  --on-forest: #241008;
-  --forest-tint: #38251f;
-  --forest-tint-strong: #432d25;
+@media (max-width: 639px) and (orientation: portrait) {
+  .hero-frame {
+    aspect-ratio: 9 / 16;
+  }
 }
 
 /* The button drawn on a banner picture: sized to the picture so it stays in
@@ -1135,9 +1189,17 @@ html[data-site-theme="brown"] .brown-menu {
   min-height: 0;
   height: 22px;
   padding-inline: 9px;
-  font-size: 10.5px;
-  border-radius: 3px;
+  font-size: 9.5px;
   white-space: nowrap;
+  /* A thin outline in the maroon of the printed words, small light capitals:
+     quieter than the headline above it (owner, 23 December 2026) */
+  border: 1px solid #6b1214;
+  border-radius: 6px;
+  background: transparent;
+  color: #6b1214;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   pointer-events: none;
 }
 
@@ -1148,13 +1210,16 @@ html[data-site-theme="brown"] .brown-menu {
     transform: translate(var(--cta-shift), -50%);
     height: clamp(24px, 2.1vw, 40px);
     padding-inline: clamp(10px, 1.4vw, 24px);
-    font-size: clamp(11px, 0.9vw, 15px);
-    border-radius: var(--radius-button);
+    font-size: clamp(10px, 0.82vw, 13px);
+    border-radius: 10px;
   }
 }
 
-[data-hero-banners] a:hover .banner-cta {
-  background-color: var(--accent-hover);
+@media (hover: hover) {
+  [data-hero-banners] a:hover .banner-cta {
+    background: #6b1214;
+    color: #ffffff;
+  }
 }
 
 /* ==========================================================================
@@ -1163,57 +1228,71 @@ html[data-site-theme="brown"] .brown-menu {
    ========================================================================== */
 
 /* Heading scale (P2). -xl/-l/-m are page and section headings; the other
-   three are for commerce screens. All DM Sans (owner, 11 Dec 2026). */
+   three are for commerce screens. */
 @layer components {
 
   .type-editorial-xl,
   .type-editorial-l,
   .type-editorial-m {
-    font-family: var(--font-editorial);
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-family: var(--heading);
+    font-weight: 400;
+    letter-spacing: -0.015em;
     color: var(--text-primary);
     text-wrap: balance;
   }
 
   .type-editorial-xl {
-    font-size: clamp(2.5rem, 4.6vw, 4rem);
-    line-height: 1.05;
+    font-size: clamp(2.125rem, 3.4vw, 3.25rem);
+    line-height: 1.06;
   }
 
   .type-editorial-l {
-    font-size: clamp(2rem, 3.6vw, 3rem);
-    line-height: 1.1;
+    font-size: clamp(1.75rem, 2.5vw, 2.5rem);
+    line-height: 1.12;
   }
 
   .type-editorial-m {
-    font-size: clamp(1.75rem, 2.4vw, 2.25rem);
-    line-height: 1.15;
-    font-weight: 600;
+    font-size: clamp(1.5rem, 1.9vw, 1.875rem);
+    line-height: 1.16;
   }
 
   .type-commerce-h1 {
-    font-family: var(--font-sans);
-    font-size: clamp(2rem, 2.4vw, 2.25rem);
-    line-height: 1.1;
-    font-weight: 600;
-    letter-spacing: -0.02em;
+    font-family: var(--heading);
+    font-size: clamp(1.875rem, 2.5vw, 2.375rem);
+    line-height: 1.12;
+    font-weight: 400;
+    letter-spacing: -0.015em;
   }
 
   .type-panel {
-    font-family: var(--font-sans);
-    font-size: 1.25rem;
-    line-height: 1.25;
-    font-weight: 600;
-    letter-spacing: 0;
+    font-family: var(--heading);
+    font-size: 1.4375rem;
+    line-height: 1.22;
+    font-weight: 400;
+    letter-spacing: -0.01em;
   }
 
   .type-sub {
-    font-family: var(--font-sans);
+    font-family: var(--heading);
+    font-size: 1.25rem;
+    line-height: 1.28;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  /* Names under photos, and the footer's column titles */
+  .type-name {
+    font-family: var(--heading);
     font-size: 1.125rem;
-    line-height: 1.3;
-    font-weight: 600;
-    letter-spacing: 0;
+    line-height: 1.22;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  @media (min-width: 640px) {
+    .type-name {
+      font-size: 1.25rem;
+    }
   }
 
   .type-eyebrow {
@@ -1258,7 +1337,6 @@ html[data-site-theme="brown"] .brown-menu {
 
   .band-white {
     background: var(--surface);
-    border-block: 1px solid var(--border);
   }
 
   .band-turmeric {
@@ -1596,6 +1674,19 @@ ul.reveal>li:nth-child(4) {
   }
 }
 
+/* On the 9:16 pictures: a small outlined button centred under the words */
+@media (max-width: 639px) and (orientation: portrait) {
+  .banner-cta.banner-cta--tall {
+    left: 50%;
+    top: var(--cta-y-tall);
+    transform: translate(-50%, -50%);
+    height: 38px;
+    padding-inline: 22px;
+    font-size: 0.75rem;
+    border-radius: 10px;
+  }
+}
+
 /* Hero pause / play (P10): a 44px hit area, 36px ink disc (32px on phones)
    with a light edge, inside the printed border. The banner box needs
    container-type: inline-size so cqw is the banner's width on both axes. */
@@ -1647,6 +1738,14 @@ ul.reveal>li:nth-child(4) {
   }
 }
 
+/* The 9:16 pictures have no printed border, so the button sits in the corner */
+@media (max-width: 639px) and (orientation: portrait) {
+  .hero-frame > .hero-pause {
+    right: 12px;
+    bottom: 12px;
+  }
+}
+
 /* Two-tone ring: light, dark, light, so it reads on every banner (C40) */
 .hero-pause:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1660,37 +1759,21 @@ ul.reveal>li:nth-child(4) {
    Storefront finish: cards, link arrows, accordions, tabs, page headers
    ========================================================================== */
 
-/* Product card: a white tile with a hairline; under the pointer the hairline
-   gives way to a soft shadow. The photo meets the tile's top edge. */
-.product-card,
+/* Product card: no box. The photo sits on soft grey, the words below it. */
 .raise-card {
   overflow: hidden;
-  border: 1px solid var(--border);
   border-radius: var(--radius-card);
-  background: var(--surface);
-  transition:
-    border-color var(--dur-base) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out);
 }
 
-.product-card .card-media,
-.raise-card .card-media {
-  border-radius: 0;
-  outline: 0;
+/* A hair of an edge, so a photo with a white background keeps its shape */
+.card-media {
+  outline: 1px solid rgba(22, 20, 18, 0.06);
+  outline-offset: -1px;
 }
 
 /* The link's focus ring is drawn inside, where the tile does not clip it */
 .product-card a:focus-visible {
   outline-offset: -3px;
-}
-
-@media (hover: hover) {
-
-  .product-card:hover,
-  .raise-card:hover {
-    border-color: transparent;
-    box-shadow: var(--shadow-raise);
-  }
 }
 
 /* Arrow after a link: steps 4px forward when the link or its card is hovered */
@@ -1774,10 +1857,10 @@ ul.reveal>li:nth-child(4) {
   animation: panelIn var(--dur-slow) var(--ease-out);
 }
 
-/* Page header: cream, with the section's photo on the right from 1024px */
+/* Page header: white, with the section's photo on the right from 1024px */
 .page-head {
   position: relative;
-  background: var(--surface-cream);
+  background: var(--bg);
 }
 
 .page-head__photo {
@@ -1791,6 +1874,68 @@ ul.reveal>li:nth-child(4) {
     inset: 0 0 0 auto;
     width: 42%;
     overflow: hidden;
+  }
+}
+
+/* Photo tile with its name on the photo (home categories and services). The
+   shade behind the words keeps white text above 4.5:1 on any picture. */
+.photo-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-card);
+  background: #4a1712;
+  color: #ffffff;
+  --focus-ring: #4a1712;
+}
+
+.photo-tile img {
+  z-index: -2;
+  transition: scale var(--dur-image) var(--ease-out);
+}
+
+.photo-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.28) 45%, rgba(0, 0, 0, 0.12) 60%, rgba(0, 0, 0, 0.3));
+}
+
+/* Words at the foot of the photo, so faces stay clear */
+.photo-tile--low {
+  justify-content: flex-end;
+}
+
+.photo-tile--low::before {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.5) 34%, rgba(0, 0, 0, 0) 66%);
+}
+
+.photo-tile__cue {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding-inline: 1rem;
+  border-radius: var(--radius-pill);
+  background: #ffffff;
+  color: #4a1712;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .photo-tile:hover img {
+    scale: 1.03;
+  }
+
+  a.photo-tile:hover .photo-tile__cue {
+    background: #4a1712;
+    color: #ffffff;
   }
 }
 
@@ -1828,7 +1973,7 @@ ul.reveal>li:nth-child(4) {
   }
 
   html {
-    scrollbar-color: #b9a894 var(--surface-subtle);
+    scrollbar-color: #a8a49f var(--surface-subtle);
   }
 }
 
@@ -1893,6 +2038,9 @@ ul.reveal>li:nth-child(4) {
 
 .admin-theme {
   color-scheme: light;
+  --heading: var(--font-sans);
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
   --sidebar: #f2efe8;
   --sidebar-foreground: #3a3631;
   --sidebar-primary: #141311;
@@ -1960,3 +2108,4 @@ ul.reveal>li:nth-child(4) {
   --sidebar-border: hsl(240 3.7% 15.9%);
   --sidebar-ring: hsl(217.2 91.2% 59.8%);
 }
+

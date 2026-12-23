@@ -8,7 +8,6 @@ import { ProductGrid, ProductRow } from "@/components/shop/ProductRail";
 import { Reveal } from "@/components/ui/Reveal";
 import { useHiddenProducts } from "@/lib/store/hooks";
 import { useOnlinePayment } from "@/lib/payments/client";
-import { ArrowIcon } from "@/components/brand/Icons";
 import { TrustItem } from "@/components/home/TrustStrip";
 
 /* Home-page product blocks, from real catalog data only.
@@ -83,8 +82,8 @@ export function CategoryTabs({
 
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-[var(--border)]">
-        <div role="tablist" aria-labelledby={labelledBy} className="flex gap-1 overflow-x-auto [scrollbar-width:none]">
+      <div className="flex justify-center">
+        <div role="tablist" aria-labelledby={labelledBy} className="flex gap-7 overflow-x-auto [scrollbar-width:none]">
           {tabs.map((t, i) => {
             const selected = t.id === current.id;
             return (
@@ -101,31 +100,24 @@ export function CategoryTabs({
                 tabIndex={selected ? 0 : -1}
                 onClick={() => setActive(i)}
                 onKeyDown={(e) => onKey(e, i)}
-                className={`relative shrink-0 h-12 px-4 text-base font-semibold cursor-pointer transition-colors duration-150 after:absolute after:inset-x-4 after:bottom-0 after:h-0.5 after:bg-[var(--accent)] after:transition-transform after:duration-[var(--dur-base)] after:ease-out ${
+                className={`shrink-0 h-11 min-w-11 text-base cursor-pointer transition-colors duration-150 [&>span]:relative [&>span]:inline-block [&>span]:py-1.5 [&>span]:after:absolute [&>span]:after:inset-x-0 [&>span]:after:bottom-0 [&>span]:after:h-px [&>span]:after:origin-left [&>span]:after:bg-current [&>span]:after:transition-transform [&>span]:after:duration-[var(--dur-base)] [&>span]:after:ease-out ${
                   selected
-                    ? "text-[var(--text-primary)] after:scale-x-100"
-                    : "text-[var(--text-muted)] after:scale-x-0 hover:text-[var(--text-primary)]"
+                    ? "text-[var(--text-primary)] [&>span]:after:scale-x-100"
+                    : "text-[var(--text-muted)] [&>span]:after:scale-x-0 hover:text-[var(--text-primary)]"
                 }`}
               >
-                {t.label}
+                <span>{t.label}</span>
               </button>
             );
           })}
         </div>
-        <Link
-          href={current.href}
-          className={buttonClasses({ variant: "quiet", className: "-mr-1" })}
-        >
-          {current.id === "all" ? (all?.viewAll ?? "View all") : `View all ${current.label.toLowerCase()}`}
-          <ArrowIcon />
-        </Link>
       </div>
       <div
         id={`panel-${current.id}`}
         role="tabpanel"
         aria-labelledby={`tab-${current.id}`}
         tabIndex={0}
-        className="mt-6 focus-visible:outline-offset-4"
+        className="mt-5 focus-visible:outline-offset-4"
       >
         <Reveal>
           <div key={current.id} className={touched ? "panel-in" : undefined}>
@@ -133,6 +125,11 @@ export function CategoryTabs({
           </div>
         </Reveal>
       </div>
+      <p className="mt-4 text-center">
+        <Link href={current.href} className={buttonClasses({ variant: "quiet" })}>
+          {current.id === "all" ? (all?.viewAll ?? "View all") : `View all ${current.label.toLowerCase()}`}
+        </Link>
+      </p>
     </div>
   );
 }
@@ -186,6 +183,6 @@ export function PaymentTrustFact() {
     ? ["Pay by UPI, card or net banking", "At checkout."]
     : ["Pay by UPI link", "Our team confirms your order and sends the link."];
   return (
-    <TrustItem icon="pay" title={title} body={body} />
+    <TrustItem title={title} body={body} />
   );
 }

@@ -58,10 +58,10 @@ export function NewsletterForm() {
   return (
     <form onSubmit={submit} noValidate aria-labelledby="newsletter-heading" className="grid gap-x-12 gap-y-4 lg:grid-cols-2 lg:items-center">
       <div>
-      <h2 id="newsletter-heading" className="font-sans text-xl font-semibold text-[var(--on-forest)]">
+      <h2 id="newsletter-heading" className="type-name text-[var(--on-forest)]">
         Festival post
       </h2>
-      <p className="mt-2 text-[15px] text-[var(--on-forest-muted)] leading-relaxed">
+      <p className="mt-1 text-sm text-[var(--on-forest-muted)] leading-relaxed">
         Festival boxes, fresh batches and the odd offer. A few emails a year, no more.
       </p>
       </div>
