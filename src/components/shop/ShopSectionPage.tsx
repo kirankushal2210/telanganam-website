@@ -9,7 +9,8 @@ import { SHOP_BANNERS } from "@/data/banners";
    ?category=masalas); while that loads, the same view without filters is
    shown, so the page does not jump.
    Banner (owner decision 11, P21 default): one still picture below the
-   products, no autoplay and so no pause button; /gifts has none. */
+   products, no autoplay and so no pause button; /handlooms and /gifts have
+   none. */
 
 // Which of the section's pictures is shown still (the owner may change it)
 const STILL_PICTURE: Partial<Record<ShopSection["id"], number>> = { food: 1 };

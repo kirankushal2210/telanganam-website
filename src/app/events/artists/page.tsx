@@ -69,23 +69,22 @@ export default function ArtistsPage() {
                 key={a.id}
                 className="raise-card flex min-w-0 flex-col"
               >
-                <div className="card-media relative aspect-[4/3]">
+                <div className="card-media relative aspect-[4/5]">
                   <Image
                     src={a.image}
                     alt=""
                     fill
                     sizes="(max-width: 639px) 100vw, (max-width: 1279px) 50vw, 25vw"
-                    style={a.image.includes("service-folk") ? { objectPosition: "50% 0%" } : undefined}
                     className="object-cover"
                   />
                   {a.sample ? (
-                    // Tag on photo (spec §12): white fill, 13px 600, 4.5:1+
-                    <span className="absolute left-3 top-3 rounded-[var(--radius-button)] bg-[var(--surface)] px-2 py-0.5 text-[13px] font-semibold text-[var(--text-primary)]">
+                    // Tag on photo: maroon fill, so it shows on a pale sky too
+                    <span className="absolute left-3 top-3 rounded-[var(--radius-button)] bg-[var(--forest)] px-2 py-0.5 text-[13px] font-medium text-[var(--on-forest)]">
                       Sample
                     </span>
                   ) : null}
                 </div>
-                <div className="flex flex-1 flex-col p-5">
+                <div className="flex flex-1 flex-col p-1 pt-4">
                   <h2 className="type-panel">{a.name}</h2>
                   <p className="mt-1 text-sm font-medium text-[var(--text-muted)]">{a.art}</p>
                   <p className="mt-2 text-[15px] leading-normal text-[var(--text-muted)]">{a.summary}</p>

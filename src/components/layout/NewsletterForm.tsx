@@ -3,12 +3,11 @@
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { isEmail } from "@/lib/validate";
-import { Button } from "@/components/ui/Button";
 import { FieldError } from "@/components/ui/FieldError";
 
-/* Footer newsletter sign-up: festival boxes, new batches and offers. One
-   field, a hidden "website" field that only bots fill in, and a clear
-   note on what the address is used for. */
+/* Footer newsletter sign-up: one line with the button at its end, a hidden
+   "website" field that only bots fill in, and the note on what the address
+   is used for as soon as someone starts typing. */
 
 export function NewsletterForm() {
   const [email, setEmail] = useState("");
@@ -56,20 +55,11 @@ export function NewsletterForm() {
   };
 
   return (
-    <form onSubmit={submit} noValidate aria-labelledby="newsletter-heading" className="grid gap-x-12 gap-y-4 lg:grid-cols-2 lg:items-center">
-      <div>
-      <h2 id="newsletter-heading" className="type-name text-[var(--on-forest)]">
+    <form onSubmit={submit} noValidate aria-labelledby="newsletter-heading">
+      <h2 id="newsletter-heading" className="type-name capitalize">
         Festival post
       </h2>
-      <p className="mt-1 text-sm text-[var(--on-forest-muted)] leading-relaxed">
-        Festival boxes, fresh batches and the odd offer. A few emails a year, no more.
-      </p>
-      </div>
-      <div className="w-full max-w-lg lg:justify-self-end">
-      {/* Field and button stack on phones (the field keeps its 48px height:
-          a flex-1 field in a column collapsed to 20px) and sit side by side
-          from 640px */}
-      <div className="flex flex-col gap-2 sm:flex-row">
+      <div className="relative mt-2 lg:mt-2.5">
         <label htmlFor="newsletter-email" className="sr-only">
           Email address
         </label>
@@ -86,8 +76,8 @@ export function NewsletterForm() {
           }}
           aria-invalid={invalid ? true : undefined}
           aria-describedby="newsletter-note"
-          placeholder="you@example.com"
-          className="ui-field ui-field--inverse shrink-0 sm:shrink sm:flex-1"
+          placeholder="Email"
+          className="ui-field ui-field--inverse pr-32 placeholder:!text-[var(--on-forest)]"
         />
         {/* Only bots fill this in */}
         <input
@@ -100,23 +90,27 @@ export function NewsletterForm() {
           onChange={(e) => setWebsite(e.target.value)}
           className="hidden"
         />
-        <Button type="submit" variant="inverse" size="md" loading={busy} loadingLabel="Signing up…" className="shrink-0">
-          Sign up
-        </Button>
+        <button
+          type="submit"
+          disabled={busy}
+          className="absolute inset-y-0 right-0 min-w-11 cursor-pointer text-[15px] font-medium uppercase tracking-[0.03em] underline-offset-4 hover:underline disabled:cursor-default disabled:opacity-70"
+        >
+          {busy ? "Subscribing…" : "Subscribe"}
+        </button>
       </div>
-      <div id="newsletter-note" className="mt-2 text-sm">
+      <div id="newsletter-note" className="text-sm leading-relaxed">
         {invalid ? (
-          <FieldError tone="inverse">Enter an email address like name@example.com.</FieldError>
+          <div className="mt-2">
+            <FieldError tone="inverse">Enter an email address like name@example.com.</FieldError>
+          </div>
         ) : message ? (
-          <p role="status" className={message.kind === "error" ? "font-medium text-[var(--on-forest)]" : "text-[var(--on-forest-muted)]"}>
-            {message.text}
+          <p role="status" className={`mt-2 ${message.kind === "error" ? "font-medium" : ""}`}>{message.text}</p>
+        ) : email ? (
+          <p className="mt-2 text-[var(--on-forest-muted)]">
+            A few emails a year. Unsubscribe any time from the link in every email. See our{" "}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-[var(--on-forest)]">privacy policy</Link>.
           </p>
-        ) : (
-          <p className="text-[var(--on-forest-muted)]">
-            Unsubscribe any time from the link in every email. See our <Link href="/privacy" className="underline underline-offset-2 hover:text-[var(--on-forest)]">privacy policy</Link>.
-          </p>
-        )}
-      </div>
+        ) : null}
       </div>
     </form>
   );

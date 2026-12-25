@@ -107,10 +107,6 @@ export default function WishlistPage() {
       <h1 className="mt-4 type-commerce-h1 text-[var(--text-primary)] tabular-nums">
         Your wishlist{inBrowser ? ` (${saved.length})` : ""}
       </h1>
-      <p className="mt-3 measure text-[var(--text-muted)]">
-        Things you&apos;ve saved with the heart. They&apos;re kept in this browser only, so they won&apos;t show on another
-        phone or computer.
-      </p>
 
       {inBrowser && storageBlocked ? (
         <Notice tone="info" className="mt-6 max-w-2xl">
@@ -147,12 +143,9 @@ export default function WishlistPage() {
             <div className="icon-tile">
               <HeartIcon />
             </div>
-            <h2 ref={emptyHeadingRef} tabIndex={-1} className="type-panel text-[var(--text-primary)] mb-2">
+            <h2 ref={emptyHeadingRef} tabIndex={-1} className="type-panel text-[var(--text-primary)] mb-6">
               Nothing saved yet
             </h2>
-            <p className="text-base text-[var(--text-muted)] max-w-md mx-auto mb-6">
-              Tap the heart on any product to keep it here for later.
-            </p>
             {/* One clear way on (primary), the other sections as quiet links */}
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">
               {SHOP_SECTIONS.map((s, i) =>

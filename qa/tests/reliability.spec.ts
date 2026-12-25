@@ -90,6 +90,65 @@ test.describe("@reliability Broken data and failed services", () => {
     await expect(page.locator("body")).not.toContainText(/Application error/);
   });
 
+  test("server down at Place order: the customer is told, keeps the bag, and can send it again (local)", async ({ page }, testInfo) => {
+    localOnly(testInfo);
+    const sent: string[] = [];
+    let down = true;
+    await page.route("**/api/receipt", (r) => {
+      sent.push(r.request().postDataJSON().number);
+      return down ? r.abort("failed") : r.continue();
+    });
+    await page.goto("/shop/mutton-masala");
+    await page.getByRole("button", { name: /^Add to bag · ₹/ }).first().click();
+    await page.goto("/checkout");
+    await page.getByLabel(/Full name/).fill("QA Test");
+    await page.getByLabel(/Mobile/).first().fill("9876543210");
+    await page.getByLabel(/PIN code/).fill("500038");
+    await page.getByLabel(/House or flat/).fill("1 QA Road");
+    await page.getByLabel(/City or town/).fill("Hyderabad");
+    await page.getByLabel(/^State/).selectOption("Telangana");
+    await page.getByRole("button", { name: /Place order/ }).click();
+    await expect(page.locator("main")).toContainText("Your order isn't placed yet");
+    await expect(page).toHaveURL(/\/checkout/);
+    const saved = () =>
+      page.evaluate(() => ({
+        bag: JSON.parse(localStorage.getItem("telanganam_cart_v1") ?? "[]").length as number,
+        unsent: Object.values(localStorage).some((v) => v.includes('"TLG-')),
+      }));
+    expect(await saved()).toEqual({ bag: 1, unsent: false });
+    down = false;
+    await page.getByRole("button", { name: /Place order/ }).click();
+    await expect(page.locator("main")).toContainText("your order is placed");
+    // The same number both times, so the shop can't get the order twice
+    expect(sent).toHaveLength(2);
+    expect(sent[0]).toBe(sent[1]);
+  });
+
+  test("Apply with no coupon code typed says what to do", async ({ page }) => {
+    await page.goto("/shop/mutton-masala");
+    await page.getByRole("button", { name: /^Add to bag · ₹/ }).first().click();
+    await page.goto("/checkout");
+    await page.getByRole("button", { name: "Apply" }).click();
+    await expect(page.locator("#coupon-message")).toContainText("Enter a coupon code");
+    await page.getByLabel("Coupon code").fill("W");
+    await expect(page.locator("#coupon-message")).toBeEmpty();
+  });
+
+  test("phone: the pinned buy bar leaves the footer's last links clear", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/shop/sakinalu");
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await page.waitForTimeout(800);
+    await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" }));
+    await page.waitForTimeout(400);
+    const clear = await page.evaluate(() => {
+      const a = [...document.querySelectorAll<HTMLElement>(".site-footer a")].find((x) => x.textContent === "Terms of Service")!;
+      const b = a.getBoundingClientRect();
+      return a.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    });
+    expect(clear).toBe(true);
+  });
+
   test("going offline after the page loads keeps the bag working", async ({ page, context }) => {
     await page.goto("/food");
     await settle(page);

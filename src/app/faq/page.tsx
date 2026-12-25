@@ -82,7 +82,7 @@ function groups(): { id: string; title: string; items: Faq[] }[] {
         {
           q: "How long do pindi vantalu stay fresh, and can you ship outside Hyderabad?",
           a: [
-            `Yes, we deliver them across India in sealed food-grade packs. Shelf life from the day they’re made: ${pindiShelfLife()}. Each product page shows its batch and best-before date.`,
+            `Yes, we deliver them across India in sealed food-grade packs. Shelf life from the day they’re made: ${pindiShelfLife()}.`,
           ],
         },
       ],

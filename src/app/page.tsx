@@ -8,7 +8,7 @@ import { RAIL } from "@/components/home/CollectionCards";
 import { Reveal } from "@/components/ui/Reveal";
 import { HOME_BANNERS } from "@/data/banners";
 import { CATEGORY_GROUPS, KITCHEN_LINKS, SHOP_SECTIONS } from "@/data/sections";
-import { CATEGORIES, getProductBySlug } from "@/data/catalog";
+import { CATEGORIES } from "@/data/catalog";
 import { SITE_CONFIG } from "@/data/config";
 import { SITE_URL, absoluteUrl, jsonLd } from "@/lib/site";
 import { receiptSecret } from "@/lib/receipt-server";
@@ -98,17 +98,19 @@ const categoryTagline = (id: string) => CATEGORIES.find((c) => c.id === id)?.tag
 
 // Category tiles, in the mandatory order. Each has its own photo, so the
 // home page does not open with a picture repeated lower down. What we sell
-// stands on a backdrop of its own colour; Events is a real moment with people.
-const TILE_PHOTO: Record<string, { image: string; focus?: string }> = {
-  events: { image: "/images/section-events.jpg" },
+// stands on a backdrop of its own colour. The first tile is one person on
+// antique gold; the owner calls it Festivals (24 December 2026), so it opens
+// the festivals page. The menu's Events group is unchanged.
+const TILE_PHOTO: Record<string, { image: string; focus?: string; title?: string; href?: string }> = {
+  events: { image: "/images/section-festivals.jpg", title: "Festivals", href: "/events/festivals" },
   food: { image: "/images/section-kitchen.jpg" },
   handlooms: { image: "/images/section-handlooms.jpg" },
   gifts: { image: "/images/section-gifts.jpg" },
 };
-const TILE_CUE = { events: "Plan an event", food: "Shop food", handlooms: "Shop handlooms", gifts: "Shop gifts" };
+const TILE_CUE = { events: "Plan a festival", food: "Shop food", handlooms: "Shop handlooms", gifts: "Shop gifts" };
 const CATEGORY_TILES = CATEGORY_GROUPS.map((g) => ({
-  href: g.href,
-  title: g.label,
+  href: TILE_PHOTO[g.id]?.href ?? g.href,
+  title: TILE_PHOTO[g.id]?.title ?? g.label,
   cue: TILE_CUE[g.id],
   image: TILE_PHOTO[g.id]?.image ?? g.image,
   focus: TILE_PHOTO[g.id]?.focus,
@@ -132,25 +134,6 @@ const HANDLOOM_COLLECTIONS = [
     line: "Pochampally ikat, 44 inches wide, cut to order",
   },
 ];
-
-const gadwal = getProductBySlug("gadwal-saree");
-
-// Licence credit for the Gadwal photo (CC BY-SA), a 44px link row
-function PhotoCredit() {
-  if (!gadwal?.imageCredit) return null;
-  return (
-    <p className="text-xs text-[var(--text-muted)]">
-      <a
-        href={gadwal.imageCredit.href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-[var(--text-primary)]"
-      >
-        {gadwal.imageCredit.text}
-      </a>
-    </p>
-  );
-}
 
 // Verified facts only: each one is true of the shop or catalog today
 // (HM-20 to HM-22). The tracking-link wording (HM-21) only holds while the
@@ -346,9 +329,6 @@ export default function HomePage() {
               Shop handlooms
             </Link>
           </p>
-          <div className="text-center">
-            <PhotoCredit />
-          </div>
         </div>
       </section>
 
@@ -388,6 +368,12 @@ export default function HomePage() {
         ))}
         <PaymentTrustFact />
       </TrustStrip>
+
+      {SITE_CONFIG.illustrativePhotos ? (
+        <p className="container-page pb-8 text-center text-xs text-[var(--text-muted)]">
+          Product and event photos are illustrative until our studio photos are ready.
+        </p>
+      ) : null}
     </div>
   );
 }

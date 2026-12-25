@@ -282,12 +282,9 @@ export function CartDrawer() {
                   <div className="w-12 h-12 rounded-[var(--radius-card)] bg-[var(--surface-subtle)] grid place-items-center text-[var(--text-muted)] mb-4">
                     <BagIcon className="w-5 h-5" />
                   </div>
-                  <h3 className="type-panel text-[var(--text-primary)] mb-2">
+                  <h3 className="type-panel text-[var(--text-primary)] mb-6">
                     Your bag is empty
                   </h3>
-                  <p className="text-[15px] text-[var(--text-muted)] max-w-xs mb-6">
-                    Add masalas, pindi vantalu, sarees or gift boxes and they&apos;ll appear here.
-                  </p>
                   <ButtonLink href="/food" onClick={closeDrawer} variant="primary" size="md">
                     Shop Telangaanam Kitchen
                   </ButtonLink>

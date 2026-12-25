@@ -47,7 +47,7 @@ export function Disclosure({
       aria-expanded={open}
       aria-controls={panelId}
       onClick={toggle}
-      iconAfter={<ChevronDownIcon className="ui-disclosure-chevron w-5 h-5" />}
+      iconAfter={<ChevronDownIcon className="ui-disclosure-chevron w-5 h-5 shrink-0" />}
       className="w-full justify-between whitespace-normal px-0 text-left no-underline"
     >
       {summary}

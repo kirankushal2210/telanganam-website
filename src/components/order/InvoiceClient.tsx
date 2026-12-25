@@ -122,7 +122,7 @@ function InvoiceSheet({ invoice, order }: { invoice: Invoice; order: Order }) {
 
   return (
     <article
-      className="invoice-sheet rounded-xl border border-neutral-300 bg-white p-6 sm:p-10 text-[13px] leading-relaxed text-neutral-900"
+      className="invoice-sheet [overflow-wrap:anywhere] rounded-xl border border-neutral-300 bg-white p-6 sm:p-10 text-[13px] leading-relaxed text-neutral-900"
       aria-label={`${invoice.kind === "tax" ? "Tax invoice" : "Proforma invoice"} ${invoice.number}`}
     >
       <header className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">

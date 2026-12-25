@@ -5,7 +5,6 @@ import {
   effectivePrice,
   isHidden,
   lowStockLimit,
-  sellableBatches,
   useStore,
 } from "@/lib/store/store";
 
@@ -15,8 +14,6 @@ export interface VariantStock {
   soldOut: boolean;
   low: boolean;
   price: number | null;
-  // Food: the batch that ships next
-  nextBatch: { code: string; madeOn: string; bestBefore: string } | null;
 }
 
 export function useVariantStock(
@@ -25,7 +22,6 @@ export function useVariantStock(
 ): VariantStock {
   const state = useStore();
   const available = availableQty(state, variantId);
-  const next = sellableBatches(state, variantId)[0];
   return {
     available,
     soldOut: available !== null && available <= 0,
@@ -34,9 +30,6 @@ export function useVariantStock(
       available > 0 &&
       available <= lowStockLimit(state, variantId),
     price: effectivePrice(state, variantId, catalogPrice),
-    nextBatch: next
-      ? { code: next.code, madeOn: next.madeOn, bestBefore: next.bestBefore }
-      : null,
   };
 }
 

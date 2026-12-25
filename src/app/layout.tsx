@@ -54,7 +54,7 @@ const hanken = Hanken_Grotesk({
   display: "swap",
 });
 
-// Only for the button on the home banner, which keeps its look
+// Only a fallback in Admin (admin.css); the storefront does not use it
 const dmSans = DM_Sans({
   variable: "--font-dm-sans",
   subsets: ["latin"],
