@@ -98,7 +98,7 @@ export default function ShippingPolicyPage() {
           {policies.dispatchTime ? `Dispatch time: ${policies.dispatchTime}. ` : null}Delivery time depends on the
           courier and your location; we don&apos;t promise a delivery date.
         </li>
-        <li>Food is packed in sealed food-grade packs, with the batch and best-before date on the product page and the order.</li>
+        <li>Food is packed in sealed food-grade packs.</li>
       </ul>
 
       <h2 className={H2}>Tracking</h2>

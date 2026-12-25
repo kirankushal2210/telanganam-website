@@ -10,7 +10,7 @@ import { countryName } from "@/lib/international";
 import { shippingToBeConfirmed } from "@/lib/pricing";
 import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { SITE_CONFIG } from "@/data/config";
-import { formatDateTime, formatDay } from "@/lib/store/dates";
+import { formatDateTime } from "@/lib/store/dates";
 import { Notice } from "@/components/ui/Notice";
 import { ButtonLink } from "@/components/ui/Button";
 
@@ -122,11 +122,6 @@ export function OrderView({ order }: { order: Order }) {
                 <p className="text-sm text-[var(--text-muted)] tabular-nums">
                   {item.variantLabel} × {item.qty}
                 </p>
-                {item.batches.length > 0 ? (
-                  <p className="text-sm text-[var(--text-muted)]">
-                    Batch {item.batches.map((b) => `${b.code} (best before ${formatDay(b.bestBefore)})`).join(", ")}
-                  </p>
-                ) : null}
               </div>
               <span className="text-sm font-medium tabular-nums text-[var(--text-primary)]">
                 {formatInr(item.unitPrice * item.qty)}
@@ -160,7 +155,7 @@ export function OrderView({ order }: { order: Order }) {
         </dl>
       </section>
 
-      <aside className="lg:col-span-5 rounded-[var(--radius-card)] surface-card p-5 sm:p-6 space-y-4 text-[15px]">
+      <aside className="lg:col-span-5 min-w-0 [overflow-wrap:anywhere] rounded-[var(--radius-card)] surface-card p-5 sm:p-6 space-y-4 text-[15px]">
         <div>
           <h2 className="type-sub text-[var(--text-primary)]">Payment</h2>
           <p className="mt-1 text-[var(--text-muted)]">{PAYMENT_LABEL[order.payment]}</p>

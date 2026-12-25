@@ -303,7 +303,7 @@ export const ARTISTS: Artist[] = [
     art: "Dappu percussion",
     summary: "A troupe of dappu drummers for processions, Bonalu and wedding baraats.",
     suits: ["Weddings", "Festivals", "Processions"],
-    image: "/images/service-folk.jpg",
+    image: "/images/artist-dappu-live.jpg",
     sample: true,
   },
   {
@@ -313,7 +313,7 @@ export const ARTISTS: Artist[] = [
     art: "Oggu katha storytelling",
     summary: "Traditional storytelling with the oggu drum, sung in Telangana Telugu.",
     suits: ["Festivals", "Cultural nights"],
-    image: "/images/events.jpg",
+    image: "/images/artist-oggu-katha-live.jpg",
     sample: true,
   },
   {
@@ -323,7 +323,7 @@ export const ARTISTS: Artist[] = [
     art: "Folk songs",
     summary: "Folk and Bathukamma songs with live dappu and dolak, for evenings and stage shows.",
     suits: ["Weddings", "Corporate events", "Cultural nights"],
-    image: "/images/service-pandugas-bonalu.jpg",
+    image: "/images/artist-folk-singers-live.jpg",
     sample: true,
   },
   {
@@ -333,7 +333,7 @@ export const ARTISTS: Artist[] = [
     art: "Burra katha",
     summary: "A three-artist narrative performance with tambura and burra drums.",
     suits: ["Cultural nights", "Schools and colleges"],
-    image: "/images/events.jpg",
+    image: "/images/artist-burra-katha-live.jpg",
     sample: true,
   },
 ];

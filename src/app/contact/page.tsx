@@ -53,7 +53,7 @@ export default function ContactPage() {
         <h2 className="sr-only">What do you need?</h2>
         <Reveal as="ul" className="grid gap-4 md:grid-cols-3 lg:gap-6">
           {TASKS.map((t) => (
-            <li key={t.href} className="raise-card flex">
+            <li key={t.href} className="raise-card surface-card flex">
               <Link href={t.href} className="group flex flex-1 flex-col p-5 focus-visible:outline-offset-[-3px] sm:p-6">
                 <h3 className="type-panel">{t.title}</h3>
                 <p className="mt-2 flex-1 text-[15px] leading-normal text-[var(--text-muted)]">{t.body}</p>

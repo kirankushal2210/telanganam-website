@@ -500,8 +500,24 @@ h4 {
   --text-muted: #e6cfc6;
   --border: rgba(253, 246, 238, 0.2);
   --border-strong: rgba(253, 246, 238, 0.45);
-  --border-field: rgba(253, 246, 238, 0.6);
+  --border-field: #fdf6ee;
   --focus-ring: #fdf6ee;
+}
+
+@media (min-width: 1024px) {
+  .site-footer h2 {
+    font-size: 1.5rem;
+  }
+}
+
+/* The footer shows the wordmark alone (owner, 24 December 2026): the same
+   logo file, masked above its "By TD (Telangana Daba)" line */
+.site-footer .logo-mark {
+  aspect-ratio: 773 / 239;
+  -webkit-mask-position: top;
+  mask-position: top;
+  -webkit-mask-size: 100% auto;
+  mask-size: 100% auto;
 }
 
 /* Product page from 1024px: the photo stage is as tall as the window under
@@ -543,8 +559,8 @@ h4 {
 }
 
 [data-hero-banners] .banner-cta {
-  font-family: var(--font-dm-sans), system-ui, sans-serif;
-  font-weight: 600;
+  font-family: var(--font-sans);
+  font-weight: 500;
 }
 
 /* Black strip above the header: the delivery rule and Track order */
@@ -1187,14 +1203,16 @@ html[data-wish-flight] [data-wishlist-badge] {
   top: var(--cta-y-phone);
   transform: translate(var(--cta-shift-phone), -50%);
   min-height: 0;
-  height: 22px;
+  height: 20px;
   padding-inline: 9px;
-  font-size: 9.5px;
+  font-size: 9px;
   white-space: nowrap;
-  /* A thin outline in the maroon of the printed words, small light capitals:
-     quieter than the headline above it (owner, 23 December 2026) */
-  border: 1px solid #6b1214;
-  border-radius: 6px;
+  /* A slim pill like the site's other buttons, in the maroon of the printed
+     words and smaller than the line above it. It never fills with colour:
+     the mouse is nearly always over the banner, so a filled hover state was
+     what people saw (owner, 24 December 2026) */
+  border: 1px solid rgba(107, 18, 20, 0.7);
+  border-radius: 999px;
   background: transparent;
   color: #6b1214;
   font-weight: 500;
@@ -1208,17 +1226,16 @@ html[data-wish-flight] [data-wishlist-badge] {
     left: var(--cta-x);
     top: var(--cta-y);
     transform: translate(var(--cta-shift), -50%);
-    height: clamp(24px, 2.1vw, 40px);
-    padding-inline: clamp(10px, 1.4vw, 24px);
-    font-size: clamp(10px, 0.82vw, 13px);
-    border-radius: 10px;
+    height: clamp(21px, 1.8vw, 34px);
+    padding-inline: clamp(10px, 1.2vw, 22px);
+    font-size: clamp(9px, 0.72vw, 13px);
   }
 }
 
 @media (hover: hover) {
   [data-hero-banners] a:hover .banner-cta {
-    background: #6b1214;
-    color: #ffffff;
+    background: rgba(107, 18, 20, 0.07);
+    border-color: #6b1214;
   }
 }
 
@@ -1680,10 +1697,9 @@ ul.reveal>li:nth-child(4) {
     left: 50%;
     top: var(--cta-y-tall);
     transform: translate(-50%, -50%);
-    height: 38px;
-    padding-inline: 22px;
-    font-size: 0.75rem;
-    border-radius: 10px;
+    height: 32px;
+    padding-inline: 18px;
+    font-size: 0.6875rem;
   }
 }
 
@@ -1849,7 +1865,7 @@ ul.reveal>li:nth-child(4) {
 @keyframes panelIn {
   from {
     opacity: 0;
-    translate: 12px 0;
+    translate: 0 8px;
   }
 }
 
@@ -1940,6 +1956,11 @@ ul.reveal>li:nth-child(4) {
 }
 
 /* Back to top: shows after two screens, above the phone purchase bar */
+/* Room under the footer for a pinned buy bar, so its last links stay clear */
+.site-footer {
+  padding-bottom: var(--pinned-bar-h, 0px);
+}
+
 .to-top {
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));

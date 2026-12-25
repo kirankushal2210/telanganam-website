@@ -7,8 +7,12 @@ export const SITE_CONFIG = {
   whatsapp: "",
   // Phone number for Call links, e.g. "+919876543210"
   phone: "",
-  // Instagram page URL
+  // Social pages, as full addresses, e.g. "https://www.instagram.com/yourname".
+  // The footer shows all four marks; each becomes a link once it is filled in.
   instagram: "",
+  facebook: "",
+  pinterest: "",
+  spotify: "",
   // Customer support email, e.g. "hello@telangaanam.com"
   email: "",
   // City & studio details

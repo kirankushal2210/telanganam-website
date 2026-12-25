@@ -34,8 +34,6 @@ export interface Product {
   // More photos shown after the main one on the product page, e.g.
   // ["/images/mutton-masala-2.jpg", "/images/mutton-masala-back.jpg"]
   gallery?: string[];
-  // Required credit for openly licensed photos
-  imageCredit?: { text: string; href: string };
   featured?: boolean;
   variants: ProductVariant[];
   // Food only: the FSSAI veg / non-veg mark, and the common allergens among
@@ -776,11 +774,8 @@ export const PRODUCTS: Product[] = [
     shortDesc: "Handwoven Gadwal saree with a contrast silk border and pallu",
     story:
       "Woven in Gadwal, Jogulamba Gadwal district, where the body and the contrast silk border are interlocked on the loom by the kuttu technique. A GI-tagged Telangana weave worn for weddings and festivals.",
-    image: "/images/gadwal-saree-photo.jpg",
-    imageCredit: {
-      text: "Photo: Ramesh bethi, CC BY-SA 4.0, cropped",
-      href: "https://commons.wikimedia.org/wiki/File:%E0%B0%97%E0%B0%A6%E0%B1%8D%E0%B0%B5%E0%B0%BE%E0%B0%B2_%E0%B0%9A%E0%B1%80%E0%B0%B0.jpg",
-    },
+    image: "/images/gadwal-saree-studio.jpg",
+    gallery: ["/images/gadwal-saree-close.jpg"],
     variants: [
       {
         id: "gadwal-saree-sico",

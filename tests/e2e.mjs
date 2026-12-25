@@ -187,10 +187,10 @@ try {
   const lowBadge = (await bodyText()).match(/Only \d+ left/);
   check("Low-stock badge shows on the shop", Boolean(lowBadge), lowBadge?.[0] ?? "none");
 
-  // 2. Product page shows batch
+  // 2. No batch or best-before dates: the store's batches are starter data, not real ones
   await go("/shop/mutton-masala");
   const pdp = await bodyText();
-  check("Product page shows the batch and best-before date", /Ships from batch .* best before/.test(pdp));
+  check("Product page shows no made-up batch or best-before date", pdp.includes("In stock") && !/\bbatch B\d|best before|made \d/i.test(pdp));
 
   // 3. Checkout with coupon
   await evaluate(`(() => { const c = JSON.parse(localStorage.getItem("telanganam_cart_v1")); c[0].qty = 4; localStorage.setItem("telanganam_cart_v1", JSON.stringify(c)); })()`);
@@ -242,6 +242,7 @@ try {
   check("Order records GST as CGST + SGST for Telangana", t && t.kind === "intra" && t.igst === 0 && Math.abs(t.taxable + t.cgst + t.sgst - order.total) < 0.011, t ? `taxable ${t.taxable}, CGST ${t.cgst}, SGST ${t.sgst}` : "none");
   check("Bag cleared after ordering", (await evaluate(`localStorage.getItem("telanganam_cart_v1")`)) === "[]");
   check("Confirmation page shows the thank-you message", (await bodyText()).includes("your order is placed"));
+  check("Order page shows no made-up batch or best-before date", !/\bbatch B\d|best before/i.test(await bodyText()));
   // No Razorpay keys on the test server: the page explains the UPI link instead of offering Pay now
   const payStatus = await evaluate(`fetch("/api/payments/razorpay").then(r => r.json())`);
   check("Online payment reports itself as off without Razorpay keys", payStatus && payStatus.enabled === false, JSON.stringify(payStatus));
@@ -324,7 +325,8 @@ try {
   const nav = await evaluate(`[...document.querySelectorAll('nav[aria-label="Primary navigation"] [data-nav-item] > button, nav[aria-label="Primary navigation"] [data-nav-item] > a')].map(a => a.textContent.trim()).join(" | ")`);
   check("Menu reads Events | Telangaanam Kitchen | Handlooms | Gifts | Our Story", nav === ORDER + " | Our Story", nav);
   const tiles = await evaluate(`[...document.querySelectorAll("#sections h3")].map(h => h.textContent.trim()).join(" | ")`);
-  check("Home category discovery runs Events, Kitchen, Handlooms, Gifts", tiles === ORDER, tiles === ORDER ? tiles : tiles + " || " + (await evaluate(`[...document.querySelectorAll("#sections")].map(n => n.parentElement.tagName + "#" + n.parentElement.id + "<" + n.parentElement.parentElement.tagName + "#" + n.parentElement.parentElement.id + (n.closest("[hidden]") ? "[hidden]" : "")).join(" ; ") + " mains=" + document.querySelectorAll("main").length + " url=" + location.href + " errs=" + ${JSON.stringify("")}`)) + " console=" + errors.slice(-3).join(" | "));
+  const TILES = ORDER.replace("Events", "Festivals"); // the owner's name for the first tile
+  check("Home category discovery runs Festivals, Kitchen, Handlooms, Gifts", tiles === TILES, tiles === TILES ? tiles : tiles + " || " + (await evaluate(`[...document.querySelectorAll("#sections")].map(n => n.parentElement.tagName + "#" + n.parentElement.id + "<" + n.parentElement.parentElement.tagName + "#" + n.parentElement.parentElement.id + (n.closest("[hidden]") ? "[hidden]" : "")).join(" ; ") + " mains=" + document.querySelectorAll("main").length + " url=" + location.href + " errs=" + ${JSON.stringify("")}`)) + " console=" + errors.slice(-3).join(" | "));
   const homeOrder = await evaluate(`[...document.querySelectorAll("[data-home-section]")].map(s => s.dataset.homeSection).join(",")`);
   check("Home sections 01–04 run events, kitchen, handlooms, gifts", homeOrder === "events,kitchen,handlooms,gifts", homeOrder);
   const footerShop = await evaluate(`[...document.querySelectorAll('footer nav')].filter(n => n.querySelector("h2")).map(n => n.querySelector("h2").textContent.trim()).join(",") + " / " + [...document.querySelectorAll('nav[aria-label="Footer: Shop"] a')].map(a => a.textContent.trim()).filter(t => ["Telangaanam Kitchen","Handlooms","Gifts"].includes(t)).join(",")`);
@@ -786,11 +788,11 @@ try {
 
   // Newsletter sign-up in the footer (the test server keeps the list in memory)
   await fill("#newsletter-email", "panduga@example.com");
-  await clickText("Sign up");
+  await clickText("Subscribe");
   for (let i = 0; i < 20 && !/on the list/.test(await bodyText()); i++) await sleep(250);
   check("Footer newsletter sign-up is saved", (await bodyText()).includes("You're on the list"));
   await fill("#newsletter-email", "panduga@example.com");
-  await clickText("Sign up");
+  await clickText("Subscribe");
   for (let i = 0; i < 20 && !/already on the list/.test(await bodyText()); i++) await sleep(250);
   check("Signing up twice says so", (await bodyText()).includes("already on the list"));
   const nlList = await evaluate(`fetch("/api/newsletter", { headers: { "x-staff-key": ${JSON.stringify(STAFF_KEY)} } }).then(r => r.json())`);

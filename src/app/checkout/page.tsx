@@ -11,6 +11,7 @@ import { useStore } from "@/lib/store/store";
 import {
   checkCoupon,
   deliveryFee,
+  discardUnsentOrder,
   placeOrder,
   priceBag,
   setOrderReceipt,
@@ -89,6 +90,11 @@ const INPUT = "ui-field";
 const LABEL = "grid min-w-0 content-start gap-2 text-[15px] font-medium text-[var(--text-primary)]";
 // The hint under a field (CO-7)
 const HINT = "text-sm font-normal text-[var(--text-muted)]";
+
+// The longest text the server keeps (lib/receipt-server.ts): the fields stop
+// there, so nothing a customer types is cut off without them seeing it. The
+// address is sent as "house and street, area", together within 300.
+const MAX = { name: 80, email: 120, city: 80, address: 220, area: 70, giftNote: 500 };
 
 // The fields that can fail, in form order (CO-23)
 const FIELD_ORDER = ["name", "phone", "email", "pincode", "city", "region", "address"] as const;
@@ -308,7 +314,11 @@ export default function CheckoutPage() {
 
   const applyCoupon = () => {
     const code = couponInput.trim();
-    if (!code) return;
+    if (!code) {
+      setAppliedCoupon("");
+      setCouponMessage("Enter a coupon code first.");
+      return;
+    }
     const check = checkCoupon(state, code, bag.subtotal, phoneOk);
     if (check.ok) {
       setAppliedCoupon(check.coupon.code);
@@ -324,6 +334,9 @@ export default function CheckoutPage() {
 
   // A second tap while the first is still being checked is ignored
   const submitting = useRef(false);
+  // The last try the server didn't confirm. The same details sent again keep
+  // its number, so a try that did get through is not recorded twice.
+  const unsent = useRef<{ details: string; number: string } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -398,7 +411,7 @@ export default function CheckoutPage() {
       priceCheck = { status: "verified", serverTotal: server.total };
     }
 
-    const result = placeOrder({
+    const details = {
       lines,
       customer: {
         name: name.trim(),
@@ -414,8 +427,13 @@ export default function CheckoutPage() {
       },
       giftNote,
       couponCode: usedCoupon,
+    };
+    const sameAsUnsent = unsent.current?.details === JSON.stringify(details);
+    const result = placeOrder({
+      ...details,
       checkoutKey: checkoutKey(),
       priceCheck,
+      number: sameAsUnsent ? unsent.current?.number : undefined,
     });
     if (!result.ok) {
       setPlacing(false);
@@ -423,11 +441,20 @@ export default function CheckoutPage() {
       setSubmitError(result.error);
       return;
     }
-    // The server seals the order into a tracking link that opens on any
-    // device; the order is placed either way
+    // The server records the order and seals it into a tracking link that
+    // opens on any device. Without its answer the shop has no order, so the
+    // customer is told and keeps the bag.
     if (!result.order.receipt) {
-      const token = await requestReceipt(result.order);
-      if (token) setOrderReceipt(result.order.number, token);
+      const sent = await requestReceipt(result.order);
+      if (!sent.ok) {
+        discardUnsentOrder(result.order.number);
+        unsent.current = { details: JSON.stringify(details), number: result.order.number };
+        setPlacing(false);
+        submitting.current = false;
+        setSubmitError(sent.error);
+        return;
+      }
+      setOrderReceipt(result.order.number, sent.token);
     }
     try {
       window.sessionStorage.removeItem(CHECKOUT_KEY);
@@ -568,6 +595,7 @@ export default function CheckoutPage() {
               <input
                 type="text"
                 autoComplete="name"
+                maxLength={MAX.name}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 onBlur={touch("name")}
@@ -620,6 +648,7 @@ export default function CheckoutPage() {
             <input
               type="email"
               autoComplete="email"
+              maxLength={MAX.email}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               onBlur={touch("email")}
@@ -650,6 +679,7 @@ export default function CheckoutPage() {
                   <input
                     type="text"
                     autoComplete="address-level2"
+                    maxLength={MAX.city}
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     onBlur={touch("city")}
@@ -713,6 +743,7 @@ export default function CheckoutPage() {
                     type="text"
                     autoComplete="address-level2"
                     list="city-options"
+                    maxLength={MAX.city}
                     value={city}
                     onChange={(e) => setCity(e.target.value)}
                     onBlur={touch("city")}
@@ -761,6 +792,7 @@ export default function CheckoutPage() {
                     type="text"
                     autoComplete="address-level3"
                     list="area-options"
+                    maxLength={MAX.area}
                     value={area}
                     onChange={(e) => setArea(e.target.value)}
                     placeholder={
@@ -807,6 +839,7 @@ export default function CheckoutPage() {
             <textarea
               rows={2}
               autoComplete="street-address"
+              maxLength={MAX.address}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               onBlur={touch("address")}
@@ -819,6 +852,7 @@ export default function CheckoutPage() {
             Gift message or packing note (optional)
             <input
               type="text"
+              maxLength={MAX.giftNote}
               value={giftNote}
               onChange={(e) => setGiftNote(e.target.value)}
               placeholder="e.g. Happy Sankranti! With love, Asha"
@@ -969,7 +1003,11 @@ export default function CheckoutPage() {
                 id="coupon"
                 type="text"
                 value={couponInput}
-                onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                onChange={(e) => {
+                  setCouponInput(e.target.value.toUpperCase());
+                  // A message about the last try goes once a new code is typed
+                  if (!appliedCoupon) setCouponMessage("");
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();

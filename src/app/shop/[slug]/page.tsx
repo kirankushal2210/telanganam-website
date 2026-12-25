@@ -263,16 +263,6 @@ export default async function ProductDetailPage({
             <ProductGallery photos={productPhotos(product)} alt={product.name} textile={textile} />
             <figcaption className="mt-2 text-xs text-[var(--text-muted)] max-lg:text-center lg:pl-[72px]">
               {SITE_CONFIG.illustrativePhotos ? "Illustrative photograph. " : null}
-              {product.imageCredit ? (
-                <a
-                  href={product.imageCredit.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="underline underline-offset-2 hover:text-[var(--text-primary)]"
-                >
-                  {product.imageCredit.text}
-                </a>
-              ) : null}
             </figcaption>
           </figure>
 

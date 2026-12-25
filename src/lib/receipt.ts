@@ -154,12 +154,22 @@ async function postJson(url: string, body: unknown, timeoutMs: number): Promise<
   }
 }
 
-// Asks the server to seal an order; null if the server can't be reached
-// or tracking links are not set up there
-export async function requestReceipt(order: Order): Promise<string | null> {
-  const res = await postJson("/api/receipt", receiptRequestFor(order), 6000);
+export type ReceiptResult = { ok: true; token: string } | { ok: false; error: string };
+
+// Sends an order to the shop's server, which records it and seals it. Until
+// this says ok the shop has not received the order. The wait is longer than
+// the server's own 5-second limit for saving it.
+export async function requestReceipt(order: Order): Promise<ReceiptResult> {
+  const res = await postJson("/api/receipt", receiptRequestFor(order), 12000);
   const data = res?.data as { ok?: boolean; token?: string } | null;
-  return data?.ok && typeof data.token === "string" ? data.token : null;
+  if (data?.ok && typeof data.token === "string") return { ok: true, token: data.token };
+  return {
+    ok: false,
+    error:
+      res?.status === 429
+        ? "Your order isn't placed yet: too many orders came from this connection. Your bag is safe. Please wait a few minutes, then press the button again."
+        : "Your order isn't placed yet: we couldn't reach our server. Your bag is safe. Check your internet connection, then press the button again.",
+  };
 }
 
 export type OpenedReceipt =

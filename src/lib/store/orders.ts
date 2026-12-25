@@ -127,6 +127,8 @@ export interface CheckoutInput {
   checkoutKey: string;
   // What the server price check said (see src/lib/pricing.ts)
   priceCheck?: PriceCheck;
+  // The number an unsent try of the same order had (see discardUnsentOrder)
+  number?: string;
 }
 
 export type PlaceOrderResult =
@@ -226,7 +228,9 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
     item.tax = tax.lines[i];
   });
 
-  const { n, number } = nextOrderNumber(state);
+  const next = nextOrderNumber(state);
+  const n = next.n;
+  const number = input.number ?? next.number;
   const now = new Date().toISOString();
   const order: Order = {
     number,
@@ -262,6 +266,13 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
     counters: { ...s.counters, order: n },
   }));
   return { ok: true, order };
+}
+
+// The server never confirmed this order, so it is not an order: take it off
+// this device and put its stock and coupon back
+export function discardUnsentOrder(number: string) {
+  if (!cancelOrder(number, "system")) return;
+  updateStore((s) => ({ ...s, orders: s.orders.filter((o) => o.number !== number) }));
 }
 
 // Keeps the server's sealed tracking link with the order

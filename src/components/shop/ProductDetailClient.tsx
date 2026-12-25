@@ -12,7 +12,6 @@ import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
 import { availableQty, effectivePrice, isHidden, useStore } from "@/lib/store/store";
-import { formatDay } from "@/lib/store/dates";
 import { ProductFold } from "@/components/shop/ProductFold";
 import { WishlistButton } from "@/components/shop/WishlistButton";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -55,7 +54,7 @@ export function ProductDetailClient({
   const [status, setStatus] = useState("");
 
   const variant = product.variants[selectedIdx] ?? product.variants[0];
-  const { price, soldOut, low, available, nextBatch } = useVariantStock(variant.id, variant.price);
+  const { price, soldOut, low, available } = useVariantStock(variant.id, variant.price);
   const hidden = isHidden(state, product.id);
   const loading = available === null;
   const inBag = getVariantQty(variant.id);
@@ -124,7 +123,11 @@ export function ProductDetailClient({
   useEffect(() => {
     const el = mainButtonRef.current;
     if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting && entry.boundingClientRect.top < 0));
+    // Everything below the screen counts as "in view" here, so a jump straight
+    // past the button is still noticed
+    const io = new IntersectionObserver(([entry]) => setShowBar(!entry.isIntersecting), {
+      rootMargin: "0px 0px 1000000px 0px",
+    });
     io.observe(el);
     // The bar is phones only (below 1024px): no scroll padding on desktop
     const mq = window.matchMedia("(max-width: 1023.98px)");
@@ -225,11 +228,6 @@ export function ProductDetailClient({
             )}
           </li>
           <li>MRP, inclusive of all taxes{perUnit ? <span className="tabular-nums"> ({perUnit})</span> : null}</li>
-          {nextBatch && !soldOut ? (
-            <li>
-              Ships from batch {nextBatch.code}: made {formatDay(nextBatch.madeOn)}, best before {formatDay(nextBatch.bestBefore)}
-            </li>
-          ) : null}
           <li>
             Free delivery over {formatInr(hyd)} in Hyderabad city, {formatInr(india)} across India
           </li>

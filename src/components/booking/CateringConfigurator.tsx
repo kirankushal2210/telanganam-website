@@ -95,7 +95,7 @@ export function CateringConfigurator() {
                 {/* EV-1: the visible text is the name and says the state, so
                     no aria-pressed and no aria-label (like PD-6) */}
                 <Button
-                  variant="chip"
+                  variant="secondary"
                   size="md"
                   full
                   icon={active ? <CheckIcon className="w-5 h-5" /> : undefined}

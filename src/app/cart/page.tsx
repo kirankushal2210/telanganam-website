@@ -188,12 +188,9 @@ export default function CartPage() {
           <div className="icon-tile">
             <BagIcon className="w-5 h-5" />
           </div>
-          <h2 ref={emptyHeadingRef} tabIndex={-1} className="type-panel text-[var(--text-primary)] mb-2">
+          <h2 ref={emptyHeadingRef} tabIndex={-1} className="type-panel text-[var(--text-primary)] mb-6">
             Your bag is empty
           </h2>
-          <p className="text-base text-[var(--text-muted)] max-w-md mx-auto mb-6">
-            Add masalas, pindi vantalu, sarees or gift boxes to start an order.
-          </p>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <ButtonLink href="/food" variant="primary" size="md">
               Shop Telangaanam Kitchen
