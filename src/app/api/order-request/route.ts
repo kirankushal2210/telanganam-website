@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { alertShop, requestAlert } from "@/lib/alerts";
 import { keepInInbox } from "@/lib/inbox";
 import { orderRequestKey } from "@/lib/order-request";
 import { checkOrderRequest } from "@/lib/order-request-server";
@@ -47,5 +48,6 @@ export async function POST(request: NextRequest) {
     console.error("[order-request] not kept in the inbox", v.number, v.type);
     return Response.json({ ok: false, error: "The request could not be saved." }, { status: 503, headers: NO_STORE });
   }
+  alertShop(requestAlert(v, orderRequestKey(v)));
   return Response.json({ ok: true }, { headers: NO_STORE });
 }

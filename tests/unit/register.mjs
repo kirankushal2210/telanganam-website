@@ -19,6 +19,8 @@ const isFile = (p) => {
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    // Next's own bundler finds this without the extension; plain Node does not
+    if (specifier === "next/server") return nextResolve("next/server.js", context);
     let base = null;
     if (specifier.startsWith("@/")) {
       base = path.join(SRC, specifier.slice(2));
