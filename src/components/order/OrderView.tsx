@@ -158,7 +158,11 @@ export function OrderView({ order }: { order: Order }) {
       <aside className="lg:col-span-5 min-w-0 [overflow-wrap:anywhere] rounded-[var(--radius-card)] surface-card p-5 sm:p-6 space-y-4 text-[15px]">
         <div>
           <h2 className="type-sub text-[var(--text-primary)]">Payment</h2>
-          <p className="mt-1 text-[var(--text-muted)]">{PAYMENT_LABEL[order.payment]}</p>
+          <p className="mt-1 text-[var(--text-muted)]">
+            {order.status === "cancelled" && order.payment === "pending"
+              ? "Nothing to pay. If you already paid, it is refunded to the same account."
+              : PAYMENT_LABEL[order.payment]}
+          </p>
           {order.status !== "cancelled" ? (
             <div className="mt-1 -ml-1">
               <ButtonLink

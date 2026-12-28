@@ -740,6 +740,7 @@ try {
     await dropOrders();
     await go(`/track?r=${receipt}`);
     const elsewhere = await waitFor("You cancelled order");
+    check("A cancelled unpaid order no longer asks for payment", elsewhere.includes("Nothing to pay") && !elsewhere.includes("Awaiting payment"));
     check("The link shows the order as cancelled on another device", elsewhere.includes("You cancelled order") && !elsewhere.includes("Cancel this order"));
   }
   await evaluate(`localStorage.setItem("telanganam_store_v1", ${JSON.stringify(savedStore)})`);
