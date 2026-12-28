@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Bell, Calendar, ExternalLink, Menu, RotateCcw, Settings } from "lucide-react";
 import { m } from "motion/react";
@@ -13,13 +13,13 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useAdminStore } from "@/context/AdminStoreContext";
+import { useStaffOrders } from "@/context/StaffOrdersContext";
+import { formatInr } from "@/lib/format";
+import { needsAttention } from "@/lib/staff-orders";
+import { formatDay, istDate } from "@/lib/store/dates";
 
-const NOTIFICATIONS = [
-  { id: "n1", title: "New Bonalu catering enquiry", meta: "150 guests · Secunderabad", href: "/admin/bookings" },
-  { id: "n2", title: "Order TLG-0291 placed", meta: "Pochampally Ikat Saree · ₹4,800", href: "/admin/orders" },
-  { id: "n3", title: "Low stock alert: Sakinalu 500g", meta: "4 tins left in SR Nagar", href: "/admin/products" },
-  { id: "n4", title: "COD confirmation pending", meta: "TLG-0294 awaiting WhatsApp", href: "/admin/orders?payment=COD" },
-];
+const never = () => () => {};
+
 
 export function AdminWorkspaceHeader({
   onOpenMobileNav,
@@ -27,6 +27,10 @@ export function AdminWorkspaceHeader({
   onOpenMobileNav: () => void;
 }) {
   const { resetDemoData } = useAdminStore();
+  const { orders } = useStaffOrders();
+  const waiting = orders.filter(needsAttention);
+  // The page is built ahead of time, so today's date is read in the browser
+  const today = useSyncExternalStore(never, () => istDate(), () => "");
 
   return (
     <header className="sticky top-0 z-20 flex h-auto min-h-[56px] shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[#E4E4E7] bg-white px-4 py-2 sm:px-5">
@@ -42,10 +46,10 @@ export function AdminWorkspaceHeader({
 
         <div className="min-w-0">
           <h1 className="truncate text-[16px] leading-tight font-semibold tracking-tight text-[#09090B] sm:text-[18px]">
-            Good Morning, Admin!
+            Telangaanam Admin
           </h1>
           <p className="truncate text-[12px] leading-tight text-[#71717A]">
-            Here&apos;s what&apos;s happening with your Telanganam store today
+            Orders are live. Products, bookings and coupons are still samples.
           </p>
         </div>
       </div>
@@ -54,7 +58,7 @@ export function AdminWorkspaceHeader({
       <div className="flex shrink-0 items-center gap-2.5">
         <div className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#E4E4E7] bg-[#F8F9FA] px-3 text-[13px] font-medium text-[#09090B] tabular-nums">
           <Calendar className="size-4 text-[#71717A]" />
-          <span>21 Dec 2026</span>
+          <span>{today ? formatDay(today) : "Today"}</span>
         </div>
 
         <DropdownMenu>
@@ -62,13 +66,15 @@ export function AdminWorkspaceHeader({
             <m.button
               type="button"
               whileTap={{ scale: 0.94 }}
-              aria-label="Notifications (4 unread)"
+              aria-label={`Orders to look at: ${waiting.length}`}
               className="relative inline-flex size-9 cursor-pointer items-center justify-center rounded-lg border border-[#E4E4E7] bg-white text-[#3F3F46] transition-colors hover:bg-[#F4F4F5] hover:text-[#09090B]"
             >
               <Bell className="size-4" />
-              <span className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-semibold text-white ring-2 ring-white tabular-nums">
-                4
-              </span>
+              {waiting.length ? (
+                <span className="absolute -top-1 -right-1 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#EF4444] px-1 text-[10px] font-semibold text-white ring-2 ring-white tabular-nums">
+                  {waiting.length}
+                </span>
+              ) : null}
             </m.button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -76,14 +82,16 @@ export function AdminWorkspaceHeader({
             className="admin-workspace w-80 rounded-xl border border-[#E4E4E7] bg-white p-1.5 shadow-lg"
           >
             <DropdownMenuLabel className="px-2.5 py-1.5 text-xs font-semibold text-[#09090B]">
-              Notifications (4)
+              {waiting.length ? `Orders to look at (${waiting.length})` : "Nothing waiting for you"}
             </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            {NOTIFICATIONS.map((n) => (
-              <DropdownMenuItem key={n.id} asChild className="cursor-pointer rounded-lg p-2.5">
-                <Link href={n.href} className="flex flex-col items-start gap-0.5">
-                  <span className="text-[13px] font-medium text-[#09090B]">{n.title}</span>
-                  <span className="text-[11px] text-[#71717A] tabular-nums">{n.meta}</span>
+            {waiting.length ? <DropdownMenuSeparator /> : null}
+            {waiting.slice(0, 5).map((o) => (
+              <DropdownMenuItem key={o.number} asChild className="cursor-pointer rounded-lg p-2.5">
+                <Link href={`/admin/orders?no=${o.number}`} className="flex flex-col items-start gap-0.5">
+                  <span className="text-[13px] font-medium text-[#09090B]">
+                    {o.payment === "refund-due" ? "Refund due" : "New order"}: {o.customer.name}
+                  </span>
+                  <span className="text-[11px] text-[#71717A] tabular-nums">{o.number} · {formatInr(o.total)}</span>
                 </Link>
               </DropdownMenuItem>
             ))}

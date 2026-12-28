@@ -125,6 +125,11 @@ async function go(path) {
     await sleep(250);
   }
 }
+// The order as the website's server gives it to Admin
+async function staffOrder(number) {
+  const res = await fetch(BASE + "/api/staff/orders", { headers: { "x-staff-key": STAFF_KEY } });
+  return (await res.json()).orders?.find((o) => o.number === number);
+}
 // React-controlled inputs need the native setter plus an input event
 const fill = (selector, value) => evaluate(`(() => {
   const el = document.querySelector(${JSON.stringify(selector)});
@@ -286,18 +291,20 @@ try {
     check("The staff key opens the page that was asked for", (await evaluate("location.pathname")) === "/admin/orders");
     const noCookie = await fetch(BASE + "/api/staff/inbox");
     check("The orders inbox needs a staff sign-in", noCookie.status === 401, "status " + noCookie.status);
+    const sheet = async (words) => { let t = ""; for (let i = 0; i < 40 && !t.includes(words); i++) { await sleep(250); t = await bodyText(); } return t; };
+    await go(`/admin/orders?no=${orderNo}`);
+    const fresh = await sheet("Mark payment received");
+    check("Order shows in staff admin", fresh.includes(orderNo) && fresh.includes("Deliver to"));
+    check("Packing waits for payment", !fresh.includes("Mark packed") && fresh.includes("once the payment is received"));
+    await clickText("Mark payment received"); await sheet("Mark packed");
+    await clickText("Mark packed"); await sheet("Undo last change"); await sleep(1000);
+    await fill("#order-courier", "Delhivery");
+    await fill("#order-awb", "AWB123456");
+    await sleep(200);
+    await clickText("Mark shipped"); await sheet("Mark delivered");
+    const kept = await staffOrder(orderNo);
+    check("Admin marks paid, packed and shipped, on the website's server", kept?.payment === "paid" && kept.status === "shipped" && kept.awb === "AWB123456", `${kept?.payment} / ${kept?.status}`);
   }
-  await go(`/admin/orders?no=${orderNo}`);
-  check("Order shows in staff admin", (await bodyText()).includes(orderNo));
-  check("Packing waits for payment", !(await bodyText()).includes("Mark packed") && (await bodyText()).includes("once the payment is received"));
-  await clickText("Mark payment received"); await sleep(300);
-  await clickText("Mark packed"); await sleep(300);
-  await fill('input[aria-label="Courier"]', "Delhivery");
-  await fill('input[aria-label="AWB number"]', "AWB123456");
-  await sleep(200);
-  await clickText("Mark shipped"); await sleep(400);
-  const shipped = (await store()).orders[0];
-  check("Admin marks paid, packed and shipped", shipped.payment === "paid" && shipped.status === "shipped" && shipped.awb === "AWB123456", `${shipped.payment} / ${shipped.status}`);
 
   // 5b. Once paid, the invoice becomes a tax invoice dated on the payment
   await go(`/invoice?no=${orderNo}`);
@@ -657,24 +664,24 @@ try {
   let badText = "";
   for (let i = 0; i < 30 && !badText.includes("not valid"); i++) { await sleep(250); badText = await bodyText(); }
   check("A changed tracking link does not open", badText.includes("not valid") && !badText.includes(orderNo));
-  // The inbox is switched off first, so only the tracking link can add it
   const dropOrders = () => evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.orders = []; s.enquiries = []; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); })()`);
-  await fake([{ match: "/api/staff/inbox", status: 503, body: { ok: false } }]);
-  await dropOrders();
-  await go("/admin/orders");
-  await fill('input[placeholder^="https"]', BASE + "/track?r=" + receipt);
-  await clickText("Add order");
-  let imported;
-  for (let i = 0; i < 30 && !imported; i++) { await sleep(250); imported = (await store()).orders.find((o) => o.number === orderNo); }
-  check("Staff add a customer's order from the tracking link", Boolean(imported) && imported.history.some((h) => h.text.includes("tracking link")) && imported.priceCheck?.status === "verified", imported ? imported.priceCheck?.status : "not added");
-  await fake([]);
   if (LOCAL_RUN) {
-    // A device that never saw the order gets it from the website's inbox
+    // A device that never saw the order still lists it, and says so when the
+    // orders can't be loaded
     await dropOrders();
+    await fake([{ match: "/api/staff/orders", status: 503, body: { ok: false } }]);
     await go("/admin/orders");
-    let arrived, s;
-    for (let i = 0; i < 30 && !(arrived && s.enquiries.length); i++) { await sleep(250); s = await store(); arrived = s.orders.find((o) => o.number === orderNo); }
-    check("Orders reach Admin on another device by themselves", Boolean(arrived) && arrived.history.some((h) => h.text.includes("from the website")) && arrived.priceCheck?.status === "verified", arrived ? "received" : "not received");
+    let down = "";
+    for (let i = 0; i < 30 && !down.includes("could not be loaded"); i++) { await sleep(250); down = await bodyText(); }
+    check("Admin says when the orders can't be loaded", down.includes("could not be loaded") && !down.includes("No orders yet"));
+    await fake([]);
+    await clickText("Try again");
+    let listed = "";
+    for (let i = 0; i < 30 && !listed.includes(orderNo); i++) { await sleep(250); listed = await bodyText(); }
+    check("Orders reach Admin on another device by themselves", listed.includes(orderNo));
+    await go("/admin/enquiries");
+    let s;
+    for (let i = 0; i < 12 && !s?.enquiries.length; i++) { await sleep(250); s = await store(); }
     check("Enquiries sent to the website reach Admin", s.enquiries.length > 0 && s.enquiries.every((q) => q.recordedOnServer === true), s.enquiries.length + " received");
   }
   // Reviews: written from the order's tracking link, approved by staff.
@@ -737,6 +744,8 @@ try {
     check("Customer cancels from the tracking link", done.includes("your cancellation has reached us") && !done.includes("Cancel this order") && cancelled?.status === "cancelled", cancelled?.status ?? "not saved");
     const inbox = await (await fetch(BASE + "/api/staff/inbox", { headers: { "x-staff-key": STAFF_KEY } })).json();
     check("The cancellation is in the shop's inbox", inbox.requests?.some((r) => r.payload.number === orderNo && r.payload.type === "cancel" && r.payload.verified === true), (inbox.requests?.length ?? "no") + " request(s)");
+    const late = await staffOrder(orderNo);
+    check("A cancel after the parcel left is a warning for staff", late?.status === "shipped" && Boolean(late.customerCancelledAt), late?.status ?? "not found");
     await dropOrders();
     await go(`/track?r=${receipt}`);
     const elsewhere = await waitFor("You cancelled order");
@@ -833,7 +842,7 @@ try {
   await go("/admin/reports");
   check("Reports show the sale and GST summary", (await bodyText()).includes("GST summary by HSN"));
   await go("/admin");
-  check("Dashboard renders", (await bodyText()).includes("Orders to confirm"));
+  check("Dashboard renders", (await bodyText()).includes("Latest orders"));
 
   const siteErrors = errors.filter((e) => e && !e.includes("message channel closed"));
   check("No script errors from the site in the browser console", siteErrors.length === 0, siteErrors.slice(0, 3).join(" | "));

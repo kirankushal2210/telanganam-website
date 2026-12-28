@@ -5,6 +5,7 @@ import { LazyMotion, MotionConfig, domMax } from "motion/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { AdminStoreProvider } from "@/context/AdminStoreContext";
+import { StaffOrdersProvider } from "@/context/StaffOrdersContext";
 import { AdminWorkspaceSidebar } from "@/app/admin/_components/AdminWorkspaceSidebar";
 import { AdminWorkspaceHeader } from "@/app/admin/_components/AdminWorkspaceHeader";
 
@@ -15,6 +16,7 @@ export function AdminWorkspaceShell({ children }: { children: React.ReactNode })
   return (
     <LazyMotion features={domMax}>
       <MotionConfig reducedMotion="user">
+        <StaffOrdersProvider>
         <AdminStoreProvider>
           <div className="admin-workspace fixed inset-0 z-40 flex overflow-hidden bg-[#F8F9FA] text-[#09090B]">
             <AdminWorkspaceSidebar
@@ -43,6 +45,7 @@ export function AdminWorkspaceShell({ children }: { children: React.ReactNode })
             />
           </div>
         </AdminStoreProvider>
+        </StaffOrdersProvider>
       </MotionConfig>
     </LazyMotion>
   );

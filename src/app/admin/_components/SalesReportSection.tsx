@@ -117,7 +117,7 @@ export function SalesReportSection() {
       {/* Header Row */}
       <div className="flex shrink-0 flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <p className="text-[12.5px] font-medium text-[#71717A]">Your Sales Report</p>
+          <p className="text-[12.5px] font-medium text-[#71717A]">Sales report: sample numbers, not your real sales</p>
           <h2 className="text-[24px] leading-none font-semibold tracking-tight text-[#09090B] tabular-nums sm:text-[26px]">
             {displayedTotal}
           </h2>

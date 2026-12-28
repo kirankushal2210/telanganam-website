@@ -16,6 +16,8 @@ type StatusKind =
   | StockStatus
   | BookingStatus
   | AdminRole
+  | "Unpaid"
+  | "Refund due"
   | "Active"
   | "Draft";
 
@@ -34,7 +36,10 @@ const STYLE_MAP: Record<StatusKind, { text: string; dot: string; bg: string; bor
   PREPAID: { text: "text-[#285943]", dot: "bg-[#285943]", bg: "bg-[#285943]/[0.08]", border: "border-[#285943]/25" },
   COD: { text: "text-[#8F6319]", dot: "bg-[#C58B2A]", bg: "bg-[#C58B2A]/[0.08]", border: "border-[#C58B2A]/25" },
   Paid: { text: "text-[#285943]", dot: "bg-[#285943]", bg: "bg-[#285943]/[0.08]", border: "border-[#285943]/25" },
-  Refunded: { text: "text-[#B9382C]", dot: "bg-[#B9382C]", bg: "bg-[#B9382C]/[0.08]", border: "border-[#B9382C]/25" },
+  Refunded: { text: "text-[#6B665E]", dot: "bg-[#A8A298]", bg: "bg-[#EFECE5]", border: "border-[#E6E2D8]" },
+
+  Unpaid: { text: "text-[#8F6319]", dot: "bg-[#C58B2A]", bg: "bg-[#C58B2A]/[0.08]", border: "border-[#C58B2A]/25" },
+  "Refund due": { text: "text-[#B9382C]", dot: "bg-[#B9382C]", bg: "bg-[#B9382C]/[0.08]", border: "border-[#B9382C]/25" },
 
   "In Stock": { text: "text-[#285943]", dot: "bg-[#285943]", bg: "bg-[#285943]/[0.08]", border: "border-[#285943]/25" },
   "Low Stock": { text: "text-[#8F6319]", dot: "bg-[#C58B2A]", bg: "bg-[#C58B2A]/[0.08]", border: "border-[#C58B2A]/25" },
