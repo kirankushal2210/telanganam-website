@@ -8,11 +8,9 @@ export const SITE_CONFIG = {
   // Phone number for Call links, e.g. "+919876543210"
   phone: "",
   // Social pages, as full addresses, e.g. "https://www.instagram.com/yourname".
-  // The footer shows all four marks; each becomes a link once it is filled in.
-  instagram: "",
+  // The footer shows both marks; each becomes a link once it is filled in.
+  instagram: "https://www.instagram.com/telanganambytd",
   facebook: "",
-  pinterest: "",
-  spotify: "",
   // Customer support email, e.g. "hello@telangaanam.com"
   email: "",
   // City & studio details

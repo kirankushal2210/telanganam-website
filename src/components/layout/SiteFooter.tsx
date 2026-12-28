@@ -8,7 +8,7 @@ import { NewsletterForm } from "@/components/layout/NewsletterForm";
 import { CookieSettingsLink } from "@/components/layout/ConsentBanner";
 import { FAMILY_BRANDS } from "@/data/services";
 import { CATEGORY_GROUPS } from "@/data/sections";
-import { ChatBubbleIcon, FacebookIcon, InstagramIcon, PinterestIcon, SpotifyIcon } from "@/components/brand/Icons";
+import { ChatBubbleIcon, FacebookIcon, InstagramIcon } from "@/components/brand/Icons";
 
 // 44px tall on touch screens, 27px from 1024px where a pointer is used
 const LINK =
@@ -62,8 +62,6 @@ const COLUMNS: { title: string; links: { href: string; label: string }[] }[] = [
 const SOCIAL = [
   { name: "Instagram", href: SITE_CONFIG.instagram, Icon: InstagramIcon },
   { name: "Facebook", href: SITE_CONFIG.facebook, Icon: FacebookIcon },
-  { name: "Pinterest", href: SITE_CONFIG.pinterest, Icon: PinterestIcon },
-  { name: "Spotify", href: SITE_CONFIG.spotify, Icon: SpotifyIcon },
 ];
 // Links in the last line, with a thin upright line between them
 const LEGAL =
