@@ -69,7 +69,7 @@ export default function PrivacyPage() {
         <li><b>Couriers and delivery partners:</b> name, phone and address, to deliver your order. For an order outside India, the international courier and the customs authorities of both countries also receive the parcel&apos;s declared contents and value.</li>
         <li><b>Payment provider:</b> what is needed to take a payment or send a refund, once online payment starts.</li>
         <li><b>Website hosting and database:</b> the services that run this site and store orders and enquiries.</li>
-        <li><b>Email service:</b> your email address, to send order and enquiry emails, once these start.</li>
+        <li><b>Email service:</b> your email address, to send order and enquiry emails, once these start. When you order, cancel, ask for a return or send an enquiry, it also carries an alert to our own team with your name, mobile number, area and what you asked for.</li>
         <li><b>Google Analytics:</b> visit statistics, once switched on. We do not use advertising trackers.</li>
         <li><b>Government and courts:</b> when the law requires it, for example tax authorities.</li>
       </ul>

@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server";
+import { alertShop, enquiryAlert } from "@/lib/alerts";
 import { checkEnquiry, enquiryRef } from "@/lib/enquiry-rules";
 import { keepInInbox } from "@/lib/inbox";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
@@ -50,6 +51,7 @@ export async function POST(request: NextRequest) {
     "[enquiry]",
     JSON.stringify({ ref, receivedAt: new Date().toISOString(), ...result.value }),
   );
-  await keepInInbox("enquiry", ref, result.value);
+  const saved = await keepInInbox("enquiry", ref, result.value);
+  alertShop(enquiryAlert(ref, result.value, saved));
   return Response.json({ ok: true, ref }, { headers: NO_STORE });
 }

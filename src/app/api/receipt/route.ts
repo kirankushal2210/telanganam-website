@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { checkReceiptRequest, receiptSecret, seal } from "@/lib/receipt-server";
+import { alertShop, orderAlert } from "@/lib/alerts";
 import { keepInInbox } from "@/lib/inbox";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
 
@@ -40,6 +41,7 @@ export async function POST(request: NextRequest) {
     JSON.stringify({ number: p.number, createdAt: p.createdAt, total: p.total, check: p.check, serverTotal: p.serverTotal, customer: p.customer, items: p.items, couponCode: p.couponCode }),
   );
   const token = seal(p, secret);
-  await keepInInbox("order", p.number, { receipt: p, token });
+  const saved = await keepInInbox("order", p.number, { receipt: p, token });
+  alertShop(orderAlert(p, saved));
   return Response.json({ ok: true, token, check: p.check }, { headers: NO_STORE });
 }
