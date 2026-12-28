@@ -717,6 +717,31 @@ try {
     for (let i = 0; i < 30 && !pdpReviews.includes("Tastes like home"); i++) { await sleep(250); pdpReviews = await bodyText(); }
     check("Product page shows the review summary and the review", pdpReviews.includes("5.0") && pdpReviews.includes("1 verified review") && pdpReviews.includes("Verified buyer") && pdpReviews.includes("Reply from Telangaanam"));
   }
+  // Cancelling from the tracking link: only once the shop's server has it,
+  // then the link shows it as cancelled on any other device too. Only on the
+  // local test server, so the live inbox gets no test requests.
+  if (LOCAL_RUN) {
+    const waitFor = async (words) => { let t = ""; for (let i = 0; i < 40 && !t.includes(words); i++) { await sleep(250); t = await bodyText(); } return t; };
+    await dropOrders();
+    await fake([{ match: "/api/order-request", status: 503, body: { ok: false } }]);
+    await go(`/track?r=${receipt}`);
+    await waitFor("Cancel this order");
+    await clickText("Cancel order"); await sleep(300);
+    await clickText("Yes, cancel order");
+    const refused = await waitFor("isn't cancelled yet");
+    check("A cancel the server could not save is not shown as done", refused.includes("isn't cancelled yet") && !refused.includes("is cancelled, and") && !(await store()).orders.some((o) => o.status === "cancelled"));
+    await fake([]);
+    await clickText("Yes, cancel order");
+    const done = await waitFor("your cancellation has reached us");
+    const cancelled = (await store()).orders.find((o) => o.number === orderNo);
+    check("Customer cancels from the tracking link", done.includes("your cancellation has reached us") && !done.includes("Cancel this order") && cancelled?.status === "cancelled", cancelled?.status ?? "not saved");
+    const inbox = await (await fetch(BASE + "/api/staff/inbox", { headers: { "x-staff-key": STAFF_KEY } })).json();
+    check("The cancellation is in the shop's inbox", inbox.requests?.some((r) => r.payload.number === orderNo && r.payload.type === "cancel" && r.payload.verified === true), (inbox.requests?.length ?? "no") + " request(s)");
+    await dropOrders();
+    await go(`/track?r=${receipt}`);
+    const elsewhere = await waitFor("You cancelled order");
+    check("The link shows the order as cancelled on another device", elsewhere.includes("You cancelled order") && !elsewhere.includes("Cancel this order"));
+  }
   await evaluate(`localStorage.setItem("telanganam_store_v1", ${JSON.stringify(savedStore)})`);
   // Bag with a withdrawn item, a repeated line and broken entries
   // A saree with stock set here, so earlier steps can't have sold it out
