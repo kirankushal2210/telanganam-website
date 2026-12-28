@@ -46,10 +46,10 @@ export function CongratulationsCarousel() {
     <section className="adm-card flex h-full flex-col justify-between p-4">
       <div>
         <h2 className="text-[14px] font-semibold tracking-tight text-[#09090B]">
-          Congratulations! 🎉
+          Top products (sample)
         </h2>
         <p className="mt-0.5 text-[11.5px] leading-snug text-[#71717A]">
-          Your traditional foods &amp; handlooms lead this season
+          Made-up numbers, not your real sales
         </p>
       </div>
 

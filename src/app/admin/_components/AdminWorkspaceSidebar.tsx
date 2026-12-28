@@ -11,7 +11,6 @@ import {
   ExternalLink,
   LayoutDashboard,
   Megaphone,
-  MessageCircle,
   Package,
   Settings,
   ShoppingBag,
@@ -22,7 +21,8 @@ import {
 import { m } from "motion/react";
 import { cn } from "cn";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { useAdminStore } from "@/context/AdminStoreContext";
+import { useStaffOrders } from "@/context/StaffOrdersContext";
+import { needsAttention } from "@/lib/staff-orders";
 
 interface NavItem {
   href: string;
@@ -30,12 +30,11 @@ interface NavItem {
   icon: React.ComponentType<{ className?: string }>;
   exact?: boolean;
   external?: boolean;
-  badge?: number;
 }
 
 const MAIN_MENU: NavItem[] = [
   { href: "/admin", label: "Overview", icon: LayoutDashboard, exact: true },
-  { href: "/admin/orders", label: "Orders", icon: ShoppingBag, badge: 10 },
+  { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/customers", label: "Customers", icon: Users },
   { href: "/admin/reports", label: "Analytics", icon: BarChart3 },
@@ -46,7 +45,6 @@ const MAIN_MENU: NavItem[] = [
 const SALES_CHANNELS: NavItem[] = [
   { href: "/", label: "Online Store", icon: Store, external: true },
   { href: "/admin/bookings", label: "Events & Catering", icon: CalendarCheck },
-  { href: "/admin/orders?payment=COD", label: "WhatsApp Direct", icon: MessageCircle },
 ];
 
 function SidebarContent({
@@ -61,7 +59,8 @@ function SidebarContent({
   showCollapse?: boolean;
 }) {
   const pathname = usePathname();
-  const { pendingOrdersCount } = useAdminStore();
+  const { orders } = useStaffOrders();
+  const waiting = orders.filter(needsAttention).length;
 
   const isActive = (href: string, exact?: boolean) => {
     if (href.includes("?")) return false;
@@ -119,8 +118,7 @@ function SidebarContent({
             {MAIN_MENU.map((item) => {
               const active = isActive(item.href, item.exact);
               const Icon = item.icon;
-              // Orders shows badge '10' initially (reflects mock baseline + live delta)
-              const liveBadge = item.href === "/admin/orders" ? Math.max(0, 8 + pendingOrdersCount) : item.badge;
+              const liveBadge = item.href === "/admin/orders" ? waiting : 0;
               return (
                 <li key={item.href}>
                   <Link

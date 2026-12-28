@@ -100,6 +100,37 @@ export async function findInInbox(kind: InboxKind, ref: string): Promise<InboxRo
   }
 }
 
+// Replaces an entry's contents, but only while its staff.rev is still the one
+// given (0: no staff change yet), so two people can't overwrite each other.
+// Never throws.
+export async function changeInInbox(kind: InboxKind, ref: string, payload: unknown, rev: number): Promise<"saved" | "changed" | "failed"> {
+  const db = supabase();
+  try {
+    if (db) {
+      const same = `${encodeURIComponent("payload->staff->>rev")}=${rev === 0 ? "is.null" : `eq.${rev}`}`;
+      const res = await rest(db, `inbox?select=ref&kind=eq.${kind}&ref=eq.${encodeURIComponent(ref)}&${same}`, {
+        method: "PATCH",
+        headers: { Prefer: "return=representation" },
+        body: JSON.stringify({ payload }),
+      });
+      return ((await res.json()) as unknown[]).length ? "saved" : "changed";
+    }
+    const kv = kvBackend();
+    if (!kv) return "failed";
+    const [raw] = await kv.run([["HMGET", `inbox:${kind}`, ref]]);
+    const first = (raw as (string | null)[] | null)?.[0];
+    if (!first) return "failed";
+    const row = JSON.parse(first) as InboxRow;
+    const staff = (row.payload as { staff?: { rev?: number } } | null)?.staff;
+    if ((staff?.rev ?? 0) !== rev) return "changed";
+    await kv.run([["HSET", `inbox:${kind}`, ref, JSON.stringify({ ...row, payload })]]);
+    return "saved";
+  } catch (e) {
+    console.error("[inbox] change failed", kind, ref, e instanceof Error ? e.message : e);
+    return "failed";
+  }
+}
+
 // Newest first; connected is false when there is nowhere to read from
 export async function readInbox(kind: InboxKind, limit = 200): Promise<{ connected: boolean; rows: InboxRow[] }> {
   const db = supabase();
