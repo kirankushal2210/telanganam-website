@@ -1,20 +1,22 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useStore } from "@/lib/store/store";
+import { readStore, useStore } from "@/lib/store/store";
 import {
   canCancel,
   canRequestReturn,
   cancelOrder,
   findOrderForCustomer,
+  keepLinkedOrder,
   requestReturn,
 } from "@/lib/store/orders";
 import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { OrderView } from "@/components/order/OrderView";
 import { normalisePhone } from "@/lib/validate";
 import { SITE_CONFIG } from "@/data/config";
-import { openReceipt, orderFromReceipt } from "@/lib/receipt";
+import { openReceipt, orderFromReceipt, sendOrderRequest } from "@/lib/receipt";
 import { formatDateTime } from "@/lib/store/dates";
 import type { Order } from "@/lib/store/types";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -43,6 +45,11 @@ export function TrackOrderClient() {
   const [error, setError] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [cancelledNo, setCancelledNo] = useState("");
+  // A cancel or return goes to the shop's server first; the page says it is
+  // done only after the server has it (sending, then done or the reason not)
+  const [sending, setSending] = useState<"" | "cancel" | "return">("");
+  const [cancelFail, setCancelFail] = useState("");
+  const [returnFail, setReturnFail] = useState("");
   const [returnReason, setReturnReason] = useState("");
   const [returnError, setReturnError] = useState("");
   const [showReturn, setShowReturn] = useState(false);
@@ -68,11 +75,23 @@ export function TrackOrderClient() {
     let live = true;
     openReceipt(token).then((res) => {
       if (!live) return;
-      setLinked(
-        res.ok
-          ? { status: "ok", order: orderFromReceipt(res.receipt, token), issuedAt: res.receipt.issuedAt }
-          : { status: "error", error: res.error },
-      );
+      if (!res.ok) {
+        setLinked({ status: "error", error: res.error });
+        return;
+      }
+      let opened = orderFromReceipt(res.receipt, token);
+      if (res.cancelRequestedAt) {
+        // The customer cancelled it, here or on another device: show that,
+        // and bring this device's own copy in line
+        opened = {
+          ...opened,
+          status: "cancelled",
+          history: [...opened.history, { at: res.cancelRequestedAt, text: "Cancelled by the customer", by: "customer" }],
+        };
+        const mine = readStore().orders.find((o) => o.number === opened.number);
+        if (mine) cancelOrder(mine.number, "customer", "", Boolean(mine.checkoutKey));
+      }
+      setLinked({ status: "ok", order: opened, issuedAt: res.receipt.issuedAt });
     });
     return () => {
       live = false;
@@ -112,18 +131,91 @@ export function TrackOrderClient() {
     setLooked({ number: number.trim(), phone: p! });
   };
 
-  const sendReturn = (no: string) => {
+  // fromLink: the order is open from its tracking link and is not saved on
+  // this device yet
+  const sendCancel = async (o: Order, fromLink: boolean) => {
+    if (sending) return;
+    setSending("cancel");
+    setCancelFail("");
+    const res = await sendOrderRequest(o, "cancel");
+    setSending("");
+    if (!res.ok) {
+      setCancelFail(res.error);
+      return;
+    }
+    if (fromLink) keepLinkedOrder(o);
+    cancelOrder(o.number, "customer", "", !fromLink);
+    setConfirmCancel(false);
+    setCancelledNo(o.number);
+    focusDone.current = true;
+  };
+
+  const sendReturn = async (o: Order) => {
     if (!returnReason.trim()) {
       setReturnError("Tell us what's wrong so we can help.");
       returnRef.current?.focus();
       return;
     }
-    requestReturn(no, returnReason);
-    setShowReturn(false);
+    if (sending) return;
+    setSending("return");
     setReturnError("");
-    setReturnSentNo(no);
+    setReturnFail("");
+    const res = await sendOrderRequest(o, "return", returnReason);
+    setSending("");
+    if (!res.ok) {
+      setReturnFail(res.error);
+      return;
+    }
+    requestReturn(o.number, returnReason);
+    setShowReturn(false);
+    setReturnSentNo(o.number);
     focusDone.current = true;
   };
+
+  // The same card on the ordering device and on the tracking link
+  const cancelCard = (o: Order, fromLink: boolean) => (
+    <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
+      <h2 className="type-panel text-[var(--text-primary)]">Cancel this order</h2>
+      <p className="mt-1 text-[15px] text-[var(--text-muted)]">
+        You can cancel until it ships. Anything already paid is refunded to the same account.
+      </p>
+      {cancelFail ? (
+        <Notice tone="error" className="mt-4">
+          {cancelFail}
+        </Notice>
+      ) : null}
+      {confirmCancel ? (
+        // Cancelling can't be undone, so it asks once; the two answers
+        // name what they do, and keeping the order is the safe default
+        <div className="mt-4 flex flex-wrap gap-3">
+          <Button
+            variant="danger"
+            size="md"
+            loading={sending === "cancel"}
+            loadingLabel="Cancelling…"
+            onClick={() => sendCancel(o, fromLink)}
+          >
+            Yes, cancel order
+          </Button>
+          <Button
+            variant="secondary"
+            size="md"
+            disabled={sending === "cancel"}
+            onClick={() => {
+              setConfirmCancel(false);
+              setCancelFail("");
+            }}
+          >
+            Keep my order
+          </Button>
+        </div>
+      ) : (
+        <Button variant="danger" size="md" onClick={() => setConfirmCancel(true)} className="mt-4">
+          Cancel order
+        </Button>
+      )}
+    </div>
+  );
 
   // Once an order shows, its own action is the one primary (review D17)
   const showingOrder = Boolean(order || linkedOnly);
@@ -196,13 +288,29 @@ export function TrackOrderClient() {
       ) : null}
       {linkedOnly ? (
         <div className="space-y-6">
-          <Notice tone="info" role="status" className="max-w-[860px]">
-            This is your order as it was placed on {formatDateTime(linkedOnly.createdAt)}, opened from your tracking
-            link. For the latest status, or to cancel or change it, message us on WhatsApp with order number{" "}
-            <span className="font-mono">{linkedOnly.number}</span>.
-          </Notice>
+          {linkedOnly.status === "cancelled" ? (
+            <Notice tone="info" role="status" className="max-w-[860px]">
+              You cancelled order <span className="font-mono">{linkedOnly.number}</span> on{" "}
+              {formatDateTime(linkedOnly.history[linkedOnly.history.length - 1].at)}. Anything you paid will be refunded
+              to the same account.
+            </Notice>
+          ) : (
+            <Notice tone="info" role="status" className="max-w-[860px]">
+              This is your order as it was placed on {formatDateTime(linkedOnly.createdAt)}, opened from your tracking
+              link. You can cancel it below until it ships. For the latest status, or to change it,{" "}
+              {SITE_CONFIG.whatsapp ? (
+                "message us on WhatsApp"
+              ) : (
+                <Link href="/contact" className="underline underline-offset-4">
+                  contact us
+                </Link>
+              )}{" "}
+              with order number <span className="font-mono">{linkedOnly.number}</span>.
+            </Notice>
+          )}
           <OrderView order={linkedOnly} />
           <ReviewLinks order={linkedOnly} token={token} />
+          {canCancel(linkedOnly) ? cancelCard(linkedOnly, true) : null}
         </div>
       ) : null}
 
@@ -214,8 +322,8 @@ export function TrackOrderClient() {
             <div ref={doneRef} tabIndex={-1} className="max-w-[860px] rounded-[var(--radius-card)]">
               {cancelledNo === order.number ? (
                 <Notice tone="success">
-                  Order <span className="font-mono">{order.number}</span> is cancelled. Anything you paid will be refunded
-                  to the same account.
+                  Order <span className="font-mono">{order.number}</span> is cancelled, and your cancellation has
+                  reached us. Anything you paid will be refunded to the same account.
                 </Notice>
               ) : (
                 <Notice tone="success">
@@ -228,39 +336,7 @@ export function TrackOrderClient() {
           <OrderView order={order} />
           {order.receipt ? <ReviewLinks order={order} token={order.receipt} /> : null}
 
-          {canCancel(order) ? (
-            <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
-              <h2 className="type-panel text-[var(--text-primary)]">Cancel this order</h2>
-              <p className="mt-1 text-[15px] text-[var(--text-muted)]">
-                You can cancel until it ships. Anything already paid is refunded to the same account.
-              </p>
-              {confirmCancel ? (
-                // Cancelling can't be undone, so it asks once; the two answers
-                // name what they do, and keeping the order is the safe default
-                <div className="mt-4 flex flex-wrap gap-3">
-                  <Button
-                    variant="danger"
-                    size="md"
-                    onClick={() => {
-                      cancelOrder(order.number, "customer");
-                      setConfirmCancel(false);
-                      setCancelledNo(order.number);
-                      focusDone.current = true;
-                    }}
-                  >
-                    Yes, cancel order
-                  </Button>
-                  <Button variant="secondary" size="md" onClick={() => setConfirmCancel(false)}>
-                    Keep my order
-                  </Button>
-                </div>
-              ) : (
-                <Button variant="danger" size="md" onClick={() => setConfirmCancel(true)} className="mt-4">
-                  Cancel order
-                </Button>
-              )}
-            </div>
-          ) : null}
+          {canCancel(order) ? cancelCard(order, false) : null}
 
           {canRequestReturn(order) ? (
             <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
@@ -292,7 +368,15 @@ export function TrackOrderClient() {
                     </span>
                     <FieldError id="return-err">{returnError}</FieldError>
                   </label>
-                  <Button variant="primary" size="md" onClick={() => sendReturn(order.number)} className="w-fit">
+                  {returnFail ? <Notice tone="error">{returnFail}</Notice> : null}
+                  <Button
+                    variant="primary"
+                    size="md"
+                    loading={sending === "return"}
+                    loadingLabel="Sending…"
+                    onClick={() => sendReturn(order)}
+                    className="w-fit"
+                  >
                     Send return request
                   </Button>
                 </div>

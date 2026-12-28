@@ -1,4 +1,5 @@
 import { findVariant } from "@/data/skus";
+import type { OrderRequestType } from "@/lib/order-request";
 import { SITE_URL } from "@/lib/site";
 import { computeTax } from "@/lib/store/tax";
 import type { DeliveryZone, Order, OrderItem } from "@/lib/store/types";
@@ -172,14 +173,46 @@ export async function requestReceipt(order: Order): Promise<ReceiptResult> {
   };
 }
 
+export type OrderRequestResult = { ok: true } | { ok: false; error: string };
+
+// Tells the shop's server that the customer cancels this order or asks to
+// return a handloom (lib/order-request.ts). Until this says ok the shop has
+// not heard about it, so the page must not say it is done.
+export async function sendOrderRequest(order: Order, type: OrderRequestType, reason = ""): Promise<OrderRequestResult> {
+  const res = await postJson(
+    "/api/order-request",
+    order.receipt
+      ? { type, reason, token: order.receipt }
+      : { type, reason, number: order.number, phone: order.customer.phone, name: order.customer.name },
+    12000,
+  );
+  const data = res?.data as { ok?: boolean; error?: string } | null;
+  if (data?.ok) return { ok: true };
+  const notYet = type === "cancel" ? "Your order isn't cancelled yet" : "Your return request isn't sent yet";
+  return {
+    ok: false,
+    error: !res
+      ? `${notYet}: we couldn't reach our server. Check your internet connection, then try again.`
+      : res.status === 429
+        ? `${notYet}: too many requests came from this connection. Please wait a few minutes, then try again.`
+        : (res.status === 404 || res.status === 422) && data?.error
+          ? `${notYet}. ${data.error}`
+          : `${notYet}: our server couldn't take it just now. Please try again in a moment.`,
+  };
+}
+
 export type OpenedReceipt =
-  | { ok: true; receipt: ReceiptPayload }
+  // cancelRequestedAt: when the customer cancelled this order, on any device
+  | { ok: true; receipt: ReceiptPayload; cancelRequestedAt?: string }
   | { ok: false; error: string };
 
 export async function openReceipt(token: string): Promise<OpenedReceipt> {
   const res = await postJson("/api/receipt/open", { token }, 8000);
   if (!res) return { ok: false, error: "Our server could not be reached. Please try again in a moment." };
-  const data = res.data as { ok?: boolean; receipt?: ReceiptPayload; error?: string } | null;
-  if (data?.ok && data.receipt) return { ok: true, receipt: data.receipt };
+  const data = res.data as { ok?: boolean; receipt?: ReceiptPayload; cancelRequestedAt?: unknown; error?: string } | null;
+  if (data?.ok && data.receipt) {
+    const at = typeof data.cancelRequestedAt === "string" && !Number.isNaN(Date.parse(data.cancelRequestedAt)) ? data.cancelRequestedAt : undefined;
+    return { ok: true, receipt: data.receipt, ...(at ? { cancelRequestedAt: at } : {}) };
+  }
   return { ok: false, error: data?.error ?? "This tracking link could not be opened." };
 }

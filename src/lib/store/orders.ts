@@ -303,6 +303,14 @@ export function importOrder(order: Order, from = "the customer's tracking link")
   return { ok: true, added: true };
 }
 
+// Adds the customer's own order to this device from its tracking link, as it
+// was placed, so a cancellation made from the link is remembered here. Stock
+// is not changed: the items left the stock count of the browser that ordered.
+export function keepLinkedOrder(order: Order) {
+  if (readStore().orders.some((o) => o.number === order.number)) return;
+  updateStore((s) => ({ ...s, orders: [order, ...s.orders] }));
+}
+
 /* ---------- Finding and changing orders ---------- */
 
 export function findOrder(state: StoreState, number: string): Order | undefined {
@@ -345,17 +353,20 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 export const canCancel = (o: Order) => o.status === "placed" || o.status === "packed";
 
 // Cancelling puts the stock back; food goes back into the batch it came from
+// restock: false for an order that was not placed on this device (it came
+// from a tracking link), whose items and coupon never left this device's counts
 export function cancelOrder(
   number: string,
   by: "customer" | "staff" | "system",
   reason = "",
+  restock = true,
 ) {
   const state = readStore();
   const order = findOrder(state, number);
   if (!order || !canCancel(order)) return false;
   const batches = state.batches.map((b) => ({ ...b }));
   const stock = { ...state.stock };
-  for (const item of order.items) {
+  for (const item of restock ? order.items : []) {
     if (item.batches.length > 0) {
       for (const picked of item.batches) {
         const b = batches.find(
@@ -372,7 +383,7 @@ export function cancelOrder(
     batches,
     stock,
     // The coupon can be used again
-    coupons: order.couponCode
+    coupons: restock && order.couponCode
       ? s.coupons.map((c) =>
           c.code === order.couponCode ? { ...c, used: Math.max(0, c.used - 1) } : c,
         )
