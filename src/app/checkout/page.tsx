@@ -17,6 +17,9 @@ import {
   setOrderReceipt,
 } from "@/lib/store/orders";
 import { requestReceipt } from "@/lib/receipt";
+import { OpeningSoon } from "@/components/shop/OpeningSoon";
+import { useShopClosed } from "@/lib/store/hooks";
+import { noteClosed, noteShort, refreshStock } from "@/lib/store/stock";
 import type { DeliveryZone } from "@/lib/store/types";
 import { findVariant } from "@/data/skus";
 import { isExportable } from "@/data/catalog";
@@ -128,6 +131,7 @@ export default function CheckoutPage() {
   const [submitError, setSubmitErrorState] = useState<{ text: string; kind?: "bag" | "price" } | null>(null);
   const setSubmitError = (text: string, kind?: "bag" | "price") => setSubmitErrorState(text ? { text, kind } : null);
   const [placing, setPlacing] = useState(false);
+  const closed = useShopClosed();
   // The error summary shows after a failed Place order and updates as fields
   // are fixed (CO-15, CO-22; audit #3)
   const [triedSubmit, setTriedSubmit] = useState(false);
@@ -451,10 +455,13 @@ export default function CheckoutPage() {
         unsent.current = { details: JSON.stringify(details), number: result.order.number };
         setPlacing(false);
         submitting.current = false;
-        setSubmitError(sent.error);
+        if (sent.closed) noteClosed();
+        if (sent.short) noteShort(sent.short);
+        setSubmitError(sent.error, sent.short ? "bag" : undefined);
         return;
       }
       setOrderReceipt(result.order.number, sent.token);
+      void refreshStock();
     }
     try {
       window.sessionStorage.removeItem(CHECKOUT_KEY);
@@ -472,6 +479,20 @@ export default function CheckoutPage() {
         <h1 className="type-commerce-h1 text-[var(--text-primary)]">Checkout</h1>
         <div className="mt-8 min-h-[70vh]">
           <LoadingLine>Loading your bag…</LoadingLine>
+        </div>
+      </div>
+    );
+  }
+
+  if (closed && !placing) {
+    return (
+      <div className="container-page min-h-[calc(70vh+11rem)] py-12 sm:py-16">
+        <h1 className="type-commerce-h1 text-[var(--text-primary)]">Checkout</h1>
+        <div className="mt-8 grid max-w-[720px] justify-items-start gap-4">
+          <OpeningSoon />
+          <ButtonLink href="/food" variant="primary" size="md">
+            See Telangaanam Kitchen
+          </ButtonLink>
         </div>
       </div>
     );

@@ -57,6 +57,7 @@ export default defineConfig({
           env: {
             REVIEWS_STORE: "memory",
             REVIEWS_ALLOW_MEMORY: "1",
+            SHOP_OPEN: "1",
             REVIEWS_ADMIN_KEY: QA_STAFF_KEY,
             STAFF_ADMIN_KEY: QA_STAFF_KEY,
           },

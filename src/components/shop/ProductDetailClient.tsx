@@ -54,7 +54,7 @@ export function ProductDetailClient({
   const [status, setStatus] = useState("");
 
   const variant = product.variants[selectedIdx] ?? product.variants[0];
-  const { price, soldOut, low, available } = useVariantStock(variant.id, variant.price);
+  const { price, soldOut, closed, low, available } = useVariantStock(variant.id, variant.price);
   const hidden = isHidden(state, product.id);
   const loading = available === null;
   const inBag = getVariantQty(variant.id);
@@ -62,13 +62,15 @@ export function ProductDetailClient({
   // How many more of this size can go in the bag
   const room = loading ? 0 : Math.max(0, Math.min(available, cap) - inBag);
   const unpriced = typeof price !== "number";
-  const canBuy = !hidden && !loading && !soldOut && !unpriced && room > 0;
+  const canBuy = !hidden && !loading && !closed && !soldOut && !unpriced && room > 0;
   const qtyShown = Math.max(1, Math.min(qty, room || 1));
 
   // The label says what happens and what it costs (research §4.6)
   const lineTotal = typeof price === "number" ? price * qtyShown : null;
   const buttonLabel = loading
     ? "Checking stock…"
+    : closed
+      ? "Opening soon"
     : soldOut
       ? "Sold out"
       : unpriced
@@ -177,7 +179,7 @@ export function ProductDetailClient({
           {product.variants.map((v, idx) => {
             // PD-3: a sold-out size says so before it is tapped
             const left = availableQty(state, v.id);
-            const sizeSoldOut = left !== null && left <= 0;
+            const sizeSoldOut = !closed && left !== null && left <= 0;
             return (
               <button
                 key={v.id}
@@ -219,6 +221,9 @@ export function ProductDetailClient({
           <li aria-live="polite">
             {loading ? (
               "Checking stock…"
+            ) : closed ? (
+              // No stock claim while nothing can be ordered
+              "Opening soon"
             ) : soldOut ? (
               <span className="font-medium text-[var(--semantic-error)]">Sold out in this size. Try another size or check back soon.</span>
             ) : low ? (
@@ -284,9 +289,13 @@ export function ProductDetailClient({
           </Button>
         </div>
 
-        <Button variant="secondary" size="lg" full onClick={handleBuyNow} disabled={!canBuy}>
-          Buy now
-        </Button>
+        {closed ? (
+          <p className="text-[15px] text-[var(--text-muted)]">We aren&apos;t taking orders yet. You can save this to your wishlist.</p>
+        ) : (
+          <Button variant="secondary" size="lg" full onClick={handleBuyNow} disabled={!canBuy}>
+            Buy now
+          </Button>
+        )}
       </div>
 
       <div className="grid justify-items-start gap-3">

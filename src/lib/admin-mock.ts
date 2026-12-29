@@ -54,7 +54,6 @@ export interface AdminVariant {
   label: string;
   pricePaise: number;
   compareAtPaise?: number;
-  stock: number;
   isOneOfOne: boolean;
 }
 
@@ -157,19 +156,6 @@ export interface AdminTeamMember {
   lastActiveAt: string;
 }
 
-export interface InventoryAlert {
-  id: string;
-  productId: string;
-  productSlug: string;
-  productName: string;
-  variantLabel: string;
-  sku: string;
-  image: string;
-  stock: number;
-  status: StockStatus;
-  vertical: AdminVertical;
-}
-
 /* -------------------------------------------------------------------------- */
 /* Real Catalog Enrichment                                                    */
 /* -------------------------------------------------------------------------- */
@@ -187,60 +173,17 @@ function productTypeFor(product: Product): AdminProductType {
   return "Non-Perishable";
 }
 
-// Deterministic realistic stock counts (including intentional low stock, OOS, and 1-of-1 sarees)
-const MOCK_STOCK_BY_VARIANT: Record<string, { stock: number; isOneOfOne?: boolean; compareAtPaise?: number }> = {
-  "mutton-masala-100g": { stock: 42 },
-  "mutton-masala-250g": { stock: 7 }, // Low stock alert
-  "mutton-masala-500g": { stock: 19, compareAtPaise: 65000 },
-  "chicken-masala-100g": { stock: 54 },
-  "chicken-masala-250g": { stock: 28 },
-  "chicken-masala-500g": { stock: 11 },
-  "boti-masala-100g": { stock: 31 },
-  "boti-masala-250g": { stock: 5 }, // Low stock alert
-  "boti-masala-500g": { stock: 14 },
-  "talakaya-masala-100g": { stock: 22 },
-  "talakaya-masala-250g": { stock: 0 }, // Out of stock
-  "talakaya-masala-500g": { stock: 8 },
-  "sakinalu-250g": { stock: 26 },
-  "sakinalu-500g": { stock: 4 }, // Low stock alert
-  "sakinalu-1kg": { stock: 12 },
-  "chekkalu-250g": { stock: 33 },
-  "chekkalu-500g": { stock: 16 },
-  "chekkalu-1kg": { stock: 9 },
-  "murukulu-250g": { stock: 24 },
-  "murukulu-500g": { stock: 15 },
-  "murukulu-1kg": { stock: 6 },
-  "ariselu-250g": { stock: 6 }, // Low stock alert
-  "ariselu-500g": { stock: 10 },
-  "ariselu-1kg": { stock: 5 },
-  "garijalu-250g": { stock: 18 },
-  "garijalu-500g": { stock: 11 },
-  "garijalu-1kg": { stock: 4 },
-  "bellam-gavvalu-250g": { stock: 29 },
-  "bellam-gavvalu-500g": { stock: 14 },
-  "bellam-gavvalu-1kg": { stock: 7 },
-  "nuvvula-undalu-250g": { stock: 20 },
-  "nuvvula-undalu-500g": { stock: 12 },
-  "nuvvula-undalu-1kg": { stock: 6 },
-  "sunnundalu-250g": { stock: 23 },
-  "sunnundalu-500g": { stock: 3 }, // Low stock alert
-  "sunnundalu-1kg": { stock: 8 },
-  "ikat-silk-saree-std": { stock: 1, isOneOfOne: true, compareAtPaise: 1420000 },
-  "ikat-silk-saree-gift": { stock: 1, isOneOfOne: true, compareAtPaise: 1480000 },
-  "ikat-cotton-saree-55": { stock: 9 },
-  "ikat-cotton-saree-62": { stock: 6 },
-  "gadwal-saree-sico": { stock: 4 },
-  "gadwal-saree-silk": { stock: 1, isOneOfOne: true, compareAtPaise: 1950000 },
-  "ikat-dupatta-cotton": { stock: 14 },
-  "ikat-dupatta-silkcotton": { stock: 7 },
-  "ikat-fabric-1m": { stock: 36 },
-  "ikat-fabric-25m": { stock: 18 },
-  "ikat-fabric-5m": { stock: 9 },
-  "masala-combo-4x100": { stock: 22, compareAtPaise: 59000 },
-  "masala-combo-4x250": { stock: 12, compareAtPaise: 133500 },
-  "pindi-box-125": { stock: 16, compareAtPaise: 109000 },
-  "pindi-box-25": { stock: 7, compareAtPaise: 210000 },
-  "utsav-hamper-std": { stock: 5, compareAtPaise: 325000 },
+// Sample "was" prices and one-of-a-kind sarees. Stock is real: see lib/stock-server.ts
+const SAMPLE_EXTRAS: Record<string, { isOneOfOne?: boolean; compareAtPaise?: number }> = {
+  "mutton-masala-500g": { compareAtPaise: 65000 },
+  "ikat-silk-saree-std": { isOneOfOne: true, compareAtPaise: 1420000 },
+  "ikat-silk-saree-gift": { isOneOfOne: true, compareAtPaise: 1480000 },
+  "gadwal-saree-silk": { isOneOfOne: true, compareAtPaise: 1950000 },
+  "masala-combo-4x100": { compareAtPaise: 59000 },
+  "masala-combo-4x250": { compareAtPaise: 133500 },
+  "pindi-box-125": { compareAtPaise: 109000 },
+  "pindi-box-25": { compareAtPaise: 210000 },
+  "utsav-hamper-std": { compareAtPaise: 325000 },
 };
 
 export const MOCK_PRODUCTS: AdminProduct[] = PRODUCTS.map((product) => {
@@ -264,35 +207,18 @@ export const MOCK_PRODUCTS: AdminProduct[] = PRODUCTS.map((product) => {
     shelfLifeNote: product.shelfLifeOrOrigin,
     variants: product.variants.map((v) => {
       const meta = findVariant(v.id)?.meta;
-      const preset = MOCK_STOCK_BY_VARIANT[v.id] ?? { stock: 10 };
+      const preset = SAMPLE_EXTRAS[v.id] ?? {};
       return {
         id: v.id,
         sku: meta?.sku ?? `TLG-${v.id.toUpperCase()}`,
         label: v.label,
         pricePaise: (v.price ?? 0) * 100,
         compareAtPaise: preset.compareAtPaise,
-        stock: preset.stock,
         isOneOfOne: Boolean(preset.isOneOfOne),
       };
     }),
   };
 });
-
-export function getStockStatus(product: AdminProduct): StockStatus {
-  const hasOneOfOne = product.variants.some((v) => v.isOneOfOne && v.stock === 1);
-  if (hasOneOfOne) return "1-of-1";
-  const total = product.variants.reduce((sum, v) => sum + v.stock, 0);
-  if (total === 0) return "Out of Stock";
-  if (product.variants.some((v) => v.stock === 0 || v.stock <= 7)) return "Low Stock";
-  return "In Stock";
-}
-
-export function getVariantStockStatus(v: AdminVariant): StockStatus {
-  if (v.isOneOfOne && v.stock > 0) return "1-of-1";
-  if (v.stock === 0) return "Out of Stock";
-  if (v.stock <= 7) return "Low Stock";
-  return "In Stock";
-}
 
 /* -------------------------------------------------------------------------- */
 /* 6 Catering / Bonalu / Wedding Event Bookings                               */
@@ -575,20 +501,3 @@ export const MOCK_TEAM: AdminTeamMember[] = [
     lastActiveAt: "2026-12-08T18:20:00+05:30",
   },
 ];
-
-export const INVENTORY_ALERTS: InventoryAlert[] = MOCK_PRODUCTS.flatMap((product) =>
-  product.variants
-    .filter((v) => v.isOneOfOne || v.stock <= 5)
-    .map((v) => ({
-      id: v.id,
-      productId: product.id,
-      productSlug: product.slug,
-      productName: product.name,
-      variantLabel: v.label,
-      sku: v.sku,
-      image: product.images[0] ?? "/images/mutton-masala.jpg",
-      stock: v.stock,
-      status: getVariantStockStatus(v),
-      vertical: product.vertical,
-    })),
-).slice(0, 7);

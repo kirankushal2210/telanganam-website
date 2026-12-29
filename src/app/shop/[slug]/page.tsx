@@ -259,12 +259,9 @@ export default async function ProductDetailPage({
             </ol>
           </nav>
 
-          <figure className="min-w-0 lg:sticky lg:top-[calc(var(--header-h,0px)+16px)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
+          <div className="min-w-0 lg:sticky lg:top-[calc(var(--header-h,0px)+16px)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:self-start">
             <ProductGallery photos={productPhotos(product)} alt={product.name} textile={textile} />
-            <figcaption className="mt-2 text-xs text-[var(--text-muted)] max-lg:text-center lg:pl-[72px]">
-              {SITE_CONFIG.illustrativePhotos ? "Illustrative photograph. " : null}
-            </figcaption>
-          </figure>
+          </div>
 
           <div className="min-w-0 max-lg:mt-6 lg:col-start-2 lg:row-start-2">
             <h1 className="type-commerce-h1 mb-5 text-[var(--text-primary)]">{product.name}</h1>

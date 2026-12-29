@@ -15,7 +15,7 @@ const memory = new Map<string, string>();
   removeEventListener: () => {},
 };
 
-const { readStore, resetStore, updateStore, availableQty } = await import("@/lib/store/store");
+const { readStore, resetStore, updateStore } = await import("@/lib/store/store");
 const { cancelOrder, checkCoupon, expireUnpaidOrders, placeOrder, priceBag } = await import("@/lib/store/orders");
 
 const customer = {
@@ -36,15 +36,13 @@ const order = (lines: { variantId: string; qty: number }[], extra: Partial<Param
 beforeEach(() => {
   memory.clear();
   resetStore();
+  updateStore((s) => ({ ...s, stockKnown: true }));
 });
 
-test("an order takes stock, oldest food batch first", () => {
-  const before = availableQty(readStore(), "mutton-masala-100g")!;
+test("an order is priced from the catalogue, and names no made-up batch", () => {
   const r = order([{ variantId: "mutton-masala-100g", qty: 3 }]);
   assert.ok(r.ok);
-  assert.equal(availableQty(readStore(), "mutton-masala-100g"), before - 3);
-  const picked = r.order.items[0].batches;
-  assert.equal(picked.reduce((n, b) => n + b.qty, 0), 3);
+  assert.deepEqual(r.order.items[0].batches, []);
   assert.equal(r.order.total, 145 * 3 + 79);
 });
 
@@ -62,15 +60,13 @@ test("the server price check result is kept on the order", () => {
   assert.deepEqual(readStore().orders[0].priceCheck, { status: "verified", serverTotal: 254 });
 });
 
-test("cancelling puts stock and the coupon back", () => {
-  const before = availableQty(readStore(), "mutton-masala-100g")!;
+test("cancelling puts the coupon back", () => {
   const r = order([{ variantId: "mutton-masala-100g", qty: 4 }], { couponCode: "WELCOME10" });
   assert.ok(r.ok);
   assert.equal(r.order.discount, 58);
   assert.equal(readStore().coupons.find((c) => c.code === "WELCOME10")!.used, 1);
   assert.ok(cancelOrder(r.order.number, "customer"));
   const s = readStore();
-  assert.equal(availableQty(s, "mutton-masala-100g"), before);
   assert.equal(s.coupons.find((c) => c.code === "WELCOME10")!.used, 0);
   assert.equal(s.orders[0].status, "cancelled");
 });
@@ -96,17 +92,28 @@ test("a bag asking for more than the stock is refused", () => {
   assert.equal(order([{ variantId: "ikat-silk-saree-std", qty: 3 }]).ok, false);
 });
 
+test("a size without a count sells up to the most one order can hold", () => {
+  assert.equal(priceBag(readStore(), [{ variantId: "sakinalu-250g", qty: 25 }]).hasProblems, false);
+  assert.match(priceBag(readStore(), [{ variantId: "sakinalu-250g", qty: 26 }]).lines[0].problem ?? "", /At most 25/);
+});
+
+test("made-up stock saved by an older version is dropped, and its orders are kept", () => {
+  assert.ok(order([{ variantId: "sakinalu-250g", qty: 1 }]).ok);
+  const old = { ...readStore(), version: 2, stock: { "ikat-silk-saree-std": 0 }, batches: [{ id: "b1" }] };
+  memory.set("telanganam_store_v1", JSON.stringify(old));
+  const now = readStore();
+  assert.deepEqual([now.version, now.stock, now.stockKnown, now.orders.length, "batches" in now], [3, {}, false, 1, false]);
+});
+
 test("a hidden product can't be ordered", () => {
   updateStore((s) => ({ ...s, hiddenProducts: ["sakinalu"] }));
   assert.equal(order([{ variantId: "sakinalu-250g", qty: 1 }]).ok, false);
 });
 
-test("an order unpaid after 24 hours is cancelled and its stock returns", () => {
-  const before = availableQty(readStore(), "chekkalu-250g")!;
+test("an order unpaid after 24 hours is cancelled on this device", () => {
   const r = order([{ variantId: "chekkalu-250g", qty: 2 }]);
   assert.ok(r.ok);
   assert.equal(expireUnpaidOrders(Date.now() + 23 * 3_600_000), 0);
   assert.equal(expireUnpaidOrders(Date.now() + 25 * 3_600_000), 1);
   assert.equal(readStore().orders[0].status, "cancelled");
-  assert.equal(availableQty(readStore(), "chekkalu-250g"), before);
 });

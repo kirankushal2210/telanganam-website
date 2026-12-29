@@ -28,7 +28,7 @@ export interface OrderItem {
   gstRate: number;
   qty: number;
   unitPrice: number;
-  // Food batches the items were picked from, oldest first
+  // Only on orders placed before stock was kept on the server
   batches: { code: string; qty: number; bestBefore: string }[];
   // GST inside this line, after its share of the coupon (in rupees, to the
   // paisa). Missing on orders placed before GST was recorded.
@@ -115,15 +115,6 @@ export interface Order {
   history: OrderEvent[];
 }
 
-export interface Batch {
-  id: string;
-  variantId: string;
-  code: string;
-  madeOn: string; // YYYY-MM-DD
-  bestBefore: string; // YYYY-MM-DD
-  qty: number;
-}
-
 export type EnquiryStatus =
   | "new"
   | "called"
@@ -176,13 +167,18 @@ export interface Coupon {
 }
 
 export interface StoreState {
-  version: 2;
+  version: 3;
   // false only in the placeholder used before the browser has loaded
   ready: boolean;
   seededAt: string;
-  // Non-food stock per size (food stock is the sum of its batches)
+  // The shop's counts as last read from its server (lib/store/stock.ts), up to
+  // the most one order can hold. A size that is missing has no count and
+  // sells without a limit.
   stock: Record<string, number>;
-  batches: Batch[];
+  // false until the server has been asked once
+  stockKnown: boolean;
+  // The shop is not taking orders yet ("Opening soon"), as its server last said
+  closed?: boolean;
   // Below this many, the size counts as low stock
   lowStockLimit: Record<string, number>;
   priceOverrides: Record<string, number>;
@@ -190,5 +186,5 @@ export interface StoreState {
   orders: Order[];
   enquiries: Enquiry[];
   coupons: Coupon[];
-  counters: { order: number; enquiry: number; batch: number };
+  counters: { order: number; enquiry: number };
 }

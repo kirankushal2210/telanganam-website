@@ -20,6 +20,7 @@ import {
   useStore,
 } from "@/lib/store/store";
 import { expireUnpaidOrders } from "@/lib/store/orders";
+import { refreshStock } from "@/lib/store/stock";
 import { cleanBag, orderableQty } from "@/lib/cart-clean";
 
 export interface CartItem {
@@ -187,6 +188,22 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     expireUnpaidOrders();
     const timer = window.setInterval(() => expireUnpaidOrders(), 10 * 60_000);
     return () => window.clearInterval(timer);
+  }, [store.ready]);
+
+  // The shop's stock: when the site opens, every minute while it is on
+  // screen, and when the customer comes back to it
+  useEffect(() => {
+    if (!store.ready) return;
+    const ifVisible = () => {
+      if (document.visibilityState === "visible") void refreshStock();
+    };
+    void refreshStock();
+    const timer = window.setInterval(ifVisible, 60_000);
+    document.addEventListener("visibilitychange", ifVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", ifVisible);
+    };
   }, [store.ready]);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [whatsappPreviewMessage, setWhatsappPreviewMessage] = useState<

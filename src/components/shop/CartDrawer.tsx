@@ -19,6 +19,8 @@ import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { buildCartWhatsAppMessage } from "@/lib/whatsapp";
+import { OpeningSoon } from "@/components/shop/OpeningSoon";
+import { useShopClosed } from "@/lib/store/hooks";
 import { useOnlinePayment } from "@/lib/payments/client";
 import { announce } from "@/lib/announce";
 import { useWishlist } from "@/lib/wishlist";
@@ -52,6 +54,7 @@ export function CartDrawer() {
   } = useCart();
   const { remove, notice: removedNotice } = useUndoableRemove();
   const online = useOnlinePayment();
+  const closed = useShopClosed();
   const { count: wishlistCount } = useWishlist();
 
   // Quantity changes are announced (BD-8) in the shared polite region
@@ -390,6 +393,7 @@ export function CartDrawer() {
                   <p className="text-sm font-medium text-[var(--semantic-error)]">Sold-out and withdrawn items, and anything above the stock left, are not in this total.</p>
                 ) : null}
 
+                {closed ? <OpeningSoon /> : (<>
                 {/* One line; the details are on the checkout page */}
                 <p className="text-sm text-[var(--text-muted)] leading-snug">
                   {online?.enabled
@@ -411,12 +415,14 @@ export function CartDrawer() {
                   )}
                 </ButtonLink>
 
+                </>)}
+
                 {/* Side by side when they fit, else stacked; never squeezed */}
                 <div className="flex flex-wrap gap-2 [&>*]:flex-auto">
                   <ButtonLink href="/cart" onClick={closeDrawer} variant="secondary" size="md" className="px-3">
                     View full bag
                   </ButtonLink>
-                  <Button
+                  {closed ? null : <Button
                   variant="whatsapp"
                   size="md"
                   className="px-3"
@@ -434,7 +440,7 @@ export function CartDrawer() {
                   }}
                 >
                   <span>Order on WhatsApp</span>
-                </Button>
+                </Button>}
                 </div>
               </div>
             ) : null}

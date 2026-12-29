@@ -3,15 +3,13 @@
 import { useSyncExternalStore } from "react";
 import { ALL_VARIANTS, findVariant } from "@/data/skus";
 import { addDays, istDate } from "@/lib/store/dates";
-import type { Batch, StoreState } from "@/lib/store/types";
+import type { StoreState } from "@/lib/store/types";
 
 /* The shop's data, saved in this browser (localStorage).
 
-   This is the stand-in for the database until Supabase is connected: every
-   page reads and writes through the functions in src/lib/store, so swapping
-   this file for database calls leaves the pages unchanged. Until then, each
-   phone or computer has its own copy: an order placed on a phone shows in
-   the staff admin on that same phone. */
+   Every page reads and writes through the functions in src/lib/store. Orders
+   and stock live on the shop's server; what is here is this device's own copy
+   of them. Prices, coupons and hidden products are still only on the device. */
 
 const STORAGE_KEY = "telanganam_store_v1";
 const STORE_EVENT = "telanganam-store-updated";
@@ -19,61 +17,26 @@ const STORE_EVENT = "telanganam-store-updated";
 // Shown on the server and during the first paint, before the browser copy
 // is read: no stock figures, so nothing renders as sold out by mistake
 const PLACEHOLDER: StoreState = {
-  version: 2,
+  version: 3,
   ready: false,
   seededAt: "",
   stock: {},
-  batches: [],
+  stockKnown: false,
   lowStockLimit: {},
   priceOverrides: {},
   hiddenProducts: [],
   orders: [],
   enquiries: [],
   coupons: [],
-  counters: { order: 0, enquiry: 0, batch: 0 },
+  counters: { order: 0, enquiry: 0 },
 };
 
-// Demo starting stock for non-food sizes. Staff replace these with real
-// counts in Admin > Stock & batches; the bag never allows more than this.
-function startingStock(product: { id: string; category: string; subType?: string }) {
-  if (product.category === "handlooms") return product.subType === "fabric" ? 60 : 20;
-  return product.id === "telanganam-utsav-hamper" ? 15 : 30;
-}
-
-// Starting stock so the shop and admin have something to show
 function seed(): StoreState {
-  const today = istDate();
-  const stock: Record<string, number> = {};
-  const lowStockLimit: Record<string, number> = {};
-  const batches: Batch[] = [];
-  let batchNo = 0;
-
-  ALL_VARIANTS.forEach(({ product, variant, meta }, i) => {
-    if (meta.isFood) {
-      lowStockLimit[variant.id] = 5;
-      batchNo += 1;
-      const madeOn = addDays(today, -((i % 4) + 2));
-      batches.push({
-        id: `b${batchNo}`,
-        variantId: variant.id,
-        code: `B${madeOn.replace(/-/g, "").slice(2)}-${String(batchNo).padStart(2, "0")}`,
-        madeOn,
-        bestBefore: addDays(madeOn, meta.shelfLifeDays ?? 30),
-        qty: 12 + ((i * 7) % 20),
-      });
-      return;
-    }
-    lowStockLimit[variant.id] = product.category === "handlooms" ? 2 : 3;
-    stock[variant.id] = startingStock(product);
-  });
-
   return {
     ...PLACEHOLDER,
     ready: true,
     seededAt: new Date().toISOString(),
-    stock,
-    batches,
-    lowStockLimit,
+    lowStockLimit: startingLimits(),
     coupons: [
       {
         code: "WELCOME10",
@@ -91,38 +54,40 @@ function seed(): StoreState {
         kind: "flat",
         value: 100,
         minOrder: 999,
-        expiresOn: addDays(today, 60),
+        expiresOn: addDays(istDate(), 60),
         usageLimit: 200,
         used: 0,
         active: true,
       },
     ],
-    counters: { order: 0, enquiry: 0, batch: batchNo },
   };
 }
 
+// "Only 3 left" shows at this many or fewer
+function startingLimits(): Record<string, number> {
+  return Object.fromEntries(
+    ALL_VARIANTS.map(({ product, variant, meta }) => [variant.id, meta.isFood ? 5 : product.category === "handlooms" ? 2 : 3]),
+  );
+}
+
 // Brings an older saved copy up to date, keeping its orders and enquiries.
-// Version 1 started handlooms at 1–3 pieces, so the bag stopped at 2 or 3;
-// version 2 tops non-food stock up to the new starting counts.
+// Versions 1 and 2 held made-up stock and food batches; the real counts come
+// from the server.
 function upgrade(saved: unknown): StoreState | null {
   const s = saved as { version?: number } | null;
   if (!s) return null;
-  if (s.version === 2) {
-    const v2 = saved as StoreState;
-    // WELCOME10 became a first-order code after v2 copies were saved
-    const needsFlag = v2.coupons.some((c) => c.code === "WELCOME10" && c.oncePerCustomer === undefined);
-    return needsFlag
-      ? { ...v2, coupons: v2.coupons.map((c) => (c.code === "WELCOME10" && c.oncePerCustomer === undefined ? { ...c, oncePerCustomer: true } : c)) }
-      : v2;
-  }
-  if (s.version !== 1) return null;
-  const old = saved as Omit<StoreState, "version">;
-  const stock = { ...old.stock };
-  for (const { product, variant, meta } of ALL_VARIANTS) {
-    if (meta.isFood) continue;
-    stock[variant.id] = Math.max(stock[variant.id] ?? 0, startingStock(product));
-  }
-  return { ...old, version: 2, stock };
+  if (s.version === 3) return saved as StoreState;
+  if (s.version !== 1 && s.version !== 2) return null;
+  const { batches, ...old } = saved as Omit<StoreState, "version"> & { batches?: unknown };
+  void batches;
+  return {
+    ...old,
+    version: 3,
+    stock: {},
+    stockKnown: false,
+    // WELCOME10 became a first-order code after some copies were saved
+    coupons: old.coupons.map((c) => (c.code === "WELCOME10" && c.oncePerCustomer === undefined ? { ...c, oncePerCustomer: true } : c)),
+  };
 }
 
 let cachedRaw: string | null = null;
@@ -196,32 +161,12 @@ export function useStore(): StoreState {
 
 /* ---------- Reading stock and prices ---------- */
 
-// Food batches that can still be sold today, oldest best-before first
-export function sellableBatches(
-  state: StoreState,
-  variantId: string,
-  todayYmd?: string,
-): Batch[] {
-  // Nothing to check before the browser copy has loaded (and no clock read
-  // during server rendering)
-  if (!state.ready) return [];
-  const today = todayYmd ?? istDate();
-  // Not expired, and enough life left that it arrives fresh
-  const lastSellable = addDays(today, findVariant(variantId)?.meta.minDaysLeft ?? 0);
-  return state.batches
-    .filter((b) => b.variantId === variantId && b.qty > 0 && b.bestBefore >= lastSellable)
-    .sort((a, b) => a.bestBefore.localeCompare(b.bestBefore));
-}
-
-// How many of a size can be sold now; null before the store has loaded
+// How many of a size can be sold now: Infinity when staff have not counted it,
+// null before the server's counts are here
 export function availableQty(state: StoreState, variantId: string): number | null {
-  if (!state.ready) return null;
-  const meta = findVariant(variantId)?.meta;
-  if (!meta) return 0;
-  if (meta.isFood) {
-    return sellableBatches(state, variantId).reduce((n, b) => n + b.qty, 0);
-  }
-  return state.stock[variantId] ?? 0;
+  if (!state.ready || !state.stockKnown) return null;
+  if (!findVariant(variantId)) return 0;
+  return state.stock[variantId] ?? Number.POSITIVE_INFINITY;
 }
 
 export function lowStockLimit(state: StoreState, variantId: string): number {

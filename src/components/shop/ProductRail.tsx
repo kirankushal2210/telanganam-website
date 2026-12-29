@@ -46,9 +46,11 @@ export function ProductTile({
   const [variantId, setVariantId] = useState(product.variants[0].id);
   const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0];
   const qty = getVariantQty(variant.id);
-  const { price, soldOut, low, available } = useVariantStock(variant.id, variant.price);
+  const { price, soldOut, closed, low, available } = useVariantStock(variant.id, variant.price);
   const [notice, setNotice] = useState("");
   const loading = available === null;
+  // Nothing can be added: still loading, sold out, or the shop isn't open yet
+  const cannotAdd = loading || closed || soldOut;
   const atLimit = available !== null && qty >= Math.min(available, SITE_CONFIG.maxQtyPerLine);
   const unpriced = typeof price !== "number";
   // Sizes as chips (15px, may wrap to 2 lines, never under 44px wide) only
@@ -118,7 +120,7 @@ export function ProductTile({
       </Link>
 
       <WishlistButton productId={product.id} name={product.name} className="absolute right-2 top-2 z-10" />
-      {soldOut || low ? (
+      {!closed && (soldOut || low) ? (
         <span
           className={`absolute left-2.5 top-2.5 z-10 rounded-full px-2.5 py-1 text-[13px] font-medium ${
             soldOut ? "bg-[var(--ink)] text-[var(--on-ink)]" : "bg-[var(--surface)] text-[var(--text-primary)]"
@@ -182,8 +184,8 @@ export function ProductTile({
               Ask price
             </Button>
           ) : (
-            <div className={`card-pill relative flex h-11 items-center justify-between rounded-full border ${qty > 0 ? "border-[var(--ink)]" : loading || soldOut ? "border-[var(--border-strong)] px-3 sm:px-4" : "card-pill--add border-[var(--ink)] px-3 sm:px-4"}`}>
-              {qty > 0 ? (
+            <div className={`card-pill relative flex h-11 items-center justify-between rounded-full border ${qty > 0 && !closed ? "border-[var(--ink)]" : cannotAdd ? "border-[var(--border-strong)] px-3 sm:px-4" : "card-pill--add border-[var(--ink)] px-3 sm:px-4"}`}>
+              {qty > 0 && !closed ? (
                 <>
                   <Button
                     variant="icon"
@@ -221,15 +223,15 @@ export function ProductTile({
                   <button
                     type="button"
                     onClick={() => {
-                      if (!loading && !soldOut) add(true);
+                      if (!cannotAdd) add(true);
                     }}
-                    aria-disabled={loading || soldOut ? true : undefined}
+                    aria-disabled={cannotAdd ? true : undefined}
                     // The accessible name starts with the visible text (WCAG 2.5.3); a
                     // disabled button keeps just its visible text
-                    aria-label={loading || soldOut ? undefined : `Add to bag: ${product.name}, ${variant.weightOrMeasure}`}
+                    aria-label={cannotAdd ? undefined : `Add to bag: ${product.name}, ${variant.weightOrMeasure}`}
                     className="h-full cursor-pointer whitespace-nowrap text-[12px] font-medium uppercase tracking-[0.03em] after:absolute after:-inset-px after:rounded-full after:content-[''] focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[var(--focus-ring)] aria-disabled:cursor-not-allowed aria-disabled:text-[var(--text-muted)] sm:text-[13px]"
                   >
-                    {loading ? "Checking stock…" : soldOut ? "Sold out" : "Add to bag"}
+                    {loading ? "Checking stock…" : closed ? "Opening soon" : soldOut ? "Sold out" : "Add to bag"}
                   </button>
                   {/* While the stock loads, a phone card has no room for both */}
                   <p aria-live="polite" className={`pointer-events-none text-[13px] tabular-nums sm:text-sm ${loading ? "max-sm:hidden" : ""}`}>

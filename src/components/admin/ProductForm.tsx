@@ -27,6 +27,8 @@ import {
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { LEDGER_SPRING, LedgerButton } from "@/components/admin/LedgerPrimitives";
+import { StockCount, StockNotice, useStaffStock } from "@/components/admin/StockCount";
+import { findVariant } from "@/data/skus";
 import { useAdminStore } from "@/context/AdminStoreContext";
 import type { AdminProduct, AdminProductType, AdminVertical } from "@/lib/admin-mock";
 import type { ProductCategory } from "@/data/catalog";
@@ -37,7 +39,6 @@ interface VariantDraft {
   label: string;
   priceInr: string;
   compareAtInr: string;
-  stock: string;
   isOneOfOne: boolean;
 }
 
@@ -81,7 +82,6 @@ function initialFromProduct(product?: AdminProduct): ProductFormState {
           label: "100 g pack",
           priceInr: "",
           compareAtInr: "",
-          stock: "20",
           isOneOfOne: false,
         },
       ],
@@ -105,7 +105,6 @@ function initialFromProduct(product?: AdminProduct): ProductFormState {
       label: v.label,
       priceInr: String(v.pricePaise / 100),
       compareAtInr: v.compareAtPaise ? String(v.compareAtPaise / 100) : "",
-      stock: String(v.stock),
       isOneOfOne: v.isOneOfOne,
     })),
   };
@@ -120,6 +119,7 @@ export function ProductForm({
 }) {
   const router = useRouter();
   const { products, saveProduct } = useAdminStore();
+  const stock = useStaffStock();
   const liveProduct =
     mode === "edit" && initialProduct
       ? products.find((p) => p.id === initialProduct.id) ?? initialProduct
@@ -170,7 +170,6 @@ export function ProductForm({
         label: "",
         priceInr: "",
         compareAtInr: "",
-        stock: "10",
         isOneOfOne: false,
       },
     ]);
@@ -202,7 +201,6 @@ export function ProductForm({
         label: v.label.trim() || "Standard",
         pricePaise: Math.max(0, Math.round(Number(v.priceInr) || 0)) * 100,
         compareAtPaise: v.compareAtInr ? Math.max(0, Math.round(Number(v.compareAtInr) || 0)) * 100 : undefined,
-        stock: Math.max(0, Math.round(Number(v.stock) || 0)),
         isOneOfOne: v.isOneOfOne,
       })),
     };
@@ -358,6 +356,7 @@ export function ProductForm({
             ) : null}
           </section>
 
+          <StockNotice state={stock.state} />
           <section className="ledger-panel overflow-hidden">
             <div className="flex items-center justify-between border-b border-[#E6E2D8] px-5 py-3.5">
               <h2 className="text-[13px] font-semibold text-[#141311]">Variants &amp; Pricing</h2>
@@ -415,23 +414,18 @@ export function ProductForm({
                       />
                     </TableCell>
                     <TableCell className="py-2">
-                      <Input
-                        type="number"
-                        min={0}
-                        value={v.stock}
-                        onChange={(e) => updateVariant(v.id, { stock: e.target.value })}
-                        className="ledger-mono h-8 w-16 border-[#E6E2D8] bg-white text-right text-xs"
-                      />
+                      {findVariant(v.id) ? (
+                        <StockCount variantId={v.id} name={v.label || v.sku} stock={stock} />
+                      ) : (
+                        <span className="text-xs text-[#8A8479]">Not in the shop yet</span>
+                      )}
                     </TableCell>
                     <TableCell className="py-2 text-center">
                       <input
                         type="checkbox"
                         checked={v.isOneOfOne}
                         onChange={(e) =>
-                          updateVariant(v.id, {
-                            isOneOfOne: e.target.checked,
-                            ...(e.target.checked ? { stock: "1" } : {}),
-                          })
+                          updateVariant(v.id, { isOneOfOne: e.target.checked })
                         }
                         aria-label={`Mark ${v.label || v.sku} as 1-of-1`}
                         className="size-4 cursor-pointer rounded border-[#CFC8BA] accent-[#2C4A6E]"

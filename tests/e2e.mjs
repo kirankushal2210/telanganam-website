@@ -60,7 +60,7 @@ if (!BASE) {
   server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(SITE_PORT)], {
     stdio: "ignore",
     // Reviews kept in the test server's memory, with a test staff key
-    env: { ...process.env, REVIEWS_STORE: "memory", REVIEWS_ALLOW_MEMORY: "1", REVIEWS_ADMIN_KEY: STAFF_KEY },
+    env: { ...process.env, REVIEWS_STORE: "memory", REVIEWS_ALLOW_MEMORY: "1", REVIEWS_ADMIN_KEY: STAFF_KEY, SHOP_OPEN: "1" },
   });
   for (let i = 0; i < 60; i++) {
     try { if ((await fetch(BASE)).ok) break; } catch {}
@@ -125,6 +125,15 @@ async function go(path) {
     await sleep(250);
   }
 }
+// The shop's real stock, read and set as Admin does it
+async function stockCounts() {
+  return (await (await fetch(BASE + "/api/staff/stock", { headers: { "x-staff-key": STAFF_KEY } })).json()).counts ?? {};
+}
+async function setCount(variantId, qty) {
+  const was = (await stockCounts())[variantId] ?? null;
+  const res = await fetch(BASE + "/api/staff/stock", { method: "POST", headers: { "x-staff-key": STAFF_KEY, "content-type": "application/json" }, body: JSON.stringify({ variantId, qty, was }) });
+  if (!res.ok) throw new Error("count not set: " + res.status);
+}
 // The order as the website's server gives it to Admin
 // An order placed straight on the server, as the checkout page sends it
 async function placeDirect(number) {
@@ -170,9 +179,9 @@ try {
     const msg = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id).resolve(msg.result ?? msg); pending.delete(msg.id); }
     if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description?.split("\n")[0]);
-    // The server turning away a changed tracking link, or a cancel after the
-    // parcel left (tested on purpose), is expected
-    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open") && !(/status of 409/.test(msg.params.entry.text) && String(msg.params.entry.url || "").endsWith("/api/order-request")) && !(/status of 401/.test(msg.params.entry.text) && /\/api\/(newsletter|staff)$/.test(String(msg.params.entry.url || "")))) errors.push(msg.params.entry.text + (msg.params.entry.url ? " [" + msg.params.entry.url.replace(BASE, "").slice(0, 80) + "]" : ""));
+    // The server turning away a changed tracking link, a cancel after the
+    // parcel left, or an order for sold-out packs (tested on purpose), is expected
+    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open") && !(/status of 409/.test(msg.params.entry.text) && /\/api\/(order-request|receipt)$/.test(String(msg.params.entry.url || ""))) && !(/status of 401/.test(msg.params.entry.text) && /\/api\/(newsletter|staff)$/.test(String(msg.params.entry.url || "")))) errors.push(msg.params.entry.text + (msg.params.entry.url ? " [" + msg.params.entry.url.replace(BASE, "").slice(0, 80) + "]" : ""));
     // Faked server answers (see fake() above), e.g. an India Post outage
     if (msg.method === "Fetch.requestPaused") {
       const hit = fakes.find((f) => msg.params.request.url.includes(f.match));
@@ -188,18 +197,18 @@ try {
   // 1. Shop: stock loads, add to bag
   await go("/shop");
   const s0 = await store();
-  check("Store seeds stock and batches on first visit", Boolean(s0?.ready !== undefined && s0.batches.length > 0), `${s0?.batches.length} batches`);
+  check("A new visitor gets the shop's counts, and none are made up", s0?.stockKnown === true && Object.keys(s0.stock).length === 0, JSON.stringify(s0?.stock));
   const added = await evaluate(`(() => { const b = document.querySelector('button[aria-label^="Add to bag: Mutton Masala"]'); if (!b) return false; b.click(); return true; })()`);
   await sleep(400);
   const cart = await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`);
   check("ADD puts Mutton Masala in the bag", added && cart.length === 1, `${cart.length} line(s)`);
-  // Starting stock is plentiful, so make one saree scarce to see the badge
-  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); for (const k of Object.keys(s.stock)) if (k.startsWith("ikat-silk-saree")) s.stock[k] = 1; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); })()`);
+  // Staff count one saree, and the shop shows it
+  await setCount("ikat-silk-saree-std", 1);
   await go("/shop");
   const lowBadge = (await bodyText()).match(/Only \d+ left/);
   check("Low-stock badge shows on the shop", Boolean(lowBadge), lowBadge?.[0] ?? "none");
 
-  // 2. No batch or best-before dates: the store's batches are starter data, not real ones
+  // 2. No batch or best-before dates: the shop doesn't keep them
   await go("/shop/mutton-masala");
   const pdp = await bodyText();
   check("Product page shows no made-up batch or best-before date", pdp.includes("In stock") && !/\bbatch B\d|best before|made \d/i.test(pdp));
@@ -233,8 +242,8 @@ try {
   await clickText("Apply");
   await sleep(300);
   check("Coupon WELCOME10 applies", (await bodyText()).includes("WELCOME10 applied"));
+  await setCount("mutton-masala-100g", 20);
   const before = await store();
-  const beforeQty = before.batches.filter((b) => b.variantId === "mutton-masala-100g").reduce((n, b) => n + b.qty, 0);
   check("Checkout shows the GST inside the total", (await bodyText()).includes("Includes GST of ₹28.62 (CGST + SGST)"));
   // Two taps in a row must still make one order
   await evaluate(`(() => { const b = [...document.querySelectorAll("button")].find(x => x.textContent.trim().startsWith("Place order")); b.click(); b.click(); })()`);
@@ -246,9 +255,9 @@ try {
   check("The server price check verified the order total", placed?.priceCheck?.status === "verified" && placed.priceCheck.serverTotal === placed.total, JSON.stringify(placed?.priceCheck));
   const after = await store();
   const order = after.orders[0];
-  const afterQty = after.batches.filter((b) => b.variantId === "mutton-masala-100g").reduce((n, b) => n + b.qty, 0);
+  const left = (await stockCounts())["mutton-masala-100g"];
   check("Order saved with coupon discount and price re-check", order && order.discount === Math.round(145 * 4 * 0.1) && order.subtotal === 580, order ? `subtotal ${order.subtotal}, discount ${order.discount}, total ${order.total}` : "no order");
-  check("Stock taken from the batch (4 packs)", beforeQty - afterQty === 4, `${beforeQty} → ${afterQty}`);
+  check("The order takes 4 packs from the shop's stock, once", left === 16, `20 → ${left}`);
   check("A double tap on Place order makes only one order", after.orders.length === before.orders.length + 1, `${after.orders.length - before.orders.length} new`);
   const t = order?.tax;
   check("Order records GST as CGST + SGST for Telangana", t && t.kind === "intra" && t.igst === 0 && Math.abs(t.taxable + t.cgst + t.sgst - order.total) < 0.011, t ? `taxable ${t.taxable}, CGST ${t.cgst}, SGST ${t.sgst}` : "none");
@@ -489,12 +498,24 @@ try {
   await go("/shop");
   check("Hidden product leaves the shop", !(await bodyText()).includes("Mutton Masala"));
 
-  // 8. Add a food batch
+  // 8. Staff type a count, and every visitor sees it
   await go("/admin/stock");
-  const batchesBefore = (await store()).batches.length;
-  await clickText("+ New batch"); await sleep(300);
-  await clickText("Add batch"); await sleep(400);
-  check("Staff can add a food batch", (await store()).batches.length === batchesBefore + 1);
+  await sleep(1500);
+  const countBox = `[...document.querySelectorAll('input[aria-label^="In stock: Chekkalu"]')][0]`;
+  const typed = await evaluate(`(() => { const el = ${countBox}; if (!el || el.disabled) return false; el.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, "3"); el.dispatchEvent(new Event("input", { bubbles: true })); return true; })()`);
+  await sleep(200);
+  await evaluate(`${countBox}.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))`);
+  await sleep(1500);
+  check("Staff type a count in Admin > Products and it is saved", typed && (await stockCounts())["chekkalu-250g"] === 3 && (await evaluate("location.pathname")) === "/admin/products", JSON.stringify((await stockCounts())["chekkalu-250g"]));
+  await evaluate(`document.querySelector('button[aria-label^="One fewer: Chekkalu"]').click()`);
+  await sleep(1500);
+  check("The minus button takes one off, for a sale outside the website", (await stockCounts())["chekkalu-250g"] === 2);
+  await go("/shop/chekkalu");
+  check("The product page shows what staff counted", (await bodyText()).includes("Only 2 left in this size"));
+  await setCount("chekkalu-250g", 0);
+  await go("/shop/chekkalu");
+  check("A size at 0 is sold out for everyone", (await bodyText()).includes("Sold out in this size"));
+  await setCount("chekkalu-250g", null);
 
   // 9. Booking enquiry saved
   await go("/book");
@@ -528,7 +549,8 @@ try {
   check("Enquiry shows in staff admin", (await bodyText()).includes("Enquiry Tester"));
 
   // 9b. More than two sarees fit in the bag (stock no longer starts at 1–3)
-  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.stock["ikat-silk-saree-std"] = 20; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); localStorage.setItem("telanganam_cart_v1", "[]"); })()`);
+  await setCount("ikat-silk-saree-std", 20);
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
   await go("/shop/ikat-silk-saree");
   for (let i = 0; i < 5; i++) { await evaluate(`document.querySelector('button[aria-label="Increase quantity"]')?.click()`); await sleep(80); }
   await clickText("Add to bag"); await sleep(400);
@@ -536,12 +558,12 @@ try {
   check("Six sarees go in the bag", sareeQty === 6, `${sareeQty} in bag`);
 
   // 9c. The bag stops at stock and says so when stock drops
-  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.stock["ikat-silk-saree-std"] = 7; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); })()`);
+  await setCount("ikat-silk-saree-std", 7);
   await go("/cart");
   for (let i = 0; i < 3; i++) { await evaluate(`document.querySelector('button[aria-label^="Increase quantity of"]')?.click()`); await sleep(120); }
   const capped = (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1"))`))[0]?.qty;
   check("Bag + button stops at the stock (7)", capped === 7, `${capped} in bag`);
-  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.stock["ikat-silk-saree-std"] = 2; localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); window.dispatchEvent(new Event("telanganam-store-updated")); })()`);
+  await setCount("ikat-silk-saree-std", 2);
   await go("/cart");
   check("Bag says Only 2 left when stock drops", (await bodyText()).includes("Only 2 left."));
   await clickText("Change to 2"); await sleep(300);
@@ -554,10 +576,9 @@ try {
   check("WELCOME10 refused for a mobile that already used it", (await bodyText()).includes("already been used with this mobile number"));
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
 
-  // 9e. An order left unpaid past the payment window is cancelled and its stock goes back
+  // 9e. An order left unpaid past the payment window is cancelled on the customer's device
   await evaluate(`(() => {
     const s = JSON.parse(localStorage.getItem("telanganam_store_v1"));
-    s.stock["ikat-silk-saree-std"] = 5;
     s.orders.push({ number: "TLG-OLD-UNPAID", createdAt: new Date(Date.now() - 25 * 3600e3).toISOString(),
       customer: { name: "Old", phone: "9000000000", email: "", address: "x", city: "Hyderabad", state: "Telangana", pincode: "500038", zone: "hyderabad" },
       giftNote: "", items: [{ productId: "ikat-silk-saree", slug: "ikat-silk-saree", variantId: "ikat-silk-saree-std", name: "Saree", te: "", image: "", variantLabel: "", sku: "", hsn: "5007", gstRate: 5, qty: 2, unitPrice: 12500, batches: [] }],
@@ -567,7 +588,7 @@ try {
   await go("/admin/orders");
   await sleep(500);
   const stale = (await store()).orders.find((o) => o.number === "TLG-OLD-UNPAID");
-  check("Unpaid order cancelled after 24 hours, stock back", stale?.status === "cancelled" && (await store()).stock["ikat-silk-saree-std"] === 7, `${stale?.status}, stock ${(await store()).stock["ikat-silk-saree-std"]}`);
+  check("Unpaid order cancelled after 24 hours", stale?.status === "cancelled", stale?.status);
 
   // 9f. Desktop header (one white row): search, mega panel, Escape, pinned
   await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
@@ -746,7 +767,10 @@ try {
     await dropOrders();
     // An order of its own: the one above has shipped
     const cancelNo = orderNo.replace(/[A-Z0-9]{3}$/, "ZZZ");
+    const packs = async () => (await stockCounts())["mutton-masala-100g"];
+    const packsBefore = await packs();
     const { token: cancelLink } = await placeDirect(cancelNo);
+    const packsHeld = await packs();
     await fake([{ match: "/api/order-request", status: 503, body: { ok: false } }]);
     await go(`/track?r=${cancelLink}`);
     await waitFor("Cancel this order");
@@ -759,6 +783,7 @@ try {
     const done = await waitFor("your cancellation has reached us");
     const cancelled = (await store()).orders.find((o) => o.number === cancelNo);
     check("Customer cancels from the tracking link", done.includes("your cancellation has reached us") && !done.includes("Cancel this order") && cancelled?.status === "cancelled", cancelled?.status ?? "not saved");
+    check("The cancelled order's pack goes back into stock", packsHeld === packsBefore - 1 && (await packs()) === packsBefore, `${packsBefore} → ${packsHeld} → ${await packs()}`);
     const inbox = await (await fetch(BASE + "/api/staff/inbox", { headers: { "x-staff-key": STAFF_KEY } })).json();
     check("The cancellation is in the shop's inbox", inbox.requests?.some((r) => r.payload.number === cancelNo && r.payload.type === "cancel" && r.payload.verified === true), (inbox.requests?.length ?? "no") + " request(s)");
     // A page left open while staff send the parcel still has its cancel button
@@ -782,7 +807,8 @@ try {
   await evaluate(`localStorage.setItem("telanganam_store_v1", ${JSON.stringify(savedStore)})`);
   // Bag with a withdrawn item, a repeated line and broken entries
   // A saree with stock set here, so earlier steps can't have sold it out
-  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.stock["ikat-silk-saree-std"] = 20; s.hiddenProducts = s.hiddenProducts.filter((p) => p !== "ikat-silk-saree"); localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); })()`);
+  await setCount("ikat-silk-saree-std", 20);
+  await evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1")); s.hiddenProducts = s.hiddenProducts.filter((p) => p !== "ikat-silk-saree"); localStorage.setItem("telanganam_store_v1", JSON.stringify(s)); })()`);
   const saree = (await store()).priceOverrides?.["ikat-silk-saree-std"] ?? 12500;
   await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([
     { productId: "ikat-silk-saree", slug: "ikat-silk-saree", name: "Pochampally Ikat Silk Saree", te: "", image: "/images/ikat-silk-saree.jpg", variantId: "ikat-silk-saree-std", variantLabel: "6.2 m", unitLabel: "saree", price: 12500, qty: 2 },
@@ -800,6 +826,47 @@ try {
   const heart = await evaluate(`document.querySelector('header a[aria-label^="Wishlist"]')?.getAttribute("aria-label")`);
   check("Wishlist count leaves out products no longer sold", heart === "Wishlist, 1 item", heart);
   await evaluate(`localStorage.setItem("telanganam_wishlist_v1", "[]")`);
+
+  // 9i2. The last packs go to someone else while checkout is open
+  await setCount("sakinalu-500g", 5);
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ variantId: "sakinalu-500g", qty: 3 }])); sessionStorage.removeItem("telanganam_checkout_key")`);
+  await go("/checkout");
+  await fill('input[autocomplete="name"]', "Late Test");
+  await fill('input[autocomplete="tel"]', "9876512345");
+  await fill('input[autocomplete="postal-code"]', "500038");
+  for (let i = 0; i < 40 && (await evaluate(`document.querySelector('input[autocomplete="address-level2"]')?.value`)) !== "Hyderabad"; i++) await sleep(250);
+  await fill('textarea[autocomplete="street-address"]', "Flat 9, Road 1");
+  await setCount("sakinalu-500g", 1);
+  const lateBefore = (await store()).orders.length;
+  await clickText("Place order");
+  await sleep(2500);
+  const lateText = await bodyText();
+  check("Checkout says what is left when stock went meanwhile, and keeps the bag", lateText.includes("Your order isn't placed") && lateText.includes("only 1 left") && (await store()).orders.length === lateBefore && (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1"))[0]?.qty`)) === 3 && (await stockCounts())["sakinalu-500g"] === 1, lateText.match(/Your order isn't placed[^\n]{0,120}/)?.[0] ?? "no message");
+  await setCount("sakinalu-500g", null);
+
+  // 9i3. The shop is not open yet ("Opening soon"): look, but no orders
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ variantId: "sakinalu-500g", qty: 1 }]))`);
+  await fake([{ match: "/api/stock", status: 200, body: { ok: true, open: false, counts: {} } }]);
+  await go("/shop/sakinalu");
+  await sleep(1000);
+  const closedProduct = await evaluate(`[...document.querySelectorAll("main button")].map((b) => ({ t: b.innerText.trim().toLowerCase(), off: b.disabled || b.getAttribute("aria-disabled") === "true" }))`);
+  check("While closed, the product page says Opening soon and can't add", closedProduct.some((b) => b.t === "opening soon" && b.off) && !closedProduct.some((b) => /^(add to bag|buy now)/.test(b.t)), JSON.stringify(closedProduct.map((b) => b.t)).slice(0, 200));
+  check("While closed, the page does not claim to be in stock", !/in stock/i.test(await bodyText()));
+  await go("/food");
+  await sleep(1000);
+  const closedCards = await evaluate(`[...document.querySelectorAll(".product-card .card-pill button")].map((b) => b.innerText.trim().toLowerCase() + "/" + b.getAttribute("aria-disabled"))`);
+  check("While closed, every product card says Opening soon", closedCards.length > 3 && closedCards.every((t) => t === "opening soon/true"), closedCards.slice(0, 3).join(", "));
+  await go("/cart");
+  await sleep(800);
+  const closedBag = await bodyText();
+  check("While closed, the bag is kept but has no way to order", closedBag.includes("We aren't taking orders yet") && closedBag.includes("Sakinalu") && (await evaluate(`document.querySelectorAll('main a[href="/checkout"]').length`)) === 0 && !/order on whatsapp/i.test(closedBag));
+  await go("/checkout");
+  await sleep(800);
+  check("While closed, checkout has no order form", (await bodyText()).includes("We aren't taking orders yet") && (await evaluate(`document.querySelectorAll("main form").length`)) === 0);
+  await fake([]);
+  await go("/shop/sakinalu");
+  await sleep(1000);
+  check("Once open again, Add to bag is back", /add to bag/i.test(await bodyText()) && !/opening soon/i.test(await bodyText()));
 
   // 9j. Checkout from outside India: postcode instead of PIN, phone with
   // country code, delivery charge confirmed later, no GST, "≈" prices

@@ -49,7 +49,7 @@ export function AdminWorkspaceHeader({
             Telangaanam Admin
           </h1>
           <p className="truncate text-[12px] leading-tight text-[#71717A]">
-            Orders are live. Products, bookings and coupons are still samples.
+            Orders and stock are live. Product details, bookings and coupons are still samples.
           </p>
         </div>
       </div>

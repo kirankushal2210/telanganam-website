@@ -185,15 +185,22 @@ async function postJson(url: string, body: unknown, timeoutMs: number): Promise<
   }
 }
 
-export type ReceiptResult = { ok: true; token: string } | { ok: false; error: string };
+// short: what is left of the sizes there wasn't enough of
+export type ReceiptResult = { ok: true; token: string } | { ok: false; error: string; closed?: boolean; short?: Record<string, number> };
 
 // Sends an order to the shop's server, which records it and seals it. Until
 // this says ok the shop has not received the order. The wait is longer than
 // the server's own 5-second limit for saving it.
 export async function requestReceipt(order: Order): Promise<ReceiptResult> {
   const res = await postJson("/api/receipt", receiptRequestFor(order), 12000);
-  const data = res?.data as { ok?: boolean; token?: string } | null;
+  const data = res?.data as { ok?: boolean; token?: string; error?: string; closed?: boolean; short?: Record<string, number> } | null;
   if (data?.ok && typeof data.token === "string") return { ok: true, token: data.token };
+  if (data?.closed) {
+    return { ok: false, closed: true, error: "Your order isn't placed: we are opening soon and not taking orders yet. Your bag is safe." };
+  }
+  if (res?.status === 409 && data?.short) {
+    return { ok: false, error: `Your order isn't placed. ${data.error ?? "Some items have just sold out."} Please change your bag and order again.`, short: data.short };
+  }
   return {
     ok: false,
     error:

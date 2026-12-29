@@ -5,6 +5,7 @@ import { orderRequestKey } from "@/lib/order-request";
 import { checkOrderRequest } from "@/lib/order-request-server";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
 import { receiptSecret } from "@/lib/receipt-server";
+import { returnStock } from "@/lib/stock-server";
 import { hasShipped } from "@/lib/staff-orders-server";
 
 /* A customer cancels an order or asks to return a handloom (POST
@@ -57,6 +58,8 @@ export async function POST(request: NextRequest) {
     console.error("[order-request] not kept in the inbox", v.number, v.type);
     return Response.json({ ok: false, error: "The request could not be saved." }, { status: 503, headers: NO_STORE });
   }
+  // The packs can be sold again. A bare order number only asks staff to look.
+  if (v.type === "cancel" && v.verified) await returnStock(v.number);
   alertShop(requestAlert(v, orderRequestKey(v)));
   return Response.json({ ok: true }, { headers: NO_STORE });
 }

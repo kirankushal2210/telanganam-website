@@ -5,13 +5,11 @@ import Link from "next/link";
 import {
   Copy,
   ExternalLink,
-  Minus,
   MoreHorizontal,
   Pencil,
   Plus,
   Search,
 } from "lucide-react";
-import { m } from "motion/react";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -32,10 +30,12 @@ import {
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { LedgerButton, SegmentedToggle } from "@/components/admin/LedgerPrimitives";
+import { StockCount, StockNotice, useStaffStock } from "@/components/admin/StockCount";
+import { findVariant } from "@/data/skus";
+import { useStore, lowStockLimit } from "@/lib/store/store";
 import { useAdminStore } from "@/context/AdminStoreContext";
 import {
   formatINR,
-  getStockStatus,
   type AdminProduct,
   type AdminVertical,
 } from "@/lib/admin-mock";
@@ -62,8 +62,17 @@ function priceRangeLabel(product: AdminProduct): string {
   return min === max ? formatINR(min) : `${formatINR(min)} – ${formatINR(max)}`;
 }
 
+// A size without a count is neither low nor sold out
+function sizeStatus(count: number | undefined, lowAt: number): "Low Stock" | "Out of Stock" | null {
+  if (count === undefined || count > lowAt) return null;
+  return count === 0 ? "Out of Stock" : "Low Stock";
+}
+
 export function ProductsIndex() {
-  const { products, toggleProductActive, duplicateProduct, adjustVariantStock } = useAdminStore();
+  const { products, toggleProductActive, duplicateProduct } = useAdminStore();
+  const stock = useStaffStock();
+  const { counts } = stock;
+  const shop = useStore();
   const [search, setSearch] = useState("");
   const [verticalFilter, setVerticalFilter] = useState<"All" | AdminVertical>("All");
   const [stockFilter, setStockFilter] = useState<StockFilter>("All");
@@ -72,9 +81,7 @@ export function ProductsIndex() {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
       if (verticalFilter !== "All" && p.vertical !== verticalFilter) return false;
-      const status = getStockStatus(p);
-      if (stockFilter === "Low Stock" && status !== "Low Stock") return false;
-      if (stockFilter === "Out of Stock" && status !== "Out of Stock") return false;
+      if (stockFilter !== "All" && !p.variants.some((v) => sizeStatus(counts[v.id], lowStockLimit(shop, v.id)) === stockFilter)) return false;
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -82,13 +89,13 @@ export function ProductsIndex() {
         p.variants.some((v) => v.sku.toLowerCase().includes(q))
       );
     });
-  }, [products, search, verticalFilter, stockFilter]);
+  }, [products, search, verticalFilter, stockFilter, counts, shop]);
 
   return (
     <div className="space-y-5">
       <PageHeader
         title="Products"
-        subtitle={`${products.length} catalog SKUs · Inline stock steppers sync live with the Loom Vault`}
+        subtitle={"Type how many packs of each size you can sell. The shop, every phone and every order use this count."}
         actions={
           <Link href="/admin/products/new">
             <LedgerButton variant="primary" size="md">
@@ -98,6 +105,8 @@ export function ProductsIndex() {
           </Link>
         }
       />
+
+      <StockNotice state={stock.state} />
 
       <div className="ledger-panel flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
@@ -161,12 +170,6 @@ export function ProductsIndex() {
               </TableRow>
             ) : (
               filtered.map((product) => {
-                const primaryVariant =
-                  product.variants.find((v) => v.isOneOfOne) ?? product.variants[0];
-                const totalStock = product.variants.reduce((sum, v) => sum + v.stock, 0);
-                const stockStatus = getStockStatus(product);
-                const isOneOfOne = product.variants.some((v) => v.isOneOfOne);
-
                 return (
                   <TableRow key={product.id} className="ledger-row group">
                     <TableCell className="px-4 py-2.5">
@@ -204,38 +207,24 @@ export function ProductsIndex() {
                       </div>
                     </TableCell>
                     <TableCell className="py-2.5">
-                      <div className="flex items-center gap-2">
-                        {primaryVariant ? (
-                          <div className="inline-flex items-center rounded-md border border-[#E6E2D8] bg-[#FAF8F4]">
-                            <m.button
-                              type="button"
-                              whileTap={{ scale: 0.88 }}
-                              onClick={() => adjustVariantStock(product.id, primaryVariant.id, -1)}
-                              aria-label={`Decrease stock for ${product.name}`}
-                              className="flex size-6 cursor-pointer items-center justify-center text-[#6B665E] hover:text-[#141311]"
-                            >
-                              <Minus className="size-3" />
-                            </m.button>
-                            <span className="ledger-mono min-w-[26px] text-center text-xs font-medium text-[#141311]">
-                              {totalStock}
-                            </span>
-                            <m.button
-                              type="button"
-                              whileTap={{ scale: 0.88 }}
-                              onClick={() => adjustVariantStock(product.id, primaryVariant.id, 1)}
-                              aria-label={`Increase stock for ${product.name}`}
-                              className="flex size-6 cursor-pointer items-center justify-center text-[#6B665E] hover:text-[#141311]"
-                            >
-                              <Plus className="size-3" />
-                            </m.button>
-                          </div>
-                        ) : null}
-                        {isOneOfOne ? (
-                          <StatusBadge status="1-of-1" />
-                        ) : stockStatus !== "In Stock" ? (
-                          <StatusBadge status={stockStatus} />
-                        ) : null}
-                      </div>
+                      <ul className="space-y-1.5">
+                        {product.variants.map((v) => {
+                          const status = sizeStatus(counts[v.id], lowStockLimit(shop, v.id));
+                          return (
+                            <li key={v.id} className="flex items-center gap-2">
+                              <span className="w-24 shrink-0 text-xs leading-snug whitespace-normal text-[#3A3631]">
+                                {v.label}
+                                {status ? <StatusBadge status={status} className="mt-0.5" /> : null}
+                              </span>
+                              {findVariant(v.id) ? (
+                                <StockCount variantId={v.id} name={`${product.name}, ${v.label}`} stock={stock} />
+                              ) : (
+                                <span className="text-xs text-[#8A8479]">Not in the shop yet</span>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
                     </TableCell>
                     <TableCell className="py-2.5">
                       <Switch
