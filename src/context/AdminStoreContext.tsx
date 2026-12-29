@@ -43,7 +43,6 @@ interface AdminStoreValue {
   toggleProductActive: (productId: string, active: boolean) => void;
   duplicateProduct: (productId: string) => AdminProduct | null;
   saveProduct: (product: AdminProduct) => void;
-  adjustVariantStock: (productId: string, variantId: string, delta: number) => void;
 
   updateBooking: (
     bookingId: string,
@@ -159,47 +158,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
     });
     toast.success(`Saved "${nextProduct.name}"`);
   }, []);
-
-  const adjustVariantStock = useCallback(
-    (productId: string, variantId: string, delta: number) => {
-      const product = products.find((p) => p.id === productId);
-      const variant = product?.variants.find((v) => v.id === variantId);
-      if (!product || !variant) return;
-
-      const prevStock = variant.stock;
-      const nextStock = Math.max(0, prevStock + delta);
-      if (nextStock === prevStock) return;
-
-      setProducts((list) =>
-        list.map((p) =>
-          p.id === productId
-            ? {
-                ...p,
-                variants: p.variants.map((v) => (v.id === variantId ? { ...v, stock: nextStock } : v)),
-              }
-            : p,
-        ),
-      );
-
-      toast.success(`${product.name} (${variant.label}) stock: ${nextStock}`, {
-        action: {
-          label: "Undo",
-          onClick: () =>
-            setProducts((list) =>
-              list.map((p) =>
-                p.id === productId
-                  ? {
-                      ...p,
-                      variants: p.variants.map((v) => (v.id === variantId ? { ...v, stock: prevStock } : v)),
-                    }
-                  : p,
-              ),
-            ),
-        },
-      });
-    },
-    [products],
-  );
 
   const updateBooking = useCallback(
     (
@@ -333,7 +291,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       toggleProductActive,
       duplicateProduct,
       saveProduct,
-      adjustVariantStock,
       updateBooking,
       toggleCouponActive,
       createCoupon,
@@ -357,7 +314,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       toggleProductActive,
       duplicateProduct,
       saveProduct,
-      adjustVariantStock,
       updateBooking,
       toggleCouponActive,
       createCoupon,

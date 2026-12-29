@@ -13,7 +13,6 @@ import {
   effectivePrice,
   isHidden,
   readStore,
-  sellableBatches,
   updateStore,
 } from "@/lib/store/store";
 import type {
@@ -104,7 +103,8 @@ export function priceBag(state: StoreState, lines: BagLine[]) {
     } else if (typeof price !== "number") {
       problem = "Price to be confirmed; please order this on WhatsApp.";
     } else {
-      const available = availableQty(state, line.variantId) ?? 0;
+      // Not known yet: the server checks when the order is placed
+      const available = availableQty(state, line.variantId) ?? Number.POSITIVE_INFINITY;
       if (available <= 0) problem = "Sold out.";
       else if (line.qty > available) problem = `Only ${available} left.`;
       else if (line.qty > SITE_CONFIG.maxQtyPerLine) {
@@ -182,25 +182,9 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
   }
   const shipping = deliveryFee(bag.subtotal - discount, input.customer.zone);
 
-  // Take stock: food from the oldest sellable batches first
-  const batches = state.batches.map((b) => ({ ...b }));
-  const stock = { ...state.stock };
+  // The server takes the packs out of stock (POST /api/receipt)
   const items: OrderItem[] = bag.lines.map((line) => {
     const { product, variant, meta } = findVariant(line.variantId)!;
-    const picked: OrderItem["batches"] = [];
-    if (meta.isFood) {
-      let need = line.qty;
-      for (const b of sellableBatches({ ...state, batches }, line.variantId)) {
-        if (need <= 0) break;
-        const live = batches.find((x) => x.id === b.id)!;
-        const take = Math.min(need, live.qty);
-        live.qty -= take;
-        need -= take;
-        picked.push({ code: live.code, qty: take, bestBefore: live.bestBefore });
-      }
-    } else {
-      stock[line.variantId] = (stock[line.variantId] ?? 0) - line.qty;
-    }
     return {
       productId: product.id,
       slug: product.slug,
@@ -214,7 +198,7 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
       gstRate: meta.gstRate,
       qty: line.qty,
       unitPrice: line.unitPrice,
-      batches: picked,
+      batches: [],
     };
   });
 
@@ -258,8 +242,6 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
 
   updateStore((s) => ({
     ...s,
-    batches,
-    stock,
     orders: [order, ...s.orders],
     coupons: couponCode
       ? s.coupons.map((c) => (c.code === couponCode ? { ...c, used: c.used + 1 } : c))
@@ -270,7 +252,7 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
 }
 
 // The server never confirmed this order, so it is not an order: take it off
-// this device and put its stock and coupon back
+// this device and put its coupon back
 export function discardUnsentOrder(number: string) {
   if (!cancelOrder(number, "system")) return;
   updateStore((s) => ({ ...s, orders: s.orders.filter((o) => o.number !== number) }));
@@ -284,9 +266,7 @@ export function setOrderReceipt(number: string, token: string) {
   }));
 }
 
-// Adds a customer's order from their tracking link to this device (staff).
-// Stock is not changed here: the items left the customer's own browser's
-// stock count, which staff don't share until the database is connected.
+// Adds a customer's order from their tracking link to this device (staff)
 export function importOrder(order: Order, from = "the customer's tracking link"): { ok: true; added: boolean } {
   const state = readStore();
   if (state.orders.some((o) => o.number === order.number)) return { ok: true, added: false };
@@ -305,8 +285,7 @@ export function importOrder(order: Order, from = "the customer's tracking link")
 }
 
 // Adds the customer's own order to this device from its tracking link, as it
-// was placed, so a cancellation made from the link is remembered here. Stock
-// is not changed: the items left the stock count of the browser that ordered.
+// was placed, so a cancellation made from the link is remembered here
 export function keepLinkedOrder(order: Order) {
   if (readStore().orders.some((o) => o.number === order.number)) return;
   updateStore((s) => ({ ...s, orders: [order, ...s.orders] }));
@@ -316,7 +295,7 @@ export function keepLinkedOrder(order: Order) {
 export function applyOrderNews(number: string, news: OrderNews) {
   const mine = findOrder(readStore(), number);
   if (!mine || !news.changed) return;
-  // Puts back the stock and coupon this device had set aside
+  // Puts back the coupon this device had used
   if (news.status === "cancelled") cancelOrder(mine.number, "system", "", Boolean(mine.checkoutKey));
   changeOrder(mine.number, (o) => withNews(o, news));
 }
@@ -362,38 +341,22 @@ export const STATUS_LABEL: Record<OrderStatus, string> = {
 
 export const canCancel = (o: Order) => o.status === "placed" || o.status === "packed";
 
-// Cancelling puts the stock back; food goes back into the batch it came from
-// restock: false for an order that was not placed on this device (it came
-// from a tracking link), whose items and coupon never left this device's counts
+// Marks this device's copy; the server puts the stock back.
+// placedHere: false for an order from a tracking link, whose coupon was not
+// used on this device
 export function cancelOrder(
   number: string,
   by: "customer" | "staff" | "system",
   reason = "",
-  restock = true,
+  placedHere = true,
 ) {
   const state = readStore();
   const order = findOrder(state, number);
   if (!order || !canCancel(order)) return false;
-  const batches = state.batches.map((b) => ({ ...b }));
-  const stock = { ...state.stock };
-  for (const item of restock ? order.items : []) {
-    if (item.batches.length > 0) {
-      for (const picked of item.batches) {
-        const b = batches.find(
-          (x) => x.variantId === item.variantId && x.code === picked.code,
-        );
-        if (b) b.qty += picked.qty;
-      }
-    } else {
-      stock[item.variantId] = (stock[item.variantId] ?? 0) + item.qty;
-    }
-  }
   updateStore((s) => ({
     ...s,
-    batches,
-    stock,
     // The coupon can be used again
-    coupons: restock && order.couponCode
+    coupons: placedHere && order.couponCode
       ? s.coupons.map((c) =>
           c.code === order.couponCode ? { ...c, used: Math.max(0, c.used - 1) } : c,
         )
@@ -519,22 +482,13 @@ export function decideReturn(number: string, approve: boolean, note = "") {
 }
 
 // Staff checked the piece: a paid order becomes "Refund due"; handlooms go
-// back into stock only when staff say they can be sold again
+// back on sale only when staff add them to the count in Admin > Products
 export function receiveReturn(number: string, restock: boolean) {
   const state = readStore();
   const order = findOrder(state, number);
   if (!order || !order.returnRequest || returnStatus(order) !== "approved") return;
-  const stock = { ...state.stock };
-  if (restock) {
-    for (const item of order.items) {
-      if (findVariant(item.variantId)?.product.category === "handlooms") {
-        stock[item.variantId] = (stock[item.variantId] ?? 0) + item.qty;
-      }
-    }
-  }
   updateStore((s) => ({
     ...s,
-    stock,
     orders: s.orders.map((o) =>
       o.number === number && o.returnRequest
         ? logged(
@@ -558,8 +512,8 @@ export function paymentDeadline(o: Order) {
   return new Date(Date.parse(o.createdAt) + SITE_CONFIG.paymentWindowHours * 3_600_000);
 }
 
-// Cancels orders still unpaid after the payment window, so their stock goes
-// back. Runs when the site opens; the database will run it on a timer.
+// Cancels this device's orders still unpaid after the payment window. Runs
+// when the site opens. The shop's copy, and its stock, wait for staff.
 export function expireUnpaidOrders(now = Date.now()) {
   const state = readStore();
   if (!state.ready) return 0;

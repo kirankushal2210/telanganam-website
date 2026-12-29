@@ -96,12 +96,13 @@ function memory(): KvBackend {
   };
 }
 
+// Both settings together, so it can't be switched on by accident on the live site
+export const memoryAllowed = () => process.env.REVIEWS_STORE === "memory" && process.env.REVIEWS_ALLOW_MEMORY === "1";
+
 export function kvBackend(): KvBackend | null {
   const real = upstash();
   if (real) return real;
-  // Both settings together, so it can't be switched on by accident on the live site
-  if (process.env.REVIEWS_STORE === "memory" && process.env.REVIEWS_ALLOW_MEMORY === "1") return memory();
-  return null;
+  return memoryAllowed() ? memory() : null;
 }
 
 export const kvConnected = () => kvBackend() !== null;

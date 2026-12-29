@@ -15,7 +15,8 @@ import { CheckoutSteps } from "@/components/shop/CheckoutSteps";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { FreeDeliveryMeter } from "@/components/shop/FreeDeliveryMeter";
-import { useHiddenProducts } from "@/lib/store/hooks";
+import { OpeningSoon } from "@/components/shop/OpeningSoon";
+import { useHiddenProducts, useShopClosed } from "@/lib/store/hooks";
 import { BagIcon, MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useOnlinePayment } from "@/lib/payments/client";
 import { LoadingLine } from "@/components/ui/Notice";
@@ -36,6 +37,7 @@ export default function CartPage() {
   const { remove, notice: removedNotice } = useUndoableRemove();
   const online = useOnlinePayment();
   const hidden = useHiddenProducts();
+  const closed = useShopClosed();
   // The bag lives in this browser, so the server can't render it: show a
   // loading line until the page is running in the browser
   const inBrowser = useSyncExternalStore(noop, () => true, () => false);
@@ -65,8 +67,8 @@ export default function CartPage() {
       io.disconnect();
       setButtonOutOfView(false);
     };
-  }, [hasItems]);
-  const showBar = hasItems && isPhone && buttonOutOfView;
+  }, [hasItems, closed]);
+  const showBar = hasItems && !closed && isPhone && buttonOutOfView;
   // Focused controls scroll clear of the bar while it shows (spec §0 Focus)
   usePinnedBarPadding(barRef, showBar);
 
@@ -309,11 +311,14 @@ export default function CartPage() {
               <p className="text-sm font-medium text-[var(--semantic-error)]">Sold-out and withdrawn items, and anything above the stock left, are not in this total.</p>
             ) : null}
             <p className="text-sm text-[var(--text-muted)] leading-relaxed">
-              {online?.enabled
+              {closed
+                ? "Prices include GST."
+                : online?.enabled
                 ? "Prices include GST. Pay by UPI, card or net banking at checkout."
                 : "Prices include GST. There is no online payment yet: after you place the order, our team confirms it and sends a UPI payment link."}
             </p>
 
+            {closed ? <OpeningSoon /> : (<>
             <ButtonLink ref={checkoutRef} href="/checkout" variant="primary" size="lg" full>
               {checkoutLabel}
             </ButtonLink>
@@ -337,12 +342,13 @@ export default function CartPage() {
             >
               <span>Order on WhatsApp instead</span>
             </Button>
+            </>)}
           </aside>
         </div>
       )}
 
       {/* Phone checkout bar; the page keeps room for it (max-lg:pb-28) */}
-      {hasItems ? (
+      {hasItems && !closed ? (
         <div
           ref={barRef}
           aria-hidden={!showBar}

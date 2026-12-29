@@ -2,10 +2,13 @@ import type { NextRequest } from "next/server";
 import { checkReceiptRequest, receiptSecret, seal } from "@/lib/receipt-server";
 import { alertShop, orderAlert } from "@/lib/alerts";
 import { keepInInbox } from "@/lib/inbox";
+import { shopOpen } from "@/lib/shop-open";
+import { shortText, takeStock } from "@/lib/stock-server";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
 
 /* Seals a just-placed order into a tracking link (see lib/receipt.ts). The
-   server checks the order, prices it again from the catalogue, records the
+   server checks the order, prices it again from the catalogue, takes its
+   packs out of stock (or says what is sold out, and nothing is placed), records the
    order in the server log and the shop's inbox (lib/inbox.ts), and returns
    the sealed token. */
 
@@ -14,6 +17,9 @@ const tooMany = rateLimiter(20, 10 * 60 * 1000);
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(request: NextRequest) {
+  if (!shopOpen()) {
+    return Response.json({ ok: false, closed: true, error: "We are opening soon and not taking orders yet." }, { status: 403, headers: NO_STORE });
+  }
   const secret = receiptSecret();
   if (!secret) {
     return Response.json({ ok: false, error: "Tracking links are not set up on the server yet." }, { status: 503, headers: NO_STORE });
@@ -36,6 +42,13 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: false, error: checked.error }, { status: 422, headers: NO_STORE });
   }
   const p = checked.payload;
+  const stock = await takeStock(p.number, p.items);
+  if (!stock.ok) {
+    return Response.json(
+      { ok: false, error: `Not enough left. ${shortText(stock.short)}.`, short: stock.short },
+      { status: 409, headers: NO_STORE },
+    );
+  }
   console.info(
     "[order]",
     JSON.stringify({ number: p.number, createdAt: p.createdAt, total: p.total, check: p.check, serverTotal: p.serverTotal, customer: p.customer, items: p.items, couponCode: p.couponCode }),

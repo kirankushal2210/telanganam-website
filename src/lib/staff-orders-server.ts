@@ -2,6 +2,7 @@ import { changeInInbox, findInInbox, readInbox, type InboxRow } from "@/lib/inbo
 import { INDIA, countryName } from "@/lib/international";
 import { orderRequestRef, type OrderRequestRecord } from "@/lib/order-request";
 import { orderFromReceipt, type OrderNews, type ReceiptPayload } from "@/lib/receipt";
+import { returnStock, shortText, takeStock } from "@/lib/stock-server";
 import { NEW_ORDER, changeOrderProgress, historyForCustomer, withCustomerCancel, type OrderChange, type OrderProgress, type StaffOrder } from "@/lib/staff-orders";
 
 /* Server side of Admin > Orders: the orders customers placed, from the shop's
@@ -97,8 +98,25 @@ export async function changeStaffOrder(number: string, rev: number, change: Orde
   const cancelled = (await findInInbox("request", orderRequestRef(number, "cancel"))) !== null;
   const result = changeOrderProgress(withCustomerCancel(saved, cancelled), change, now.toISOString());
   if (!result.ok) return { ok: false, status: 422, error: result.error };
+  // Cancelling puts the packs back; undoing that takes them again, if they
+  // are still there
+  const wasOff = withCustomerCancel(saved, cancelled).status === "cancelled";
+  const isOff = withCustomerCancel(result.progress, cancelled).status === "cancelled";
+  if (wasOff && !isOff) {
+    const stock = await takeStock(number, kept.receipt.items, true);
+    if (!stock.ok) return { ok: false, status: 422, error: `This order can't be brought back: its items have been sold since. ${shortText(stock.short)}.` };
+  }
   const outcome = await changeInInbox("order", number, { ...kept, staff: result.progress }, saved.rev);
-  if (outcome === "saved") return { ok: true };
+  if (outcome === "saved") {
+    if (isOff && !wasOff) await returnStock(number);
+    return { ok: true };
+  }
+  // Taken again but not saved: put them back, unless someone else has just
+  // brought the same order back
+  if (wasOff && !isOff) {
+    const latest = await findInInbox("order", number);
+    if (latest && withCustomerCancel(progressOf(latest.payload as KeptOrder), cancelled).status === "cancelled") await returnStock(number);
+  }
   return outcome === "changed" ? changedElsewhere : { ok: false, status: 503, error: "The change could not be saved. Please try again." };
 }
 

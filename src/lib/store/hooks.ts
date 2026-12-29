@@ -12,6 +12,8 @@ export interface VariantStock {
   // null until the browser copy has loaded (server render, first paint)
   available: number | null;
   soldOut: boolean;
+  // The shop takes no orders yet: "Opening soon"
+  closed: boolean;
   low: boolean;
   price: number | null;
 }
@@ -25,12 +27,19 @@ export function useVariantStock(
   return {
     available,
     soldOut: available !== null && available <= 0,
+    closed: available !== null && state.closed === true,
     low:
       available !== null &&
       available > 0 &&
       available <= lowStockLimit(state, variantId),
     price: effectivePrice(state, variantId, catalogPrice),
   };
+}
+
+// True once the server has said the shop takes no orders yet
+export function useShopClosed(): boolean {
+  const state = useStore();
+  return state.ready && state.stockKnown && state.closed === true;
 }
 
 // Product ids staff have taken off the site

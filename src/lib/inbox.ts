@@ -19,13 +19,14 @@ export interface InboxRow {
   payload: unknown;
 }
 
-function supabase(): { url: string; key: string } | null {
+export function database(): { url: string; key: string } | null {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "";
   const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
   return /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url) && key.length > 20 ? { url, key } : null;
 }
 
-async function rest(db: { url: string; key: string }, path: string, init: RequestInit = {}, timeoutMs = 5000) {
+// Asks the database over its web API; status is on the error it throws
+export async function rest(db: { url: string; key: string }, path: string, init: RequestInit = {}, timeoutMs = 5000) {
   // New "sb_secret_" keys go in apikey only; the older JWT key is also a bearer
   const auth: Record<string, string> = db.key.startsWith("sb_") ? {} : { Authorization: `Bearer ${db.key}` };
   const res = await fetch(`${db.url}/rest/v1/${path}`, {
@@ -34,14 +35,14 @@ async function rest(db: { url: string; key: string }, path: string, init: Reques
     cache: "no-store",
     signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`Inbox answered ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`Database answered ${res.status}`), { status: res.status });
   return res;
 }
 
 // true when it is safely kept. Never throws: a customer's order must not
 // fail because the inbox did; the caller logs the order as well.
 export async function keepInInbox(kind: InboxKind, ref: string, payload: unknown): Promise<boolean> {
-  const db = supabase();
+  const db = database();
   if (db) {
     try {
       await rest(db, "inbox?on_conflict=kind,ref", {
@@ -77,7 +78,7 @@ export async function keepInInbox(kind: InboxKind, ref: string, payload: unknown
 // their tracking link to open.
 let findFailureLogged = false;
 export async function findInInbox(kind: InboxKind, ref: string): Promise<InboxRow | null> {
-  const db = supabase();
+  const db = database();
   if (db) {
     try {
       const res = await rest(db, `inbox?select=ref,created_at,payload&kind=eq.${kind}&ref=eq.${encodeURIComponent(ref)}&limit=1`, {}, 2500);
@@ -104,7 +105,7 @@ export async function findInInbox(kind: InboxKind, ref: string): Promise<InboxRo
 // given (0: no staff change yet), so two people can't overwrite each other.
 // Never throws.
 export async function changeInInbox(kind: InboxKind, ref: string, payload: unknown, rev: number): Promise<"saved" | "changed" | "failed"> {
-  const db = supabase();
+  const db = database();
   try {
     if (db) {
       const same = `${encodeURIComponent("payload->staff->>rev")}=${rev === 0 ? "is.null" : `eq.${rev}`}`;
@@ -133,7 +134,7 @@ export async function changeInInbox(kind: InboxKind, ref: string, payload: unkno
 
 // Newest first; connected is false when there is nowhere to read from
 export async function readInbox(kind: InboxKind, limit = 200): Promise<{ connected: boolean; rows: InboxRow[] }> {
-  const db = supabase();
+  const db = database();
   if (db) {
     try {
       const res = await rest(db, `inbox?select=ref,created_at,payload&kind=eq.${kind}&order=created_at.desc&limit=${limit}`);
