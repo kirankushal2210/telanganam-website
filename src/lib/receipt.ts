@@ -2,14 +2,15 @@ import { findVariant } from "@/data/skus";
 import type { OrderRequestType } from "@/lib/order-request";
 import { SITE_URL } from "@/lib/site";
 import { computeTax } from "@/lib/store/tax";
-import type { DeliveryZone, Order, OrderItem } from "@/lib/store/types";
+import type { DeliveryZone, Order, OrderEvent, OrderItem, OrderStatus, PaymentStatus } from "@/lib/store/types";
 
 /* Order tracking links. When an order is placed, the server seals a copy of
    it (POST /api/receipt): the copy is encrypted with a key only the server
    holds, so the link can't be read or changed by anyone else. Opening the
    link (POST /api/receipt/open) shows the order on any phone or computer,
-   and lets staff add a customer's order to Admin > Orders. It is the order
-   as placed: later status changes need the shared database. */
+   and lets staff add a customer's order to Admin > Orders. The link itself
+   holds the order as placed; opening it also brings what has happened since
+   (OrderNews), from the shop's inbox. */
 
 export interface ReceiptPayload {
   v: 1;
@@ -125,6 +126,35 @@ export function orderFromReceipt(r: ReceiptPayload, token: string): Order {
   };
 }
 
+// What has happened to an order since it was placed, as its customer sees it
+export interface OrderNews {
+  // false: nothing yet, so the order is still as it was placed
+  changed: boolean;
+  status: OrderStatus;
+  payment: PaymentStatus;
+  courier: string;
+  awb: string;
+  history: OrderEvent[];
+  returnRequest: { at: string; reason: string } | null;
+}
+
+// The order with the shop's news in it
+export function withNews(o: Order, news: OrderNews): Order {
+  if (!news.changed) return o;
+  // Paid online on this device: the shop may not have marked it yet
+  const online = o.history.filter((h) => /^Payment received \(Razorpay/.test(h.text));
+  const paidHere = online.length > 0 && news.payment === "pending";
+  return {
+    ...o,
+    status: news.status,
+    payment: paidHere ? (news.status === "cancelled" ? "refund-due" : "paid") : news.payment,
+    courier: news.courier,
+    awb: news.awb,
+    history: [...o.history.slice(0, 1), ...[...online, ...news.history].sort((a, b) => a.at.localeCompare(b.at))],
+    returnRequest: o.returnRequest ?? (news.returnRequest ? { ...news.returnRequest, status: "requested" } : null),
+  };
+}
+
 export function trackingLink(token: string, base: string = SITE_URL): string {
   return `${base}/track?r=${token}`;
 }
@@ -173,7 +203,8 @@ export async function requestReceipt(order: Order): Promise<ReceiptResult> {
   };
 }
 
-export type OrderRequestResult = { ok: true } | { ok: false; error: string };
+// tooLate: the parcel has already left, so trying again won't help
+export type OrderRequestResult = { ok: true } | { ok: false; error: string; tooLate?: boolean };
 
 // Tells the shop's server that the customer cancels this order or asks to
 // return a handloom (lib/order-request.ts). Until this says ok the shop has
@@ -188,6 +219,7 @@ export async function sendOrderRequest(order: Order, type: OrderRequestType, rea
   );
   const data = res?.data as { ok?: boolean; error?: string } | null;
   if (data?.ok) return { ok: true };
+  if (res?.status === 409 && data?.error) return { ok: false, error: data.error, tooLate: true };
   const notYet = type === "cancel" ? "Your order isn't cancelled yet" : "Your return request isn't sent yet";
   return {
     ok: false,
@@ -202,17 +234,17 @@ export async function sendOrderRequest(order: Order, type: OrderRequestType, rea
 }
 
 export type OpenedReceipt =
-  // cancelRequestedAt: when the customer cancelled this order, on any device
-  | { ok: true; receipt: ReceiptPayload; cancelRequestedAt?: string }
+  // news is missing when the shop's inbox doesn't have the order or can't be
+  // read just now
+  | { ok: true; receipt: ReceiptPayload; news?: OrderNews }
   | { ok: false; error: string };
 
 export async function openReceipt(token: string): Promise<OpenedReceipt> {
   const res = await postJson("/api/receipt/open", { token }, 8000);
   if (!res) return { ok: false, error: "Our server could not be reached. Please try again in a moment." };
-  const data = res.data as { ok?: boolean; receipt?: ReceiptPayload; cancelRequestedAt?: unknown; error?: string } | null;
+  const data = res.data as { ok?: boolean; receipt?: ReceiptPayload; news?: OrderNews | null; error?: string } | null;
   if (data?.ok && data.receipt) {
-    const at = typeof data.cancelRequestedAt === "string" && !Number.isNaN(Date.parse(data.cancelRequestedAt)) ? data.cancelRequestedAt : undefined;
-    return { ok: true, receipt: data.receipt, ...(at ? { cancelRequestedAt: at } : {}) };
+    return { ok: true, receipt: data.receipt, ...(data.news ? { news: data.news } : {}) };
   }
   return { ok: false, error: data?.error ?? "This tracking link could not be opened." };
 }

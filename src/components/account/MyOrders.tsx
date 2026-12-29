@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ButtonLink } from "@/components/ui/Button";
 import { useStore } from "@/lib/store/store";
 import { STATUS_LABEL } from "@/lib/store/orders";
+import { useOrderNews } from "@/lib/store/useOrderNews";
 import { formatInr } from "@/lib/format";
 import { formatDateTime } from "@/lib/store/dates";
 
@@ -22,11 +23,11 @@ const PAYMENT: Record<string, string> = {
 export function MyOrders({ email }: { email: string }) {
   const state = useStore();
   const LINK = "font-medium text-[var(--text-primary)] underline underline-offset-4 hover:text-[var(--accent-text)]";
-  if (!state.ready) return <p className="mt-1 text-sm text-[var(--text-muted)]">Loading your orders…</p>;
-
   const mine = state.orders
     .filter((o) => o.customer.email.trim().toLowerCase() === email.trim().toLowerCase())
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  useOrderNews(state.ready ? mine : []);
+  if (!state.ready) return <p className="mt-1 text-sm text-[var(--text-muted)]">Loading your orders…</p>;
 
   if (mine.length === 0) {
     return (

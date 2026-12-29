@@ -6,6 +6,7 @@ import { findVariant } from "@/data/skus";
 import { countryName } from "@/lib/international";
 import { istDate } from "@/lib/store/dates";
 import { computeTax } from "@/lib/store/tax";
+import { withNews, type OrderNews } from "@/lib/receipt";
 import { couponDiscount, deliveryFee } from "@/lib/pricing";
 import {
   availableQty,
@@ -309,6 +310,15 @@ export function importOrder(order: Order, from = "the customer's tracking link")
 export function keepLinkedOrder(order: Order) {
   if (readStore().orders.some((o) => o.number === order.number)) return;
   updateStore((s) => ({ ...s, orders: [order, ...s.orders] }));
+}
+
+// Brings this device's copy of an order in line with the shop's server
+export function applyOrderNews(number: string, news: OrderNews) {
+  const mine = findOrder(readStore(), number);
+  if (!mine || !news.changed) return;
+  // Puts back the stock and coupon this device had set aside
+  if (news.status === "cancelled") cancelOrder(mine.number, "system", "", Boolean(mine.checkoutKey));
+  changeOrder(mine.number, (o) => withNews(o, news));
 }
 
 /* ---------- Finding and changing orders ---------- */

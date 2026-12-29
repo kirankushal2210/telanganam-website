@@ -126,6 +126,12 @@ async function go(path) {
   }
 }
 // The order as the website's server gives it to Admin
+// An order placed straight on the server, as the checkout page sends it
+async function placeDirect(number) {
+  const customer = { name: "Test Customer", phone: "9876543210", email: "", address: "Flat 4, Road 2", city: "Hyderabad", state: "Telangana", pincode: "500038", zone: "hyderabad" };
+  const body = { number, createdAt: new Date().toISOString(), customer, giftNote: "", items: [{ variantId: "mutton-masala-100g", qty: 1, unitPrice: 145 }], couponCode: null, discount: 0, shipping: 79, total: 224 };
+  return (await fetch(BASE + "/api/receipt", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
+}
 async function staffOrder(number) {
   const res = await fetch(BASE + "/api/staff/orders", { headers: { "x-staff-key": STAFF_KEY } });
   return (await res.json()).orders?.find((o) => o.number === number);
@@ -164,8 +170,9 @@ try {
     const msg = JSON.parse(ev.data);
     if (msg.id && pending.has(msg.id)) { pending.get(msg.id).resolve(msg.result ?? msg); pending.delete(msg.id); }
     if (msg.method === "Runtime.exceptionThrown") errors.push(msg.params.exceptionDetails.exception?.description?.split("\n")[0]);
-    // The server turning away a changed tracking link (tested on purpose) is expected
-    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open") && !(/status of 401/.test(msg.params.entry.text) && /\/api\/(newsletter|staff)$/.test(String(msg.params.entry.url || "")))) errors.push(msg.params.entry.text + (msg.params.entry.url ? " [" + msg.params.entry.url.replace(BASE, "").slice(0, 80) + "]" : ""));
+    // The server turning away a changed tracking link, or a cancel after the
+    // parcel left (tested on purpose), is expected
+    if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error" && !/status of 503/.test(msg.params.entry.text) && !String(msg.params.entry.url || "").includes("/api/receipt/open") && !(/status of 409/.test(msg.params.entry.text) && String(msg.params.entry.url || "").endsWith("/api/order-request")) && !(/status of 401/.test(msg.params.entry.text) && /\/api\/(newsletter|staff)$/.test(String(msg.params.entry.url || "")))) errors.push(msg.params.entry.text + (msg.params.entry.url ? " [" + msg.params.entry.url.replace(BASE, "").slice(0, 80) + "]" : ""));
     // Faked server answers (see fake() above), e.g. an India Post outage
     if (msg.method === "Fetch.requestPaused") {
       const hit = fakes.find((f) => msg.params.request.url.includes(f.match));
@@ -659,6 +666,13 @@ try {
   let linkText = "";
   for (let i = 0; i < 30 && !linkText.includes("opened from your tracking link"); i++) { await sleep(250); linkText = await bodyText(); }
   check("Tracking link opens the order on a device that never saw it", linkText.includes("opened from your tracking link") && linkText.includes(orderNo) && linkText.includes("Mutton Masala"), linkText.includes(orderNo) ? "found" : linkText.slice(0, 120));
+  if (LOCAL_RUN) {
+    // Staff shipped this order in step 5
+    check("The tracking link shows Shipped with its tracking number", linkText.includes("AWB123456") && linkText.includes("Payment received") && !linkText.includes("Awaiting payment"), linkText.match(/Sent with[^.]*/)?.[0]?.slice(0, 80) ?? "not shown");
+    check("A shipped order offers no cancel button", !linkText.includes("Cancel this order"));
+    const late = await fetch(BASE + "/api/order-request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "cancel", token: receipt }) });
+    check("The server refuses to cancel a shipped order", late.status === 409, "status " + late.status);
+  }
   const changedLink = receipt.slice(0, 30) + (receipt[30] === "A" ? "B" : "A") + receipt.slice(31);
   await go(`/track?r=${changedLink}`);
   let badText = "";
@@ -730,8 +744,11 @@ try {
   if (LOCAL_RUN) {
     const waitFor = async (words) => { let t = ""; for (let i = 0; i < 40 && !t.includes(words); i++) { await sleep(250); t = await bodyText(); } return t; };
     await dropOrders();
+    // An order of its own: the one above has shipped
+    const cancelNo = orderNo.replace(/[A-Z0-9]{3}$/, "ZZZ");
+    const { token: cancelLink } = await placeDirect(cancelNo);
     await fake([{ match: "/api/order-request", status: 503, body: { ok: false } }]);
-    await go(`/track?r=${receipt}`);
+    await go(`/track?r=${cancelLink}`);
     await waitFor("Cancel this order");
     await clickText("Cancel order"); await sleep(300);
     await clickText("Yes, cancel order");
@@ -740,14 +757,24 @@ try {
     await fake([]);
     await clickText("Yes, cancel order");
     const done = await waitFor("your cancellation has reached us");
-    const cancelled = (await store()).orders.find((o) => o.number === orderNo);
+    const cancelled = (await store()).orders.find((o) => o.number === cancelNo);
     check("Customer cancels from the tracking link", done.includes("your cancellation has reached us") && !done.includes("Cancel this order") && cancelled?.status === "cancelled", cancelled?.status ?? "not saved");
     const inbox = await (await fetch(BASE + "/api/staff/inbox", { headers: { "x-staff-key": STAFF_KEY } })).json();
-    check("The cancellation is in the shop's inbox", inbox.requests?.some((r) => r.payload.number === orderNo && r.payload.type === "cancel" && r.payload.verified === true), (inbox.requests?.length ?? "no") + " request(s)");
-    const late = await staffOrder(orderNo);
-    check("A cancel after the parcel left is a warning for staff", late?.status === "shipped" && Boolean(late.customerCancelledAt), late?.status ?? "not found");
+    check("The cancellation is in the shop's inbox", inbox.requests?.some((r) => r.payload.number === cancelNo && r.payload.type === "cancel" && r.payload.verified === true), (inbox.requests?.length ?? "no") + " request(s)");
+    // A page left open while staff send the parcel still has its cancel button
+    const openNo = orderNo.replace(/[A-Z0-9]{3}$/, "YYY");
+    const { token: openLink } = await placeDirect(openNo);
+    await go(`/track?r=${openLink}`);
+    await waitFor("Cancel this order");
+    for (const [rev, change] of [{ action: "paid" }, { action: "shipped", courier: "Ravi", awb: "" }].entries()) {
+      await fetch(BASE + "/api/staff/orders", { method: "POST", headers: { "x-staff-key": STAFF_KEY, "content-type": "application/json" }, body: JSON.stringify({ number: openNo, rev, ...change }) });
+    }
+    await clickText("Cancel order"); await sleep(300);
+    await clickText("Yes, cancel order");
+    const tooLate = await waitFor("Sent with Ravi");
+    check("Cancelling on a page left open says it was sent, and shows it", tooLate.includes("already been sent") && tooLate.includes("Sent with Ravi") && !tooLate.includes("Cancel this order"), (await staffOrder(openNo))?.status ?? "not found");
     await dropOrders();
-    await go(`/track?r=${receipt}`);
+    await go(`/track?r=${cancelLink}`);
     const elsewhere = await waitFor("You cancelled order");
     check("A cancelled unpaid order no longer asks for payment", elsewhere.includes("Nothing to pay") && !elsewhere.includes("Awaiting payment"));
     check("The link shows the order as cancelled on another device", elsewhere.includes("You cancelled order") && !elsewhere.includes("Cancel this order"));

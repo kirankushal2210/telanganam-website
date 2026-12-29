@@ -5,6 +5,7 @@ import { orderRequestKey } from "@/lib/order-request";
 import { checkOrderRequest } from "@/lib/order-request-server";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
 import { receiptSecret } from "@/lib/receipt-server";
+import { hasShipped } from "@/lib/staff-orders-server";
 
 /* A customer cancels an order or asks to return a handloom (POST
    /api/order-request, see lib/order-request.ts). The server checks which
@@ -43,6 +44,14 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: false, error: checked.error }, { status: checked.status, headers: NO_STORE });
   }
   const v = checked.value;
+  // Only told to someone holding the order's link: for a bare order number
+  // staff decide, and the answer gives nothing away
+  if (v.type === "cancel" && v.verified && (await hasShipped(v.number))) {
+    return Response.json(
+      { ok: false, error: "This order has already been sent, so it can't be cancelled." },
+      { status: 409, headers: NO_STORE },
+    );
+  }
   console.info("[order-request]", JSON.stringify(v));
   if (!(await keepInInbox("request", orderRequestKey(v), v))) {
     console.error("[order-request] not kept in the inbox", v.number, v.type);

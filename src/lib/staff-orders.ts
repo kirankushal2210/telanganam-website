@@ -58,6 +58,9 @@ export function allowedActions(p: OrderState): Exclude<OrderAction, "undo">[] {
   return p.status === "placed" ? ["packed", "shipped", "cancel"] : ["shipped", "cancel"];
 }
 
+const UNDONE = "Last change undone";
+const CANCELLED_BY_STAFF = "Cancelled by staff";
+
 export type ChangeResult = { ok: true; progress: OrderProgress } | { ok: false; error: string };
 
 export function changeOrderProgress(now: OrderProgress, change: OrderChange, at: string): ChangeResult {
@@ -66,7 +69,7 @@ export function changeOrderProgress(now: OrderProgress, change: OrderChange, at:
     if (!now.before) return { ok: false, error: "There is nothing to undo on this order." };
     return {
       ok: true,
-      progress: { ...now, ...now.before, rev: now.rev + 1, before: null, history: [...now.history, { at, text: "Last change undone" }] },
+      progress: { ...now, ...now.before, rev: now.rev + 1, before: null, history: [...now.history, { at, text: UNDONE }] },
     };
   }
   if (!allowedActions(now).includes(action)) {
@@ -105,7 +108,7 @@ export function changeOrderProgress(now: OrderProgress, change: OrderChange, at:
     case "cancel":
       next.status = "cancelled";
       next.payment = refundIfPaid(now.payment);
-      text = "Cancelled by staff";
+      text = CANCELLED_BY_STAFF;
       break;
     case "refunded":
       next.payment = "refunded";
@@ -113,6 +116,17 @@ export function changeOrderProgress(now: OrderProgress, change: OrderChange, at:
       break;
   }
   return { ok: true, progress: { ...next, rev: now.rev + 1, before: stateOf(now), history: [...now.history, { at, text }] } };
+}
+
+// What the customer reads of the history: a change staff took back, and the
+// taking back, are left out
+export function historyForCustomer(history: OrderProgress["history"]): OrderProgress["history"] {
+  const shown: OrderProgress["history"] = [];
+  for (const h of history) {
+    if (h.text === UNDONE) shown.pop();
+    else shown.push(h.text === CANCELLED_BY_STAFF ? { ...h, text: "Cancelled by our team" } : h);
+  }
+  return shown;
 }
 
 /* ---------- What Admin receives ---------- */

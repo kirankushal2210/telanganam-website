@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store/store";
 import { findOrder, markPaid, paymentDeadline } from "@/lib/store/orders";
+import { useOrderNews } from "@/lib/store/useOrderNews";
 import { formatDateTime } from "@/lib/store/dates";
 import { useCart } from "@/context/CartContext";
 import { formatInr } from "@/lib/format";
@@ -26,6 +27,7 @@ export function OrderConfirmedClient() {
   const state = useStore();
   const { dispatchWhatsApp } = useCart();
   const order = state.ready ? findOrder(state, number) : undefined;
+  useOrderNews([order]);
   const [copied, setCopied] = useState("");
   // When a payment is still due, Pay is the one primary button on the page
   const online = useOnlinePayment();
