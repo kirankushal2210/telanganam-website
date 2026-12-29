@@ -96,14 +96,14 @@ export function OrderView({ order }: { order: Order }) {
           <p className="text-[15px] text-[var(--text-primary)]">
             {order.courier ? (
               <>
-                Courier: <b>{order.courier}</b>
+                Sent with <b>{order.courier}</b>
               </>
             ) : (
               "Courier details coming soon"
             )}
             {order.awb ? (
               <>
-                {" "}· AWB <span className="font-mono">{order.awb}</span>
+                {" "}· Tracking number <span className="font-mono select-all">{order.awb}</span>
               </>
             ) : null}
           </p>

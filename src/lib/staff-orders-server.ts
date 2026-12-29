@@ -1,8 +1,8 @@
 import { changeInInbox, findInInbox, readInbox, type InboxRow } from "@/lib/inbox";
 import { INDIA, countryName } from "@/lib/international";
 import { orderRequestRef, type OrderRequestRecord } from "@/lib/order-request";
-import { orderFromReceipt, type ReceiptPayload } from "@/lib/receipt";
-import { NEW_ORDER, changeOrderProgress, withCustomerCancel, type OrderChange, type OrderProgress, type StaffOrder } from "@/lib/staff-orders";
+import { orderFromReceipt, type OrderNews, type ReceiptPayload } from "@/lib/receipt";
+import { NEW_ORDER, changeOrderProgress, historyForCustomer, withCustomerCancel, type OrderChange, type OrderProgress, type StaffOrder } from "@/lib/staff-orders";
 
 /* Server side of Admin > Orders: the orders customers placed, from the shop's
    inbox, joined with their cancel and return requests and with what staff
@@ -100,4 +100,39 @@ export async function changeStaffOrder(number: string, rev: number, change: Orde
   const outcome = await changeInInbox("order", number, { ...kept, staff: result.progress }, saved.rev);
   if (outcome === "saved") return { ok: true };
   return outcome === "changed" ? changedElsewhere : { ok: false, status: 503, error: "The change could not be saved. Please try again." };
+}
+
+/* ---------- The customer's side ---------- */
+
+// Whether the parcel has left, so the order can't be cancelled any more
+export async function hasShipped(number: string): Promise<boolean> {
+  const row = await findInInbox("order", number);
+  const status = (row?.payload as KeptOrder | null)?.staff?.status;
+  return status === "shipped" || status === "delivered";
+}
+
+// What the tracking link shows beyond the order as placed; null when the
+// inbox doesn't have the order or can't be read
+export async function newsForCustomer(number: string): Promise<OrderNews | null> {
+  const [row, cancelRow, returnRow] = await Promise.all([
+    findInInbox("order", number),
+    findInInbox("request", orderRequestRef(number, "cancel")),
+    findInInbox("request", orderRequestRef(number, "return")),
+  ]);
+  if (!row && !cancelRow) return null;
+  const p = withCustomerCancel({ ...NEW_ORDER, ...(row?.payload as KeptOrder | null)?.staff }, cancelRow !== null);
+  const back = returnRow ? (returnRow.payload as OrderRequestRecord) : null;
+  return {
+    changed: p.rev > 0 || cancelRow !== null || back !== null,
+    status: p.status,
+    payment: p.payment,
+    courier: p.courier,
+    awb: p.awb,
+    history: [
+      ...historyForCustomer(p.history).map((h) => ({ ...h, by: "staff" as const })),
+      ...(cancelRow ? [{ at: cancelRow.createdAt, text: p.status === "cancelled" ? "Cancelled by the customer" : "Asked to cancel after it was sent", by: "customer" as const }] : []),
+      ...(back ? [{ at: back.receivedAt, text: `Return requested${back.reason ? `: ${back.reason}` : ""}`, by: "customer" as const }] : []),
+    ].sort((a, b) => a.at.localeCompare(b.at)),
+    returnRequest: back ? { at: back.receivedAt, reason: back.reason } : null,
+  };
 }

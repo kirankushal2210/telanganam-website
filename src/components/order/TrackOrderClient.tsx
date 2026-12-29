@@ -3,8 +3,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { readStore, useStore } from "@/lib/store/store";
+import { useStore } from "@/lib/store/store";
 import {
+  applyOrderNews,
   canCancel,
   canRequestReturn,
   cancelOrder,
@@ -16,7 +17,8 @@ import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { OrderView } from "@/components/order/OrderView";
 import { normalisePhone } from "@/lib/validate";
 import { SITE_CONFIG } from "@/data/config";
-import { openReceipt, orderFromReceipt, sendOrderRequest } from "@/lib/receipt";
+import { useOrderNews } from "@/lib/store/useOrderNews";
+import { openReceipt, orderFromReceipt, sendOrderRequest, withNews } from "@/lib/receipt";
 import { formatDateTime } from "@/lib/store/dates";
 import type { Order } from "@/lib/store/types";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -26,7 +28,8 @@ import { LoadingLine, Notice } from "@/components/ui/Notice";
 type LinkState =
   | { status: "none" }
   | { status: "loading" }
-  | { status: "ok"; order: Order; issuedAt: string }
+  // upToDate: the shop's server said what has happened since it was placed
+  | { status: "ok"; order: Order; upToDate: boolean }
   | { status: "error"; error: string };
 
 // Fields: 48px, 16px text (.ui-field in globals.css)
@@ -54,6 +57,8 @@ export function TrackOrderClient() {
   const [returnError, setReturnError] = useState("");
   const [showReturn, setShowReturn] = useState(false);
   const [returnSentNo, setReturnSentNo] = useState("");
+  // The parcel had already left when the customer tried to cancel
+  const [tooLate, setTooLate] = useState<{ number: string; error: string } | null>(null);
   const numberRef = useRef<HTMLInputElement>(null);
   const phoneRef = useRef<HTMLInputElement>(null);
   const returnRef = useRef<HTMLTextAreaElement>(null);
@@ -67,9 +72,10 @@ export function TrackOrderClient() {
   });
 
   // A tracking link (?r=…) opens the order on any device: the server unseals
-  // it and the page shows the order as it was placed
+  // it and adds what has happened since. asked goes up to ask again.
   const token = params.get("r") ?? "";
   const [linked, setLinked] = useState<LinkState>(() => (token ? { status: "loading" } : { status: "none" }));
+  const [asked, setAsked] = useState(0);
   useEffect(() => {
     if (!token) return;
     let live = true;
@@ -79,25 +85,16 @@ export function TrackOrderClient() {
         setLinked({ status: "error", error: res.error });
         return;
       }
-      let opened = orderFromReceipt(res.receipt, token);
-      if (res.cancelRequestedAt) {
-        // The customer cancelled it, here or on another device: show that,
-        // and bring this device's own copy in line
-        opened = {
-          ...opened,
-          status: "cancelled",
-          history: [...opened.history, { at: res.cancelRequestedAt, text: "Cancelled by the customer", by: "customer" }],
-        };
-        const mine = readStore().orders.find((o) => o.number === opened.number);
-        if (mine) cancelOrder(mine.number, "customer", "", Boolean(mine.checkoutKey));
-      }
-      setLinked({ status: "ok", order: opened, issuedAt: res.receipt.issuedAt });
+      const placed = orderFromReceipt(res.receipt, token);
+      // This device's own copy, if it has one, gets the same news
+      if (res.news) applyOrderNews(placed.number, res.news);
+      setLinked({ status: "ok", order: res.news ? withNews(placed, res.news) : placed, upToDate: Boolean(res.news) });
     });
     return () => {
       live = false;
     };
-  }, [token]);
-  // The same order on this device has the latest status, so it wins
+  }, [token, asked]);
+  // The same order on this device has the same news and its own changes, so it wins
   const linkedLocal =
     linked.status === "ok" ? state.orders.find((o) => o.number === linked.order.number) : undefined;
 
@@ -106,6 +103,8 @@ export function TrackOrderClient() {
     ? findOrderForCustomer(state, looked.number, looked.phone)
     : linkedLocal;
   const linkedOnly = !order && linked.status === "ok" ? linked.order : undefined;
+  const upToDate = linked.status === "ok" && linked.upToDate;
+  useOrderNews(looked ? [order] : []);
 
   const handleTrack = (e: React.FormEvent) => {
     e.preventDefault();
@@ -139,6 +138,18 @@ export function TrackOrderClient() {
     setCancelFail("");
     const res = await sendOrderRequest(o, "cancel");
     setSending("");
+    if (!res.ok && res.tooLate) {
+      setConfirmCancel(false);
+      setTooLate({ number: o.number, error: res.error });
+      focusDone.current = true;
+      // Show where the parcel is now
+      if (o.receipt) {
+        const latest = await openReceipt(o.receipt);
+        if (latest.ok && latest.news) applyOrderNews(o.number, latest.news);
+      }
+      setAsked((n) => n + 1);
+      return;
+    }
     if (!res.ok) {
       setCancelFail(res.error);
       return;
@@ -150,7 +161,7 @@ export function TrackOrderClient() {
     focusDone.current = true;
   };
 
-  const sendReturn = async (o: Order) => {
+  const sendReturn = async (o: Order, fromLink: boolean) => {
     if (!returnReason.trim()) {
       setReturnError("Tell us what's wrong so we can help.");
       returnRef.current?.focus();
@@ -166,6 +177,7 @@ export function TrackOrderClient() {
       setReturnFail(res.error);
       return;
     }
+    if (fromLink) keepLinkedOrder(o);
     requestReturn(o.number, returnReason);
     setShowReturn(false);
     setReturnSentNo(o.number);
@@ -216,6 +228,65 @@ export function TrackOrderClient() {
       )}
     </div>
   );
+
+  const returnCard = (o: Order, fromLink: boolean) => (
+    <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
+      <h2 className="type-panel text-[var(--text-primary)]">Return a handloom item</h2>
+      <p className="mt-1 text-[15px] text-[var(--text-muted)]">
+        Handlooms can be returned unused, with tags and packing
+        {SITE_CONFIG.policies.returnWindowConfirmed ? `, within ${SITE_CONFIG.returnWindowDays} days of delivery` : ""}.
+        Food can&apos;t be returned.
+      </p>
+      {showReturn ? (
+        <div className="mt-4 grid gap-3">
+          <label className={LABEL}>
+            What&apos;s wrong with it? *
+            <textarea
+              ref={returnRef}
+              rows={3}
+              required
+              value={returnReason}
+              onChange={(e) => {
+                setReturnReason(e.target.value);
+                if (returnError && e.target.value.trim()) setReturnError("");
+              }}
+              aria-invalid={returnError ? true : undefined}
+              aria-describedby={returnError ? "return-err" : undefined}
+              className={INPUT}
+            />
+            <span id="return-hint" className={HINT}>
+              For example: a flaw in the weave, or the wrong length.
+            </span>
+            <FieldError id="return-err">{returnError}</FieldError>
+          </label>
+          {returnFail ? <Notice tone="error">{returnFail}</Notice> : null}
+          <Button
+            variant="primary"
+            size="md"
+            loading={sending === "return"}
+            loadingLabel="Sending…"
+            onClick={() => sendReturn(o, fromLink)}
+            className="w-fit"
+          >
+            Send return request
+          </Button>
+        </div>
+      ) : (
+        <Button variant="secondary" size="md" onClick={() => setShowReturn(true)} className="mt-4">
+          Request a return
+        </Button>
+      )}
+    </div>
+  );
+
+  const tooLateNotice = (o: Order) =>
+    tooLate?.number === o.number ? (
+      <div ref={doneRef} tabIndex={-1} className="max-w-[860px] rounded-[var(--radius-card)]">
+        <Notice tone="error">
+          {tooLate.error} To ask about it, <ContactUs /> with order number <span className="font-mono">{o.number}</span>.
+        </Notice>
+      </div>
+    ) : null;
 
   // Once an order shows, its own action is the one primary (review D17)
   const showingOrder = Boolean(order || linkedOnly);
@@ -288,34 +359,34 @@ export function TrackOrderClient() {
       ) : null}
       {linkedOnly ? (
         <div className="space-y-6">
+          {tooLateNotice(linkedOnly)}
           {linkedOnly.status === "cancelled" ? (
             <Notice tone="info" role="status" className="max-w-[860px]">
-              You cancelled order <span className="font-mono">{linkedOnly.number}</span> on{" "}
-              {formatDateTime(linkedOnly.history[linkedOnly.history.length - 1].at)}. Anything you paid will be refunded
-              to the same account.
+              <CancelledNote order={linkedOnly} />
+            </Notice>
+          ) : upToDate ? (
+            <Notice tone="info" role="status" className="max-w-[860px]">
+              This is your order, opened from your tracking link.
+              {canCancel(linkedOnly) ? " You can cancel it below until it ships." : ""} To ask about it, <ContactUs />{" "}
+              with order number <span className="font-mono">{linkedOnly.number}</span>.
             </Notice>
           ) : (
             <Notice tone="info" role="status" className="max-w-[860px]">
               This is your order as it was placed on {formatDateTime(linkedOnly.createdAt)}, opened from your tracking
-              link. You can cancel it below until it ships. For the latest status, or to change it,{" "}
-              {SITE_CONFIG.whatsapp ? (
-                "message us on WhatsApp"
-              ) : (
-                <Link href="/contact" className="underline underline-offset-4">
-                  contact us
-                </Link>
-              )}{" "}
-              with order number <span className="font-mono">{linkedOnly.number}</span>.
+              link. You can cancel it below until it ships. For the latest status, or to change it, <ContactUs /> with
+              order number <span className="font-mono">{linkedOnly.number}</span>.
             </Notice>
           )}
           <OrderView order={linkedOnly} />
           <ReviewLinks order={linkedOnly} token={token} />
           {canCancel(linkedOnly) ? cancelCard(linkedOnly, true) : null}
+          {canRequestReturn(linkedOnly) ? returnCard(linkedOnly, true) : null}
         </div>
       ) : null}
 
       {order ? (
         <div className="space-y-6">
+          {tooLateNotice(order)}
           {/* Success boxes (TR-5, TR-10) sit above the order; focus moves to
               them, so they carry no role */}
           {cancelledNo === order.number || returnSentNo === order.number ? (
@@ -338,58 +409,34 @@ export function TrackOrderClient() {
 
           {canCancel(order) ? cancelCard(order, false) : null}
 
-          {canRequestReturn(order) ? (
-            <div className="rounded-[var(--radius-card)] surface-card p-5 sm:p-6 max-w-[860px]">
-              <h2 className="type-panel text-[var(--text-primary)]">Return a handloom item</h2>
-              <p className="mt-1 text-[15px] text-[var(--text-muted)]">
-                Handlooms can be returned unused, with tags and packing
-                {SITE_CONFIG.policies.returnWindowConfirmed ? `, within ${SITE_CONFIG.returnWindowDays} days of delivery` : ""}.
-                Food can&apos;t be returned.
-              </p>
-              {showReturn ? (
-                <div className="mt-4 grid gap-3">
-                  <label className={LABEL}>
-                    What&apos;s wrong with it? *
-                    <textarea
-                      ref={returnRef}
-                      rows={3}
-                      required
-                      value={returnReason}
-                      onChange={(e) => {
-                        setReturnReason(e.target.value);
-                        if (returnError && e.target.value.trim()) setReturnError("");
-                      }}
-                      aria-invalid={returnError ? true : undefined}
-                      aria-describedby={returnError ? "return-err" : undefined}
-                      className={INPUT}
-                    />
-                    <span id="return-hint" className={HINT}>
-                      For example: a flaw in the weave, or the wrong length.
-                    </span>
-                    <FieldError id="return-err">{returnError}</FieldError>
-                  </label>
-                  {returnFail ? <Notice tone="error">{returnFail}</Notice> : null}
-                  <Button
-                    variant="primary"
-                    size="md"
-                    loading={sending === "return"}
-                    loadingLabel="Sending…"
-                    onClick={() => sendReturn(order)}
-                    className="w-fit"
-                  >
-                    Send return request
-                  </Button>
-                </div>
-              ) : (
-                <Button variant="secondary" size="md" onClick={() => setShowReturn(true)} className="mt-4">
-                  Request a return
-                </Button>
-              )}
-            </div>
-          ) : null}
+          {canRequestReturn(order) ? returnCard(order, false) : null}
         </div>
       ) : null}
     </div>
+    </>
+  );
+}
+
+function ContactUs() {
+  return SITE_CONFIG.whatsapp ? (
+    <>message us on WhatsApp</>
+  ) : (
+    <Link href="/contact" className="underline underline-offset-4">
+      contact us
+    </Link>
+  );
+}
+
+function CancelledNote({ order }: { order: Order }) {
+  const cancelled = order.history.find((h) => h.text.startsWith("Cancelled"));
+  return (
+    <>
+      {cancelled?.by === "customer" ? "You cancelled order " : "We cancelled order "}
+      <span className="font-mono">{order.number}</span>
+      {cancelled ? <> on {formatDateTime(cancelled.at)}</> : null}.{" "}
+      {order.payment === "refunded"
+        ? "Your refund has been sent to the same account."
+        : "Anything you paid will be refunded to the same account."}
     </>
   );
 }

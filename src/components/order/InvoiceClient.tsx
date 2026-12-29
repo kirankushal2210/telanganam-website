@@ -4,8 +4,9 @@ import React, { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { SITE_CONFIG } from "@/data/config";
 import { useStore } from "@/lib/store/store";
-import { findOrder } from "@/lib/store/orders";
-import { openReceipt, orderFromReceipt } from "@/lib/receipt";
+import { applyOrderNews, findOrder } from "@/lib/store/orders";
+import { useOrderNews } from "@/lib/store/useOrderNews";
+import { openReceipt, orderFromReceipt, withNews } from "@/lib/receipt";
 import { invoiceFor, type Invoice, type InvoiceLine } from "@/lib/invoice";
 import { formatDay } from "@/lib/store/dates";
 import { formatInrPaise } from "@/lib/format";
@@ -37,7 +38,13 @@ export function InvoiceClient() {
     let live = true;
     openReceipt(token).then((res) => {
       if (!live) return;
-      setLinked(res.ok ? { status: "ok", order: orderFromReceipt(res.receipt, token) } : { status: "error", error: res.error });
+      if (!res.ok) {
+        setLinked({ status: "error", error: res.error });
+        return;
+      }
+      const placed = orderFromReceipt(res.receipt, token);
+      if (res.news) applyOrderNews(placed.number, res.news);
+      setLinked({ status: "ok", order: res.news ? withNews(placed, res.news) : placed });
     });
     return () => {
       live = false;
@@ -52,10 +59,11 @@ export function InvoiceClient() {
     };
   }, []);
 
-  // The copy on this device knows whether it has been paid, so it wins
+  // The copy on this device has the same news and its own online payment, so it wins
   const linkedNumber = linked.status === "ok" ? linked.order.number : number;
   const local = state.ready && linkedNumber ? findOrder(state, linkedNumber) : undefined;
   const order = local ?? (linked.status === "ok" ? linked.order : undefined);
+  useOrderNews(token ? [] : [local]);
 
   if (!state.ready || (linked.status === "loading" && !local)) {
     return <p className="mx-auto max-w-[900px] px-4 sm:px-8 py-16 text-sm text-[var(--text-muted)]">Preparing your invoice…</p>;

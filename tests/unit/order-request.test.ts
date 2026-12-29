@@ -7,6 +7,7 @@ import { POST as sendRequest } from "@/app/api/order-request/route";
 import { POST as openLink } from "@/app/api/receipt/open/route";
 import { readInbox } from "@/lib/inbox";
 import { checkOrderRequest } from "@/lib/order-request-server";
+import type { OrderNews } from "@/lib/receipt";
 import { checkReceiptRequest, seal } from "@/lib/receipt-server";
 
 const SECRET = "test-secret-0123456789-abcdefghijklmnop";
@@ -41,15 +42,16 @@ function link(number: string, variantId = "mutton-masala-100g") {
 let ip = 0;
 const post = (route: (r: NextRequest) => Promise<Response>, body: unknown, from = `10.0.0.${++ip}`) =>
   route(new Request("http://localhost/", { method: "POST", headers: { "x-forwarded-for": from, "x-real-ip": from }, body: typeof body === "string" ? body : JSON.stringify(body) }) as NextRequest);
-const opened = async (token: string) => (await (await post(openLink, { token })).json()) as { ok: boolean; cancelRequestedAt?: string };
+const opened = async (token: string) => (await (await post(openLink, { token })).json()) as { ok: boolean; news: OrderNews | null };
 const requests = async (number: string) => (await readInbox("request")).rows.filter((r) => r.ref.startsWith(number));
 
 test("a cancel sent with the tracking link is kept, and the link then says so", async () => {
   const token = link("TLG-261201-101AAA");
-  assert.equal((await opened(token)).cancelRequestedAt, undefined);
+  assert.equal((await opened(token)).news, null);
   assert.equal((await post(sendRequest, { type: "cancel", token })).status, 200);
-  const at = (await opened(token)).cancelRequestedAt;
-  assert.ok(at && !Number.isNaN(Date.parse(at)));
+  const news = (await opened(token)).news;
+  assert.equal(news?.status, "cancelled");
+  assert.deepEqual(news.history.map((h) => [h.text, h.by, Number.isNaN(Date.parse(h.at))]), [["Cancelled by the customer", "customer", false]]);
   const [row] = await requests("TLG-261201-101AAA");
   const kept = row.payload as { verified: boolean; type: string; total: number; customer: { phone: string } };
   assert.deepEqual([kept.verified, kept.type, kept.total], [true, "cancel", 224]);
@@ -67,9 +69,9 @@ test("a guessed order number can't make an order look cancelled or block the rea
   const number = "TLG-261201-103AAA";
   const token = link(number);
   assert.equal((await post(sendRequest, { type: "cancel", number, phone: PHONE, name: "Someone" })).status, 200);
-  assert.equal((await opened(token)).cancelRequestedAt, undefined);
+  assert.equal((await opened(token)).news, null);
   await post(sendRequest, { type: "cancel", token });
-  assert.ok((await opened(token)).cancelRequestedAt);
+  assert.equal((await opened(token)).news?.status, "cancelled");
   assert.deepEqual((await requests(number)).map((r) => (r.payload as { verified: boolean }).verified).sort(), [false, true]);
 });
 
@@ -85,7 +87,7 @@ test("a return needs a reason and a handloom, and does not cancel the order", as
   assert.equal((await post(sendRequest, { type: "return", token: saree })).status, 422);
   assert.equal((await post(sendRequest, { type: "return", token: link("TLG-261201-106AAA"), reason: "Not for me" })).status, 422);
   assert.equal((await post(sendRequest, { type: "return", token: saree, reason: "A flaw in the weave" })).status, 200);
-  assert.equal((await opened(saree)).cancelRequestedAt, undefined);
+  assert.notEqual((await opened(saree)).news?.status, "cancelled");
 });
 
 test("bad requests are refused", async () => {

@@ -4,8 +4,11 @@ import { afterEach, beforeEach, test } from "node:test";
 import assert from "node:assert/strict";
 import type { NextRequest } from "next/server";
 import { POST as placeOrder } from "@/app/api/receipt/route";
+import { POST as sendRequest } from "@/app/api/order-request/route";
+import { POST as openLink } from "@/app/api/receipt/open/route";
 import { GET, POST } from "@/app/api/staff/orders/route";
 import { keepInInbox, readInbox } from "@/lib/inbox";
+import { orderFromReceipt, withNews, type OrderNews, type ReceiptPayload } from "@/lib/receipt";
 import type { OrderRequestRecord } from "@/lib/order-request";
 import { orderRequestKey } from "@/lib/order-request";
 import { STAFF_COOKIE, staffSession } from "@/lib/staff";
@@ -43,6 +46,15 @@ async function place(number: string) {
   });
   const res = await placeOrder(new Request("http://localhost/api/receipt", { method: "POST", headers: { "content-type": "application/json" }, body }) as unknown as NextRequest);
   assert.equal(res.status, 200);
+  return ((await res.json()) as { token: string }).token;
+}
+let ip = 0;
+const send = (route: (r: NextRequest) => Promise<Response>, body: unknown) =>
+  route(new Request("http://localhost/", { method: "POST", headers: { "x-forwarded-for": `10.1.0.${++ip}` }, body: JSON.stringify(body) }) as unknown as NextRequest);
+// What the customer sees when they open their tracking link
+async function seen(token: string) {
+  const { receipt, news } = (await (await send(openLink, { token })).json()) as { receipt: ReceiptPayload; news: OrderNews };
+  return withNews(orderFromReceipt(receipt, token), news);
 }
 const ask = (number: string, type: "cancel" | "return", verified = true) => {
   const r: OrderRequestRecord = { type, number, receivedAt: new Date().toISOString(), reason: type === "return" ? "A flaw" : "", verified, customer: { name: "Asha", phone: PHONE }, total: 224, items: [] };
@@ -165,6 +177,56 @@ test("customers are counted by mobile, without cancelled orders", async () => {
   await step(b, { action: "cancel" });
   const [c, ...rest] = customersFrom([await order(a), await order(b)]);
   assert.deepEqual([rest.length, c.orders, c.paid], [0, 1, 224]);
+});
+
+test("the tracking link shows the customer what staff have done", async () => {
+  const n = "TLG-261228-212AAA";
+  const token = await place(n);
+  const fresh = await seen(token);
+  assert.deepEqual([fresh.status, fresh.payment, fresh.history.length], ["placed", "pending", 1]);
+  await step(n, { action: "paid" });
+  await step(n, { action: "packed" });
+  // A mistake taken back is not the customer's business
+  await step(n, { action: "cancel" });
+  await step(n, { action: "undo" });
+  await step(n, { action: "shipped", courier: "Delhivery", awb: "AWB7" });
+  const sent = await seen(token);
+  assert.deepEqual([sent.status, sent.payment, sent.courier, sent.awb], ["shipped", "paid", "Delhivery", "AWB7"]);
+  assert.deepEqual(sent.history.map((h) => h.text), ["Order placed, awaiting payment", "Payment received", "Packed", "Sent with Delhivery, tracking number AWB7"]);
+});
+
+test("an order that has left can't be cancelled by the customer; a packed one can", async () => {
+  const [gone, here] = ["TLG-261228-213AAA", "TLG-261228-214AAA"];
+  const [goneLink, hereLink] = [await place(gone), await place(here)];
+  for (const n of [gone, here]) await step(n, { action: "paid" });
+  await step(gone, { action: "shipped", courier: "Ravi" });
+  await step(here, { action: "packed" });
+  const refused = await send(sendRequest, { type: "cancel", token: goneLink });
+  assert.equal(refused.status, 409);
+  assert.match(((await refused.json()) as { error: string }).error, /already been sent/);
+  assert.equal((await order(gone)).customerCancelledAt, null);
+  assert.equal((await send(sendRequest, { type: "cancel", token: hereLink })).status, 200);
+  const o = await seen(hereLink);
+  assert.deepEqual([o.status, o.payment], ["cancelled", "refund-due"]);
+  await step(gone, { action: "delivered" });
+  assert.equal((await send(sendRequest, { type: "cancel", token: goneLink })).status, 409);
+});
+
+test("when the shop cancels, the customer reads who did it", async () => {
+  const n = "TLG-261228-215AAA";
+  const token = await place(n);
+  await step(n, { action: "cancel" });
+  const last = (await seen(token)).history.at(-1);
+  assert.deepEqual([last?.text, last?.by], ["Cancelled by our team", "staff"]);
+});
+
+test("a payment made online on this device is not hidden by older news", () => {
+  const paid = { at: AT, text: "Payment received (Razorpay pay_1)", by: "customer" as const };
+  const mine = { status: "placed", payment: "paid", history: [{ at: AT, text: "Order placed", by: "customer" }, paid], returnRequest: null } as unknown as Parameters<typeof withNews>[0];
+  const news: OrderNews = { changed: true, status: "cancelled", payment: "pending", courier: "", awb: "", history: [], returnRequest: null };
+  const o = withNews(mine, news);
+  assert.deepEqual([o.payment, o.history.length], ["refund-due", 2]);
+  assert.equal(withNews(mine, { ...news, changed: false }), mine);
 });
 
 test("only signed-in staff can read or change orders", async () => {
