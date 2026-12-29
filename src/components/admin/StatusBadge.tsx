@@ -2,7 +2,6 @@ import React from "react";
 import { cn } from "cn";
 import type {
   AdminRole,
-  BookingStatus,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
@@ -14,7 +13,12 @@ type StatusKind =
   | PaymentMethod
   | PaymentStatus
   | StockStatus
-  | BookingStatus
+  | "New"
+  | "Called"
+  | "Quoted"
+  | "Confirmed"
+  | "Done"
+  | "Lost"
   | AdminRole
   | "Unpaid"
   | "Refund due"
@@ -47,8 +51,12 @@ const STYLE_MAP: Record<StatusKind, { text: string; dot: string; bg: string; bor
   "1-of-1": { text: "text-[#2C4A6E]", dot: "bg-[#2C4A6E]", bg: "bg-[#2C4A6E]/[0.08]", border: "border-[#2C4A6E]/25" },
 
   New: { text: "text-[#2C4A6E]", dot: "bg-[#2C4A6E]", bg: "bg-[#2C4A6E]/[0.08]", border: "border-[#2C4A6E]/25" },
+  Called: { text: "text-[#2C4A6E]", dot: "bg-[#2C4A6E]", bg: "bg-[#2C4A6E]/[0.08]", border: "border-[#2C4A6E]/25" },
   Quoted: { text: "text-[#8F6319]", dot: "bg-[#C58B2A]", bg: "bg-[#C58B2A]/[0.08]", border: "border-[#C58B2A]/25" },
   Confirmed: { text: "text-[#285943]", dot: "bg-[#285943]", bg: "bg-[#285943]/[0.08]", border: "border-[#285943]/25" },
+
+  Done: { text: "text-[#285943]", dot: "bg-[#285943]", bg: "bg-[#285943]/[0.08]", border: "border-[#285943]/25" },
+  Lost: { text: "text-[#6B665E]", dot: "bg-[#A8A298]", bg: "bg-[#EFECE5]", border: "border-[#E6E2D8]" },
 
   OWNER: { text: "text-[#F6F4EF]", dot: "bg-[#E6E2D8]", bg: "bg-[#141311]", border: "border-[#141311]" },
   OPS: { text: "text-[#2C4A6E]", dot: "bg-[#2C4A6E]", bg: "bg-[#2C4A6E]/[0.08]", border: "border-[#2C4A6E]/25" },

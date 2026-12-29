@@ -715,9 +715,25 @@ try {
     for (let i = 0; i < 30 && !listed.includes(orderNo); i++) { await sleep(250); listed = await bodyText(); }
     check("Orders reach Admin on another device by themselves", listed.includes(orderNo));
     await go("/admin/enquiries");
-    let s;
-    for (let i = 0; i < 12 && !s?.enquiries.length; i++) { await sleep(250); s = await store(); }
-    check("Enquiries sent to the website reach Admin", s.enquiries.length > 0 && s.enquiries.every((q) => q.recordedOnServer === true), s.enquiries.length + " received");
+    const waitText = async (text) => { let t = ""; for (let i = 0; i < 40 && !t.includes(text); i++) { await sleep(250); t = await bodyText(); } return t; };
+    const inAdmin = await waitText("Enquiry Tester");
+    check("Enquiries sent to the website reach Admin", inAdmin.includes("Enquiry Tester") && (await store()).enquiries.length === 0, inAdmin.includes("Enquiry Tester") ? "listed on a device that never saw it" : "not listed");
+    check("Admin shows no made-up bookings", !/Ananya Reddy|TechVerve|EVT-20/.test(inAdmin));
+    // Status and a note are saved on the server, so they survive a reload
+    await evaluate(`(() => { const s = document.querySelector('select[aria-label^="Status of ENQ-"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(s, "called"); s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+    await waitText("updated");
+    await sleep(500);
+    await fill('input[aria-label^="Staff note for ENQ-"]', "Wants a tasting first");
+    await clickText("Add note");
+    await waitText("· Wants a tasting first");
+    await go("/admin/bookings");
+    const later = await waitText("· Wants a tasting first");
+    check("Status and notes on an enquiry are kept on the server", later.includes("· Wants a tasting first") && (await evaluate(`document.querySelector('select[aria-label^="Status of ENQ-"]')?.value`)) === "called" && (await evaluate("location.pathname")) === "/admin/enquiries");
+    await fake([{ match: "/api/staff/enquiries", status: 503, body: { ok: false } }]);
+    await go("/admin/enquiries");
+    const enqDown = await waitText("could not be loaded");
+    check("Admin says when the enquiries can't be loaded", enqDown.includes("could not be loaded") && !enqDown.includes("No enquiries yet"));
+    await fake([]);
   }
   // Reviews: written from the order's tracking link, approved by staff.
   // Only on the local test server, so the live site gets no test reviews.

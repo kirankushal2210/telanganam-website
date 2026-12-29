@@ -3,7 +3,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  MOCK_BOOKINGS,
   MOCK_CMS,
   MOCK_COUPONS,
   MOCK_PRODUCTS,
@@ -14,7 +13,6 @@ import {
   type AnnouncementBar,
   type CmsContent,
   type CmsFaq,
-  type EventBooking,
   type HeroBanner,
   type StoreSettings,
 } from "@/lib/admin-mock";
@@ -23,17 +21,16 @@ const STORAGE_KEY = "telangaanam_ledger_state_v1";
 
 interface PersistedState {
   products: AdminProduct[];
-  bookings: EventBooking[];
   coupons: AdminCoupon[];
   cms: CmsContent;
   team: AdminTeamMember[];
 }
 
-/* Products, bookings, coupons, content and team in Admin are still samples
-   kept in this browser. Orders are real: see StaffOrdersContext. */
+/* Products, coupons, content and team in Admin are still samples
+   kept in this browser. Orders and enquiries
+   are real: see StaffOrdersContext and AdminEnquiries. */
 interface AdminStoreValue {
   products: AdminProduct[];
-  bookings: EventBooking[];
   coupons: AdminCoupon[];
   cms: CmsContent;
   team: AdminTeamMember[];
@@ -43,11 +40,6 @@ interface AdminStoreValue {
   toggleProductActive: (productId: string, active: boolean) => void;
   duplicateProduct: (productId: string) => AdminProduct | null;
   saveProduct: (product: AdminProduct) => void;
-
-  updateBooking: (
-    bookingId: string,
-    patch: Partial<Pick<EventBooking, "status" | "estimatedQuotePaise" | "internalNotes">>,
-  ) => void;
 
   toggleCouponActive: (couponId: string, active: boolean) => void;
   createCoupon: (coupon: AdminCoupon) => void;
@@ -69,7 +61,6 @@ const AdminStoreContext = createContext<AdminStoreValue | null>(null);
 
 export function AdminStoreProvider({ children }: { children: React.ReactNode }) {
   const [products, setProducts] = useState<AdminProduct[]>(MOCK_PRODUCTS);
-  const [bookings, setBookings] = useState<EventBooking[]>(MOCK_BOOKINGS);
   const [coupons, setCoupons] = useState<AdminCoupon[]>(MOCK_COUPONS);
   const [cms, setCms] = useState<CmsContent>(MOCK_CMS);
   const [team, setTeam] = useState<AdminTeamMember[]>(MOCK_TEAM);
@@ -84,7 +75,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
         if (raw) {
           const parsed = JSON.parse(raw) as Partial<PersistedState>;
           if (Array.isArray(parsed.products)) setProducts(parsed.products);
-          if (Array.isArray(parsed.bookings)) setBookings(parsed.bookings);
           if (Array.isArray(parsed.coupons)) setCoupons(parsed.coupons);
           if (parsed.cms) setCms(parsed.cms);
           if (Array.isArray(parsed.team)) setTeam(parsed.team);
@@ -105,12 +95,12 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       return;
     }
     try {
-      const payload: PersistedState = { products, bookings, coupons, cms, team };
+      const payload: PersistedState = { products, coupons, cms, team };
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore quota errors
     }
-  }, [products, bookings, coupons, cms, team, hydrated]);
+  }, [products, coupons, cms, team, hydrated]);
 
   const toggleProductActive = useCallback(
     (productId: string, active: boolean) => {
@@ -158,24 +148,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
     });
     toast.success(`Saved "${nextProduct.name}"`);
   }, []);
-
-  const updateBooking = useCallback(
-    (
-      bookingId: string,
-      patch: Partial<Pick<EventBooking, "status" | "estimatedQuotePaise" | "internalNotes">>,
-    ) => {
-      const prev = bookings.find((b) => b.id === bookingId);
-      if (!prev) return;
-      setBookings((list) => list.map((b) => (b.id === bookingId ? { ...b, ...patch } : b)));
-      toast.success(patch.status ? `${prev.inquiryCode} → ${patch.status}` : `${prev.inquiryCode} updated`, {
-        action: {
-          label: "Undo",
-          onClick: () => setBookings((list) => list.map((b) => (b.id === bookingId ? prev : b))),
-        },
-      });
-    },
-    [bookings],
-  );
 
   const toggleCouponActive = useCallback(
     (couponId: string, active: boolean) => {
@@ -268,7 +240,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
 
   const resetDemoData = useCallback(() => {
     setProducts(MOCK_PRODUCTS);
-    setBookings(MOCK_BOOKINGS);
     setCoupons(MOCK_COUPONS);
     setCms(MOCK_CMS);
     setTeam(MOCK_TEAM);
@@ -283,7 +254,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
   const value = useMemo<AdminStoreValue>(
     () => ({
       products,
-      bookings,
       coupons,
       cms,
       team,
@@ -291,7 +261,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       toggleProductActive,
       duplicateProduct,
       saveProduct,
-      updateBooking,
       toggleCouponActive,
       createCoupon,
       deleteCoupon,
@@ -306,7 +275,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
     }),
     [
       products,
-      bookings,
       coupons,
       cms,
       team,
@@ -314,7 +282,6 @@ export function AdminStoreProvider({ children }: { children: React.ReactNode }) 
       toggleProductActive,
       duplicateProduct,
       saveProduct,
-      updateBooking,
       toggleCouponActive,
       createCoupon,
       deleteCoupon,
