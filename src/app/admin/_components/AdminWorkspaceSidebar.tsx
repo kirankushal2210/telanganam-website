@@ -44,7 +44,7 @@ const MAIN_MENU: NavItem[] = [
 
 const SALES_CHANNELS: NavItem[] = [
   { href: "/", label: "Online Store", icon: Store, external: true },
-  { href: "/admin/bookings", label: "Events & Catering", icon: CalendarCheck },
+  { href: "/admin/enquiries", label: "Events & Catering", icon: CalendarCheck },
 ];
 
 function SidebarContent({

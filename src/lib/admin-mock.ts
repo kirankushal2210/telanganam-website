@@ -1,6 +1,5 @@
 import { PRODUCTS, type Product, type ProductCategory } from "@/data/catalog";
 import { findVariant } from "@/data/skus";
-import { BOOKING_SERVICES, CATERING_TIERS, EVENT_PACKAGES } from "@/data/services";
 
 /* -------------------------------------------------------------------------- */
 /* Helpers                                                                    */
@@ -44,7 +43,6 @@ export type OrderStatus = "Pending" | "Packed" | "Shipped" | "Delivered" | "Canc
 export type PaymentMethod = "PREPAID" | "COD";
 export type PaymentStatus = "Paid" | "Pending" | "Refunded";
 export type StockStatus = "In Stock" | "Low Stock" | "Out of Stock" | "1-of-1";
-export type BookingStatus = "New" | "Quoted" | "Confirmed" | "Cancelled";
 export type DateRangeKey = "7D" | "30D" | "90D";
 export type AdminRole = "OWNER" | "OPS" | "SUPPORT";
 
@@ -72,23 +70,6 @@ export interface AdminProduct {
   gstRate: 0 | 5 | 12 | 18;
   shelfLifeNote: string;
   variants: AdminVariant[];
-}
-
-export interface EventBooking {
-  id: string;
-  inquiryCode: string;
-  clientName: string;
-  clientPhone: string;
-  clientEmail: string;
-  eventType: string;
-  serviceOption: string;
-  eventDate: string;
-  location: string;
-  guestCount: number;
-  estimatedQuotePaise: number;
-  status: BookingStatus;
-  internalNotes: string;
-  createdAt: string;
 }
 
 export interface AdminCoupon {
@@ -219,109 +200,6 @@ export const MOCK_PRODUCTS: AdminProduct[] = PRODUCTS.map((product) => {
     }),
   };
 });
-
-/* -------------------------------------------------------------------------- */
-/* 6 Catering / Bonalu / Wedding Event Bookings                               */
-/* -------------------------------------------------------------------------- */
-
-export const MOCK_BOOKINGS: EventBooking[] = [
-  {
-    id: "bk-206",
-    inquiryCode: "EVT-206",
-    clientName: "Ananya Reddy",
-    clientPhone: "+91 98480 41234",
-    clientEmail: "ananya.reddy@example.com",
-    eventType: "Wedding Reception & Pindi Boxes",
-    serviceOption: CATERING_TIERS[1].serviceOption,
-    eventDate: "2027-02-14",
-    location: "Jubilee Hills, Hyderabad",
-    guestCount: 450,
-    estimatedQuotePaise: 38500000,
-    status: "New",
-    internalNotes: "Wants istharaku seating for lunch + 300 Sakinalu/Ariselu return gift boxes.",
-    createdAt: "2026-12-21T07:45:00+05:30",
-  },
-  {
-    id: "bk-205",
-    inquiryCode: "EVT-205",
-    clientName: "Harish Yadav",
-    clientPhone: "+91 98492 31098",
-    clientEmail: "harish.yadav@example.com",
-    eventType: "Bonalu Colony Celebration",
-    serviceOption: EVENT_PACKAGES[3].serviceOption,
-    eventDate: "2027-07-18",
-    location: "Malkajgiri, Secunderabad",
-    guestCount: 250,
-    estimatedQuotePaise: 14500000,
-    status: "New",
-    internalNotes: "Needs dappu troupe, folk singers, and hot Bagara-Mutton curry counters.",
-    createdAt: "2026-12-20T16:15:00+05:30",
-  },
-  {
-    id: "bk-204",
-    inquiryCode: "EVT-204",
-    clientName: "Kavitha Rao",
-    clientPhone: "+91 98661 23901",
-    clientEmail: "kavitha.rao@example.com",
-    eventType: "Dawath at Home",
-    serviceOption: CATERING_TIERS[0].serviceOption,
-    eventDate: "2027-01-14",
-    location: "Nallagandla, Hyderabad",
-    guestCount: 55,
-    estimatedQuotePaise: 4800000,
-    status: "Quoted",
-    internalNotes: "Sankranti family dawath; sent handi delivery + Natukodi pulusu quote.",
-    createdAt: "2026-12-18T11:20:00+05:30",
-  },
-  {
-    id: "bk-203",
-    inquiryCode: "EVT-203",
-    clientName: "TechVerve India Pvt Ltd",
-    clientPhone: "+91 91770 88211",
-    clientEmail: "events@techverve.example.com",
-    eventType: "Corporate Sankranti Thali Lunch",
-    serviceOption: BOOKING_SERVICES[2],
-    eventDate: "2027-01-13",
-    location: "HITEC City, Hyderabad",
-    guestCount: 280,
-    estimatedQuotePaise: 12600000,
-    status: "Confirmed",
-    internalNotes: "50% advance received. Mix of 160 Non-Veg and 120 Veg Telangana thalis.",
-    createdAt: "2026-12-14T14:00:00+05:30",
-  },
-  {
-    id: "bk-202",
-    inquiryCode: "EVT-202",
-    clientName: "Venkat Narsimha",
-    clientPhone: "+91 99890 55412",
-    clientEmail: "venkat.n@example.com",
-    eventType: "Maisamma Panduga",
-    serviceOption: EVENT_PACKAGES[0].serviceOption,
-    eventDate: "2027-01-25",
-    location: "Kompally, Hyderabad",
-    guestCount: 160,
-    estimatedQuotePaise: 11200000,
-    status: "Quoted",
-    internalNotes: "Requested kitchen crew + Neera station add-on for morning ritual.",
-    createdAt: "2026-12-12T09:30:00+05:30",
-  },
-  {
-    id: "bk-201",
-    inquiryCode: "EVT-201",
-    clientName: "Divya Sree",
-    clientPhone: "+91 95501 77420",
-    clientEmail: "divya.sree@example.com",
-    eventType: "Sangeet Folk Night",
-    serviceOption: EVENT_PACKAGES[2].serviceOption,
-    eventDate: "2027-01-05",
-    location: "Shamshabad Farmhouse",
-    guestCount: 180,
-    estimatedQuotePaise: 6800000,
-    status: "Cancelled",
-    internalNotes: "Client rescheduled destination venue outside Hyderabad.",
-    createdAt: "2026-12-06T18:10:00+05:30",
-  },
-];
 
 /* -------------------------------------------------------------------------- */
 /* 4 Coupons                                                                  */

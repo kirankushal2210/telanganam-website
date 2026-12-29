@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { BookingsManager } from "@/components/admin/BookingsManager";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Bookings" };
-
+// The real booking enquiries are the bookings list now
 export default function AdminBookingsPage() {
-  return <BookingsManager />;
+  redirect("/admin/enquiries");
 }

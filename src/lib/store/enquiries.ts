@@ -2,16 +2,7 @@
 
 import { istDate } from "@/lib/store/dates";
 import { readStore, updateStore } from "@/lib/store/store";
-import type { Enquiry, EnquiryStatus } from "@/lib/store/types";
-
-export const ENQUIRY_STATUS_LABEL: Record<EnquiryStatus, string> = {
-  new: "New",
-  called: "Called",
-  quoted: "Quoted",
-  confirmed: "Confirmed",
-  done: "Done",
-  lost: "Lost",
-};
+import type { Enquiry } from "@/lib/store/types";
 
 export type EnquiryInput = Omit<
   Enquiry,
@@ -38,33 +29,4 @@ export function saveEnquiry(input: EnquiryInput, serverRef?: string): Enquiry {
     counters: { ...s.counters, enquiry: n },
   }));
   return enquiry;
-}
-
-export function updateEnquiry(ref: string, change: Partial<Pick<Enquiry, "status" | "quote">>) {
-  updateStore((s) => ({
-    ...s,
-    enquiries: s.enquiries.map((e) => (e.ref === ref ? { ...e, ...change } : e)),
-  }));
-}
-
-export function addEnquiryNote(ref: string, text: string) {
-  if (!text.trim()) return;
-  updateStore((s) => ({
-    ...s,
-    enquiries: s.enquiries.map((e) =>
-      e.ref === ref
-        ? { ...e, staffNotes: [...e.staffNotes, { at: new Date().toISOString(), text: text.trim() }] }
-        : e,
-    ),
-  }));
-}
-
-// An enquiry read from the shop's inbox, added once
-export function importEnquiry(ref: string, createdAt: string, input: EnquiryInput) {
-  if (readStore().enquiries.some((e) => e.ref === ref)) return;
-  const enquiry: Enquiry = { ...input, recordedOnServer: true, ref, createdAt, status: "new", quote: null, staffNotes: [] };
-  updateStore((s) => ({
-    ...s,
-    enquiries: [enquiry, ...s.enquiries].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-  }));
 }
