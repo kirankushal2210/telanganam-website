@@ -520,6 +520,20 @@ try {
   await go("/shop/mutton-masala");
   check("Emptying the price and showing it again puts the product back", (await bodyText()).includes("₹145"));
 
+  // 7b. The delivery charge on the product page, by PIN code
+  await go("/shop/sakinalu");
+  const pinBox = 'main input[autocomplete="postal-code"]';
+  const pinSays = async (re) => { for (let i = 0; i < 40; i++) { if (re.test(await bodyText())) return true; await sleep(250); } return false; };
+  await fill(pinBox, "400001");
+  check("The product page gives the charge for a Mumbai PIN", await pinSays(/Mumbai, Maharashtra: ₹149 delivery\. Free on orders of ₹1,999 or more/));
+  await fill(pinBox, "500038");
+  check("The product page gives the Hyderabad charge", await pinSays(/Hyderabad, Telangana: ₹79 delivery\. Free on orders of ₹999 or more/));
+  await fill(pinBox, "999999");
+  check("A PIN that doesn't exist says so", await pinSays(/can't find that PIN code/));
+  await fill(pinBox, "5000");
+  await evaluate(`document.querySelector(${JSON.stringify(pinBox)}).dispatchEvent(new FocusEvent("focusout", { bubbles: true }))`);
+  check("An unfinished PIN asks for six digits", await pinSays(/Enter a 6-digit PIN code/));
+
   // 8. Staff type a count, and every visitor sees it
   await go("/admin/stock");
   await sleep(1500);
