@@ -31,12 +31,11 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { LedgerButton, SegmentedToggle } from "@/components/admin/LedgerPrimitives";
 import { StockCount, StockNotice, useStaffStock } from "@/components/admin/StockCount";
+import { inShop, PriceBox, ShelfNotice, useStaffShelf } from "@/components/admin/ShelfControls";
 import { findVariant } from "@/data/skus";
 import { useStore, lowStockLimit } from "@/lib/store/store";
 import { useAdminStore } from "@/context/AdminStoreContext";
 import {
-  formatINR,
-  type AdminProduct,
   type AdminVertical,
 } from "@/lib/admin-mock";
 
@@ -54,14 +53,6 @@ const STOCK_FILTERS = [
 ] as const;
 type StockFilter = (typeof STOCK_FILTERS)[number]["value"];
 
-function priceRangeLabel(product: AdminProduct): string {
-  const prices = product.variants.map((v) => v.pricePaise).filter((p) => p > 0);
-  if (prices.length === 0) return "—";
-  const min = Math.min(...prices);
-  const max = Math.max(...prices);
-  return min === max ? formatINR(min) : `${formatINR(min)} – ${formatINR(max)}`;
-}
-
 // A size without a count is neither low nor sold out
 function sizeStatus(count: number | undefined, lowAt: number): "Low Stock" | "Out of Stock" | null {
   if (count === undefined || count > lowAt) return null;
@@ -69,9 +60,10 @@ function sizeStatus(count: number | undefined, lowAt: number): "Low Stock" | "Ou
 }
 
 export function ProductsIndex() {
-  const { products, toggleProductActive, duplicateProduct } = useAdminStore();
+  const { products, duplicateProduct } = useAdminStore();
   const stock = useStaffStock();
   const { counts } = stock;
+  const shelf = useStaffShelf();
   const shop = useStore();
   const [search, setSearch] = useState("");
   const [verticalFilter, setVerticalFilter] = useState<"All" | AdminVertical>("All");
@@ -95,7 +87,7 @@ export function ProductsIndex() {
     <div className="space-y-5">
       <PageHeader
         title="Products"
-        subtitle={"Type how many packs of each size you can sell. The shop, every phone and every order use this count."}
+        subtitle={"Type a price or how many packs you can sell, and press Enter. Customers see it within two minutes."}
         actions={
           <Link href="/admin/products/new">
             <LedgerButton variant="primary" size="md">
@@ -107,6 +99,7 @@ export function ProductsIndex() {
       />
 
       <StockNotice state={stock.state} />
+      <ShelfNotice state={shelf.state} />
 
       <div className="ledger-panel flex flex-col gap-3 p-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-2">
@@ -148,13 +141,10 @@ export function ProductsIndex() {
                 Vertical &amp; Type
               </TableHead>
               <TableHead className="text-[10.5px] font-medium tracking-[0.06em] text-[#6B665E] uppercase">
-                Price Range
+                Price and stock
               </TableHead>
               <TableHead className="text-[10.5px] font-medium tracking-[0.06em] text-[#6B665E] uppercase">
-                Stock
-              </TableHead>
-              <TableHead className="text-[10.5px] font-medium tracking-[0.06em] text-[#6B665E] uppercase">
-                Active
+                In the shop
               </TableHead>
               <TableHead className="w-12 px-4 text-right">
                 <span className="sr-only">Actions</span>
@@ -164,7 +154,7 @@ export function ProductsIndex() {
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-12 text-center text-xs text-[#6B665E]">
+                <TableCell colSpan={5} className="py-12 text-center text-xs text-[#6B665E]">
                   No products match your filters.
                 </TableCell>
               </TableRow>
@@ -199,14 +189,6 @@ export function ProductsIndex() {
                       </div>
                     </TableCell>
                     <TableCell className="py-2.5">
-                      <div className="ledger-mono text-xs font-medium text-[#141311]">
-                        {priceRangeLabel(product)}
-                      </div>
-                      <div className="ledger-mono text-[10.5px] text-[#8A8479]">
-                        {product.variants.length} {product.variants.length === 1 ? "variant" : "variants"}
-                      </div>
-                    </TableCell>
-                    <TableCell className="py-2.5">
                       <ul className="space-y-1.5">
                         {product.variants.map((v) => {
                           const status = sizeStatus(counts[v.id], lowStockLimit(shop, v.id));
@@ -217,7 +199,10 @@ export function ProductsIndex() {
                                 {status ? <StatusBadge status={status} className="mt-0.5" /> : null}
                               </span>
                               {findVariant(v.id) ? (
-                                <StockCount variantId={v.id} name={`${product.name}, ${v.label}`} stock={stock} />
+                                <>
+                                  <PriceBox variantId={v.id} name={`${product.name}, ${v.label}`} shelf={shelf} />
+                                  <StockCount variantId={v.id} name={`${product.name}, ${v.label}`} stock={stock} />
+                                </>
                               ) : (
                                 <span className="text-xs text-[#8A8479]">Not in the shop yet</span>
                               )}
@@ -227,11 +212,16 @@ export function ProductsIndex() {
                       </ul>
                     </TableCell>
                     <TableCell className="py-2.5">
-                      <Switch
-                        checked={product.active}
-                        onCheckedChange={(checked) => toggleProductActive(product.id, checked)}
-                        aria-label={`Toggle ${product.name} active`}
-                      />
+                      {inShop(product.id) ? (
+                        <Switch
+                          checked={!shelf.isHidden(product.id)}
+                          disabled={shelf.state !== "ready"}
+                          onCheckedChange={(checked) => shelf.saveHidden(product.id, !checked)}
+                          aria-label={`Show ${product.name} in the shop`}
+                        />
+                      ) : (
+                        <span className="text-xs text-[#8A8479]">Not in the shop yet</span>
+                      )}
                     </TableCell>
                     <TableCell className="px-4 py-2.5 text-right">
                       <DropdownMenu>

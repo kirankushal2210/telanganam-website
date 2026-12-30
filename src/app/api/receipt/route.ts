@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { checkReceiptRequest, receiptSecret, seal } from "@/lib/receipt-server";
 import { alertShop, orderAlert } from "@/lib/alerts";
 import { keepInInbox } from "@/lib/inbox";
+import { currentShelf } from "@/lib/shelf-server";
 import { shopOpen } from "@/lib/shop-open";
 import { shortText, takeStock } from "@/lib/stock-server";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
   } catch {
     return Response.json({ ok: false, error: "Not valid JSON." }, { status: 400, headers: NO_STORE });
   }
-  const checked = checkReceiptRequest(body);
+  const checked = checkReceiptRequest(body, undefined, await currentShelf().catch(() => null));
   if (!checked.ok) {
     return Response.json({ ok: false, error: checked.error }, { status: 422, headers: NO_STORE });
   }

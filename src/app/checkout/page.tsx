@@ -127,9 +127,9 @@ export default function CheckoutPage() {
   const [couponMessage, setCouponMessage] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   // A server or bag problem after submit (form alert). `kind` adds its way
-  // out: "bag" an Edit bag link (CO-16), "price" a Refresh prices button (CO-17)
-  const [submitError, setSubmitErrorState] = useState<{ text: string; kind?: "bag" | "price" } | null>(null);
-  const setSubmitError = (text: string, kind?: "bag" | "price") => setSubmitErrorState(text ? { text, kind } : null);
+  // out: "bag" an Edit bag link (CO-16)
+  const [submitError, setSubmitErrorState] = useState<{ text: string; kind?: "bag" } | null>(null);
+  const setSubmitError = (text: string, kind?: "bag") => setSubmitErrorState(text ? { text, kind } : null);
   const [placing, setPlacing] = useState(false);
   const closed = useShopClosed();
   // The error summary shows after a failed Place order and updates as fields
@@ -379,13 +379,11 @@ export default function CheckoutPage() {
     const lines = items.map((i) => ({ variantId: i.variantId, qty: i.qty }));
     const usedCoupon = coupon && coupon.ok ? appliedCoupon : "";
 
-    // Server price check: the server re-prices the bag from the catalogue.
-    // Staff price changes and Admin-made coupons exist only in the staff
-    // member's own browser until the database is connected, so a bag using
-    // them is recorded as "staff prices" rather than refused.
-    const usesStaffPrices =
-      lines.some((l) => state.priceOverrides[l.variantId] !== undefined) ||
-      (usedCoupon !== "" && !isServerCoupon(usedCoupon));
+    // Server price check: the server re-prices the bag from the catalogue and
+    // staff's price changes. Coupons made in Admin exist only in the staff
+    // member's own browser, so a bag using one is recorded as "staff prices"
+    // rather than refused.
+    const usesStaffPrices = usedCoupon !== "" && !isServerCoupon(usedCoupon);
     const server = await fetchServerQuote({
       lines,
       pincode: pincode.trim(),
@@ -402,13 +400,15 @@ export default function CheckoutPage() {
         ...(server.ok ? { serverTotal: server.total } : {}),
       };
     } else if (!server.ok || Math.abs(server.total - total) >= 0.01) {
+      // This page's prices were old: the bag shows today's straight away
+      void refreshStock(true);
       setPlacing(false);
       submitting.current = false;
       setSubmitError(
         server.ok
-          ? `Prices have changed since this page opened: the total is now ${formatInr(server.total)}. Refresh the prices and check your bag.`
+          ? `Prices have changed since this page opened: the total is now ${formatInr(server.total)}. Check your bag, then place the order again.`
           : server.error,
-        server.ok ? "price" : undefined,
+        "bag",
       );
       return;
     } else {
@@ -928,10 +928,6 @@ export default function CheckoutPage() {
                   <ButtonLink href="/cart" variant="quiet">
                     Edit bag
                   </ButtonLink>
-                ) : submitError.kind === "price" ? (
-                  <Button variant="secondary" size="md" onClick={() => window.location.reload()}>
-                    Refresh prices
-                  </Button>
                 ) : undefined
               }
             >

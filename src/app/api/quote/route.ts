@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
-import { quoteOrder, type QuoteInput } from "@/lib/pricing";
+import { quoteOrder, type QuoteInput, type Shelf } from "@/lib/pricing";
+import { currentShelf } from "@/lib/shelf-server";
 
 /* Server price check for checkout: the bag is re-priced from the catalogue
-   in code, with the coupon and delivery charge, and the GST split worked
+   and staff's price changes, with the coupon and delivery charge, and the GST split worked
    out. Only variant ids, quantities, PIN, state and coupon code are sent; no
    name, phone or address. Nothing is stored. */
 
@@ -29,7 +30,14 @@ export async function POST(request: NextRequest) {
     country: typeof b.country === "string" ? b.country.slice(0, 2) : undefined,
     couponCode: typeof b.couponCode === "string" ? b.couponCode.slice(0, 30) : undefined,
   };
-  const result = quoteOrder(input);
+  let shelf: Shelf;
+  try {
+    shelf = await currentShelf();
+  } catch {
+    // Checkout goes on without the check and says so on the order
+    return Response.json({ ok: false, error: "Prices could not be checked just now." }, { status: 503, headers: { "Cache-Control": "no-store" } });
+  }
+  const result = quoteOrder(input, undefined, shelf);
   return Response.json(result, {
     status: result.ok ? 200 : 422,
     headers: { "Cache-Control": "no-store" },

@@ -7,6 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCart } from "@/context/CartContext";
 import { SITE_CONFIG } from "@/data/config";
 import { PRODUCTS } from "@/data/catalog";
+import { useHiddenProducts } from "@/lib/store/hooks";
 import { formatInr } from "@/lib/format";
 import { searchCatalog } from "@/lib/search";
 import { ArrowIcon, BagIcon, CloseIcon, MenuIcon, SearchIcon } from "@/components/brand/Icons";
@@ -256,7 +257,8 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
   const panelRef = useRef<HTMLDivElement>(null);
   useDialog(onClose, panelRef);
-  const results = searchCatalog(query).slice(0, 6);
+  const hidden = useHiddenProducts();
+  const results = searchCatalog(query, hidden).slice(0, 6);
 
   return (
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label="Search products">
@@ -297,7 +299,7 @@ function SearchPanel({ onClose }: { onClose: () => void }) {
             <>
               <p className="text-sm text-[var(--text-muted)]">{query.trim() ? "Products" : "Try one of these"}</p>
               <ul className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2 lg:grid-cols-4">
-                {(query.trim() ? results : TRY).map((p) => (
+                {(query.trim() ? results : TRY.filter((p) => !hidden(p.id))).map((p) => (
                   <li key={p.id}>
                     <Link href={`/shop/${p.slug}`} onClick={onClose} className="flex items-center gap-4 py-1.5 text-base underline-offset-4 hover:underline">
                       <span className="card-media relative h-16 w-16 shrink-0">
