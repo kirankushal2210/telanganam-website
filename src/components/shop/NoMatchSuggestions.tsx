@@ -1,7 +1,10 @@
+"use client";
+
 import React from "react";
 import Link from "next/link";
 import { PRODUCTS } from "@/data/catalog";
 import { CATEGORY_GROUPS } from "@/data/sections";
+import { useHiddenProducts } from "@/lib/store/hooks";
 import { buttonClasses } from "@/components/ui/Button";
 
 /* A search with no match (SC-11, P18): "Try:" three featured products as 44px
@@ -12,7 +15,8 @@ import { buttonClasses } from "@/components/ui/Button";
    (SC-12) after it. */
 
 export function NoMatchSuggestions({ className = "" }: { className?: string }) {
-  const featured = PRODUCTS.filter((p) => p.featured).slice(0, 3);
+  const hidden = useHiddenProducts();
+  const featured = PRODUCTS.filter((p) => p.featured && !hidden(p.id)).slice(0, 3);
   return (
     <div className={className}>
       {featured.length > 0 ? (

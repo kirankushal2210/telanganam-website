@@ -3,7 +3,7 @@ import { deflateRawSync, inflateRawSync } from "node:zlib";
 import { SITE_CONFIG } from "@/data/config";
 import { findVariant } from "@/data/skus";
 import { INDIA, isInternational } from "@/lib/international";
-import { quoteOrder } from "@/lib/pricing";
+import { quoteOrder, type Shelf } from "@/lib/pricing";
 import type { ReceiptPayload } from "@/lib/receipt";
 import { isPin, isPostcode, normaliseIntlPhone, normalisePhone } from "@/lib/validate";
 
@@ -47,8 +47,9 @@ const money = (v: unknown) =>
 export type CheckedReceipt = { ok: true; payload: ReceiptPayload } | { ok: false; error: string };
 
 // Checks an order sent to be sealed and records whether its prices match
-// the catalogue; `now` is for tests
-export function checkReceiptRequest(raw: unknown, now: Date = new Date()): CheckedReceipt {
+// the shop's; `now` is for tests. shelf: staff's price changes, or null when
+// they could not be read, which leaves the prices unchecked
+export function checkReceiptRequest(raw: unknown, now: Date = new Date(), shelf: Shelf | null = { prices: {}, hidden: [] }): CheckedReceipt {
   const b = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const c = (b.customer && typeof b.customer === "object" ? b.customer : {}) as Record<string, unknown>;
 
@@ -96,15 +97,20 @@ export function checkReceiptRequest(raw: unknown, now: Date = new Date()): Check
   if (discount === null || shipping === null || total === null) return { ok: false, error: "The order totals are not valid." };
   const couponCode = str(b.couponCode, 30).toUpperCase() || null;
 
-  // Price it again from the catalogue
-  const quote = quoteOrder({
+  // Price it again from the catalogue and staff's changes
+  const quote = quoteOrder(
+    {
     lines: items.map((i) => ({ variantId: i.variantId, qty: i.qty })),
     pincode,
     state: state || undefined,
     country: abroad ? country : undefined,
     couponCode: couponCode ?? undefined,
-  });
+    },
+    undefined,
+    shelf ?? undefined,
+  );
   const verified =
+    shelf !== null &&
     quote.ok &&
     Math.abs(quote.total - total) < 0.01 &&
     items.every((i) => quote.lines.find((q) => q.variantId === i.variantId)?.unitPrice === i.unitPrice);
@@ -124,7 +130,7 @@ export function checkReceiptRequest(raw: unknown, now: Date = new Date()): Check
       shipping,
       total,
       check: verified ? "verified" : "not-checked",
-      serverTotal: quote.ok ? quote.total : null,
+      serverTotal: shelf && quote.ok ? quote.total : null,
     },
   };
 }

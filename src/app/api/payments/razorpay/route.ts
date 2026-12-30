@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { quoteOrder, type QuoteInput } from "@/lib/pricing";
 import { createRazorpayOrder, razorpayKeys } from "@/lib/payments/razorpay";
+import { currentShelf } from "@/lib/shelf-server";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
 
 /* Online payment (Razorpay).
@@ -46,15 +47,18 @@ export async function POST(request: NextRequest) {
     country: typeof b.country === "string" ? b.country.slice(0, 2) : undefined,
     couponCode: typeof b.couponCode === "string" ? b.couponCode.slice(0, 30) : undefined,
   };
-  const quote = quoteOrder(input);
+  // A product hidden after the order was placed can still be paid for
+  const prices = await currentShelf().then((s) => s.prices, () => null);
+  if (!prices) return Response.json({ ok: false, error: "Payment could not start just now. Please try again in a minute." }, { status: 503, headers: NO_STORE });
+  const quote = quoteOrder(input, undefined, { prices, hidden: [] });
   if (!quote.ok) {
-    // Staff prices and Admin-made coupons are not on the server yet
+    // Admin-made coupons are not on the server yet
     return Response.json({ ok: false, error: `${quote.error} Our team will send a UPI link instead.` }, { status: 422, headers: NO_STORE });
   }
   const expected = Number(b.expectedTotal);
   if (Number.isFinite(expected) && Math.abs(expected - quote.total) >= 0.01) {
     return Response.json(
-      { ok: false, error: "This order was placed at a staff price or coupon the payment server cannot see. Our team will send a UPI link instead." },
+      { ok: false, error: "This order's price has changed since it was placed, or it used a coupon the payment server cannot see. Our team will send a UPI link instead." },
       { status: 409, headers: NO_STORE },
     );
   }

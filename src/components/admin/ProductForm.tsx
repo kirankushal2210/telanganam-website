@@ -28,6 +28,7 @@ import { PageHeader } from "@/components/admin/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { LEDGER_SPRING, LedgerButton } from "@/components/admin/LedgerPrimitives";
 import { StockCount, StockNotice, useStaffStock } from "@/components/admin/StockCount";
+import { inShop, PriceBox, ShelfNotice, useStaffShelf } from "@/components/admin/ShelfControls";
 import { findVariant } from "@/data/skus";
 import { useAdminStore } from "@/context/AdminStoreContext";
 import type { AdminProduct, AdminProductType, AdminVertical } from "@/lib/admin-mock";
@@ -120,10 +121,14 @@ export function ProductForm({
   const router = useRouter();
   const { products, saveProduct } = useAdminStore();
   const stock = useStaffStock();
+  const shelf = useStaffShelf();
   const liveProduct =
     mode === "edit" && initialProduct
       ? products.find((p) => p.id === initialProduct.id) ?? initialProduct
       : undefined;
+  // A product customers can see: its price and whether it is shown are saved
+  // straight to the shop, like its stock
+  const real = liveProduct && inShop(liveProduct.id) ? liveProduct.id : null;
 
   const initialSnapshot = useMemo(() => initialFromProduct(liveProduct), [liveProduct]);
   const [savedSnapshot, setSavedSnapshot] = useState<string>(() => JSON.stringify(initialSnapshot));
@@ -222,7 +227,7 @@ export function ProductForm({
         <PageHeader
           title={mode === "create" ? "Add Product" : form.name || "Edit Product"}
           subtitle={mode === "create" ? "New SKU saved straight to the ledger store" : `/${form.slug}`}
-          actions={<StatusBadge status={form.active ? "Active" : "Draft"} />}
+          actions={<StatusBadge status={(real ? !shelf.isHidden(real) : form.active) ? "Active" : "Draft"} />}
         />
       </div>
 
@@ -357,6 +362,7 @@ export function ProductForm({
           </section>
 
           <StockNotice state={stock.state} />
+          <ShelfNotice state={shelf.state} />
           <section className="ledger-panel overflow-hidden">
             <div className="flex items-center justify-between border-b border-[#E6E2D8] px-5 py-3.5">
               <h2 className="text-[13px] font-semibold text-[#141311]">Variants &amp; Pricing</h2>
@@ -395,13 +401,17 @@ export function ProductForm({
                       />
                     </TableCell>
                     <TableCell className="py-2">
-                      <Input
-                        type="number"
-                        min={0}
-                        value={v.priceInr}
-                        onChange={(e) => updateVariant(v.id, { priceInr: e.target.value })}
-                        className="ledger-mono h-8 w-24 border-[#E6E2D8] bg-white text-right text-xs"
-                      />
+                      {findVariant(v.id) ? (
+                        <PriceBox variantId={v.id} name={v.label || v.sku} shelf={shelf} />
+                      ) : (
+                        <Input
+                          type="number"
+                          min={0}
+                          value={v.priceInr}
+                          onChange={(e) => updateVariant(v.id, { priceInr: e.target.value })}
+                          className="ledger-mono h-8 w-24 border-[#E6E2D8] bg-white text-right text-xs"
+                        />
+                      )}
                     </TableCell>
                     <TableCell className="py-2">
                       <Input
@@ -458,15 +468,16 @@ export function ProductForm({
           <section className="ledger-panel space-y-3 p-5">
             <h2 className="text-[13px] font-semibold text-[#141311]">Status</h2>
             <Select
-              value={form.active ? "Active" : "Draft"}
-              onValueChange={(val) => update("active", val === "Active")}
+              value={(real ? !shelf.isHidden(real) : form.active) ? "Active" : "Draft"}
+              disabled={real !== null && shelf.state !== "ready"}
+              onValueChange={(val) => (real ? shelf.saveHidden(real, val !== "Active") : update("active", val === "Active"))}
             >
               <SelectTrigger className="h-9 w-full border-[#E6E2D8] bg-white text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="Active">Active</SelectItem>
-                <SelectItem value="Draft">Draft</SelectItem>
+                <SelectItem value="Active">{real ? "Shown in the shop" : "Active"}</SelectItem>
+                <SelectItem value="Draft">{real ? "Hidden from the shop" : "Draft"}</SelectItem>
               </SelectContent>
             </Select>
           </section>

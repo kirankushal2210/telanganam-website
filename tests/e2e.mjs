@@ -160,6 +160,17 @@ const clickText = (text, tag = "button") => evaluate(`(() => {
   const el = [...document.querySelectorAll(${JSON.stringify(tag)})].find(b => b.textContent.trim().startsWith(${JSON.stringify(text)}));
   if (!el) return false; el.click(); return true;
 })()`);
+// Types into an Admin box that saves when it is left, and waits for the save
+const typeInto = async (selector, value) => {
+  const el = `document.querySelector(${JSON.stringify(selector)})`;
+  for (let i = 0; i < 40 && !(await evaluate(`Boolean(${el}) && !${el}.disabled`)); i++) await sleep(150);
+  await evaluate(`(() => { const el = ${el}; el.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  await sleep(200);
+  await evaluate(`${el}.dispatchEvent(new FocusEvent("focusout", { bubbles: true }))`);
+  await sleep(1200);
+};
+// This device forgets the staff changes it knew, so only the server can tell it
+const forgetShelf = () => evaluate(`(() => { const s = JSON.parse(localStorage.getItem("telanganam_store_v1") || "null"); if (s) localStorage.setItem("telanganam_store_v1", JSON.stringify({ ...s, priceOverrides: {}, hiddenProducts: [] })); })()`);
 const store = () => evaluate(`JSON.parse(localStorage.getItem("telanganam_store_v1") || "null")`);
 // Headings and buttons are shown in capitals by CSS; read the words as they are written
 const bodyText = () => evaluate(`(() => { const s = document.createElement("style"); s.textContent = "*{text-transform:none!important}"; document.head.append(s); const t = document.body.innerText; s.remove(); return t; })()`);
@@ -329,11 +340,13 @@ try {
 
   // 6. Admin price change reaches the shop
   await go("/admin/products");
-  await fill('input[aria-label="Selling price"]', "150");
-  await sleep(300);
-  const overrides = (await store()).priceOverrides;
+  await typeInto('input[aria-label^="Price in rupees: Mutton Masala, 100 g"]', "150");
+  // A customer's phone has no copy of the change: only the server can tell it
+  await forgetShelf();
   await go("/shop/mutton-masala");
-  check("Staff price change shows on the product page", Object.values(overrides).includes(150) && (await bodyText()).includes("₹150"));
+  check("Staff price change shows on the product page", (await bodyText()).includes("₹150"));
+  const staffQuote = await evaluate(`fetch("/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: [{ variantId: "mutton-masala-100g", qty: 1 }], pincode: "500034", state: "Telangana" }) }).then(r => r.json())`);
+  check("The server prices orders at the staff price", staffQuote.subtotal === 150, String(staffQuote.subtotal));
 
   // 6b. Bag shows the staff price, not the price saved when it was added
   await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ productId: "mutton-masala", slug: "mutton-masala", name: "Mutton Masala", te: "", image: "/images/mutton-masala.jpg", variantId: "mutton-masala-100g", variantLabel: "100 g pack", unitLabel: "pack", price: 145, qty: 1 }]))`);
@@ -494,9 +507,18 @@ try {
 
   // 7. Hide a product
   await go("/admin/products");
-  await clickText("Hide from shop"); await sleep(300);
+  await evaluate(`document.querySelector('[aria-label="Show Mutton Masala in the shop"]').click()`); await sleep(1200);
+  await forgetShelf();
   await go("/shop");
   check("Hidden product leaves the shop", !(await bodyText()).includes("Mutton Masala"));
+  const hiddenQuote = (await fetch(BASE + "/api/quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lines: [{ variantId: "mutton-masala-100g", qty: 1 }], pincode: "500034", state: "Telangana" }) })).status;
+  check("The server refuses an order for a hidden product", hiddenQuote === 422, String(hiddenQuote));
+  // Back as it was, for the steps after this
+  await go("/admin/products");
+  await evaluate(`document.querySelector('[aria-label="Show Mutton Masala in the shop"]').click()`); await sleep(1200);
+  await typeInto('input[aria-label^="Price in rupees: Mutton Masala, 100 g"]', "");
+  await go("/shop/mutton-masala");
+  check("Emptying the price and showing it again puts the product back", (await bodyText()).includes("₹145"));
 
   // 8. Staff type a count, and every visitor sees it
   await go("/admin/stock");

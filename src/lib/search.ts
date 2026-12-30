@@ -15,7 +15,8 @@ export function matchesQuery(p: Product, query: string) {
   );
 }
 
-export function searchCatalog(query: string) {
+// hidden: products staff took off the site
+export function searchCatalog(query: string, hidden: (productId: string) => boolean = () => false) {
   if (!query.trim()) return [];
-  return PRODUCTS.filter((p) => matchesQuery(p, query));
+  return PRODUCTS.filter((p) => !hidden(p.id) && matchesQuery(p, query));
 }

@@ -169,7 +169,7 @@ test("the database takes an order's packs in one step, and says what is short", 
 test("before the table exists, and when the database fails, orders still go through", async () => {
   answering(404, {});
   assert.deepEqual(await takeStock("TLG-1", [{ variantId: MUTTON, qty: 2 }]), { ok: true });
-  assert.deepEqual((await call(shopStock)).data, { ok: true, open: true, counts: {} });
+  assert.deepEqual((await call(shopStock)).data, { ok: true, open: true, counts: {}, prices: {}, hidden: [] });
   assert.equal((await call(readCounts, undefined, KEY)).data.connected, false);
   answering(500, {});
   assert.deepEqual(await takeStock("TLG-1", [{ variantId: MUTTON, qty: 2 }]), { ok: true });

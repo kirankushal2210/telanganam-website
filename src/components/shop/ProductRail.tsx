@@ -9,7 +9,7 @@ import { useCart } from "@/context/CartContext";
 import { formatPrice, pricePer100g } from "@/lib/format";
 import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { CheckIcon, MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
-import { useVariantStock } from "@/lib/store/hooks";
+import { useHiddenProducts, useVariantStock } from "@/lib/store/hooks";
 import { WishlistButton } from "@/components/shop/WishlistButton";
 import { VegMark } from "@/components/shop/VegMark";
 import { Button } from "@/components/ui/Button";
@@ -288,7 +288,9 @@ export function ProductGrid({
 // it that shows how far along you are. The next card always shows at the
 // right edge. Nothing moves by itself: arrows, swipe, trackpad or the
 // keyboard move it.
-export function ProductRow({ products, label }: { products: Product[]; label: string }) {
+export function ProductRow({ products: all, label }: { products: Product[]; label: string }) {
+  const hidden = useHiddenProducts();
+  const products = all.filter((p) => !hidden(p.id));
   const listRef = useRef<HTMLUListElement>(null);
   const [canPrev, setCanPrev] = useState(false);
   const [canNext, setCanNext] = useState(false);

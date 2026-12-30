@@ -9,14 +9,21 @@ import type { Coupon, DeliveryZone, OrderTax } from "@/lib/store/types";
 
 /* Pricing that both the browser and the server can run. The server version
    (POST /api/quote) is the one that counts: it re-prices an order from the
-   catalogue in code, so a total changed in the browser is caught before the
-   order is saved, and it is what online payment will charge.
+   catalogue in code and staff's price changes (lib/shelf-server.ts), so a
+   total changed in the browser is caught before the order is saved, and it is
+   what online payment will charge.
 
-   Until the database is connected, two things live only in a staff member's
-   own browser and so cannot be seen here: staff price changes and coupons
-   added in Admin. Checkout marks such orders as "staff prices" instead of
-   refusing them. Once-per-customer and usage limits also need the database;
-   the browser still checks them. */
+   Coupons added in Admin still live only in a staff member's own browser and
+   cannot be seen here. Checkout marks such orders as "staff prices" instead
+   of refusing them. Once-per-customer and usage limits also need the
+   database; the browser still checks them. */
+
+// What staff changed in Admin: the price of a size, by its id, and the ids of
+// products taken off the site
+export interface Shelf {
+  prices: Record<string, number>;
+  hidden: string[];
+}
 
 // Delivery charge for what is left after the coupon. Outside India there is
 // no free-delivery threshold: the configured rate, or 0 while the charge is
@@ -94,8 +101,9 @@ export type QuoteResult =
 
 const MAX_LINES = 60;
 
-// Prices a bag from the catalogue only (never from prices sent by a browser)
-export function quoteOrder(input: QuoteInput, today: string = istDate()): QuoteResult {
+// Prices a bag from the catalogue and staff's changes only (never from prices
+// sent by a browser)
+export function quoteOrder(input: QuoteInput, today: string = istDate(), shelf: Shelf = { prices: {}, hidden: [] }): QuoteResult {
   if (!Array.isArray(input.lines) || input.lines.length === 0) {
     return { ok: false, error: "The bag is empty." };
   }
@@ -120,6 +128,7 @@ export function quoteOrder(input: QuoteInput, today: string = istDate()): QuoteR
     if (abroad && !isExportable(ref.product)) {
       return { ok: false, error: `${ref.product.name} can't be sent to ${countryName(country)}: it is delivered within India only.` };
     }
+    if (shelf.hidden.includes(ref.product.id)) return { ok: false, error: `${ref.product.name} is not available right now. Please remove it from your bag.` };
     if (seen.has(ref.variant.id)) return { ok: false, error: "The same size appears twice in the bag." };
     seen.add(ref.variant.id);
     const qty = Number(line.qty);
@@ -127,7 +136,7 @@ export function quoteOrder(input: QuoteInput, today: string = istDate()): QuoteR
     if (qty > SITE_CONFIG.maxQtyPerLine) {
       return { ok: false, error: `At most ${SITE_CONFIG.maxQtyPerLine} of one size per order.` };
     }
-    const price = ref.variant.price;
+    const price = shelf.prices[ref.variant.id] ?? ref.variant.price;
     if (typeof price !== "number") {
       return { ok: false, error: `${ref.product.name} is priced on WhatsApp only.` };
     }

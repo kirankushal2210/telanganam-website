@@ -8,8 +8,8 @@ import type { StoreState } from "@/lib/store/types";
 /* The shop's data, saved in this browser (localStorage).
 
    Every page reads and writes through the functions in src/lib/store. Orders
-   and stock live on the shop's server; what is here is this device's own copy
-   of them. Prices, coupons and hidden products are still only on the device. */
+   stock, prices and hidden products live on the shop's server; what is here is
+   this device's own copy of them. Coupons are still only on the device. */
 
 const STORAGE_KEY = "telanganam_store_v1";
 const STORE_EVENT = "telanganam-store-updated";
