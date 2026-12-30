@@ -1,3 +1,4 @@
+import { sharedAnswer } from "@/lib/shared-answer";
 import type { NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import { PRODUCTS } from "@/data/catalog";
@@ -14,7 +15,7 @@ import { clientKey, rateLimiter } from "@/lib/rate-limit";
         approval (Admin > Reviews) before it is shown. */
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const tooMany = rateLimiter(10, 10 * 60 * 1000);
+const tooMany = rateLimiter(30, 10 * 60 * 1000);
 
 export async function GET(request: NextRequest) {
   const productId = request.nextUrl.searchParams.get("product") ?? "";
@@ -25,7 +26,9 @@ export async function GET(request: NextRequest) {
     const reviews = (await approvedReviews(productId))
       .map(toPublic)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return Response.json({ ok: true, connected: reviewStoreConnected(), reviews }, { headers: NO_STORE });
+    // The same for every visitor, so shared for a minute: a newly approved
+    // review can take that long to show
+    return Response.json({ ok: true, connected: reviewStoreConnected(), reviews }, { headers: sharedAnswer(60, 300) });
   } catch (e) {
     console.error("[reviews] read failed", e);
     return Response.json({ ok: false, error: "Reviews could not be loaded." }, { status: 503, headers: NO_STORE });

@@ -152,7 +152,7 @@ test.describe("@security Rate limits (local copy only)", () => {
     localOnly(testInfo);
     const date = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10);
     const codes: number[] = [];
-    for (let i = 0; i < 10; i++) codes.push((await request.post("/api/enquiry", { data: { service: "Other enquiry", date, name: "QA Rate", phone: "9876543210", notes: `n${i}` } })).status());
+    for (let i = 0; i < 61; i++) codes.push((await request.post("/api/enquiry", { data: { service: "Other enquiry", date, name: "QA Rate", phone: "9876543210", notes: `n${i}` } })).status());
     expect(codes, codes.join(",")).toContain(429);
   });
 

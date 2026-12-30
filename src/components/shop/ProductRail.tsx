@@ -103,6 +103,7 @@ export function ProductTile({
               alt=""
               fill
               preload={priority}
+              fetchPriority={priority ? "high" : undefined}
               sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, 340px"
               className="object-cover"
             />

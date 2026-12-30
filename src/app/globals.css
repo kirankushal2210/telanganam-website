@@ -1115,6 +1115,14 @@ html[data-wish-flight] [data-wishlist-badge] {
   opacity: 0;
 }
 
+/* A touch screen never shows the second photo, and a hidden lazy photo is
+   not downloaded */
+@media (hover: none) {
+  .card-media [data-alt-photo] {
+    display: none;
+  }
+}
+
 @media (hover: hover) {
   :is(.product-card, .media-card):hover .card-media img {
     scale: 1.04;

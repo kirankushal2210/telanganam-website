@@ -72,10 +72,11 @@ function safely(row: InboxRow, requests: OrderRequestRecord[]): StaffOrder[] {
   }
 }
 
-export const MOST_ORDERS = 500;
+// Enough for a busy launch week, and small enough to send in one answer
+export const MOST_ORDERS = 2000;
 
 export async function readStaffOrders(): Promise<{ connected: boolean; orders: StaffOrder[]; unreadable: number }> {
-  const [orders, requests] = await Promise.all([readInbox("order", MOST_ORDERS), readInbox("request", 1000)]);
+  const [orders, requests] = await Promise.all([readInbox("order", MOST_ORDERS), readInbox("request", 2000)]);
   const byOrder = new Map<string, OrderRequestRecord[]>();
   for (const row of requests.rows) {
     const r = row.payload as OrderRequestRecord | null;

@@ -71,7 +71,7 @@ test("odd input (not an object, wrong types) is refused, not crashed on", () => 
   assert.equal(checkEnquiry({ service: 5, name: ["a"], phone: {} }, TODAY).ok, false);
 });
 
-test("reference looks like ENQ-YYMMDD-XXXX in India time", () => {
+test("reference looks like ENQ-YYMMDD-XXXXXX in India time", () => {
   const ref = enquiryRef(new Date("2026-11-30T20:00:00Z"), () => 0);
-  assert.equal(ref, "ENQ-261201-AAAA");
+  assert.equal(ref, "ENQ-261201-AAAAAA");
 });

@@ -89,7 +89,7 @@ test.describe("@backend APIs that save data (local copy only)", () => {
     const date = new Date(Date.now() + 20 * 864e5).toISOString().slice(0, 10);
     const ok = await request.post("/api/enquiry", { data: { service: "Telangana catering", date, guests: "120", area: "Kondapur", name: "QA Tester", phone: "9876543210" } });
     expect(ok.status()).toBe(200);
-    expect((await ok.json()).ref).toMatch(/^ENQ-\d{6}-[A-Z0-9]{4}$/);
+    expect((await ok.json()).ref).toMatch(/^ENQ-\d{6}-[A-Z0-9]{6}$/);
     const bad = await request.post("/api/enquiry", { data: { service: "Telangana catering", date: "2001-01-01", name: "", phone: "12" } });
     expect(bad.status()).toBe(422);
     expect(Object.keys((await bad.json()).errors)).toEqual(expect.arrayContaining(["phone"]));

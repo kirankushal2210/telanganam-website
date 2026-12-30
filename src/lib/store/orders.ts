@@ -136,12 +136,15 @@ export type PlaceOrderResult =
   | { ok: true; order: Order }
   | { ok: false; error: string };
 
-function nextOrderNumber(state: StoreState) {
+export function nextOrderNumber(state: Pick<StoreState, "counters">) {
   const n = state.counters.order + 1;
   const day = istDate().slice(2).replace(/-/g, "");
-  // The random part keeps numbers unique across devices until the database
-  // hands them out
-  const rand = Math.random().toString(36).slice(2, 5).toUpperCase();
+  // Every new customer's count starts at 001, so the random part alone keeps
+  // two customers' numbers apart, and the shop keeps one order per number.
+  // Three characters repeated about ten times in 1,000 orders a day; six
+  // (over a billion) don't.
+  const letters = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const rand = Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => letters[b & 31]).join("");
   return { n, number: `TLG-${day}-${String(n).padStart(3, "0")}${rand}` };
 }
 

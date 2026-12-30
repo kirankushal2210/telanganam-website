@@ -105,6 +105,6 @@ test("bad requests are refused", async () => {
 test("one connection can't send requests without end", async () => {
   const token = link("TLG-261201-108AAA");
   let last = 0;
-  for (let i = 0; i < 11; i++) last = (await post(sendRequest, { type: "cancel", token }, "10.9.9.9")).status;
+  for (let i = 0; i < 61; i++) last = (await post(sendRequest, { type: "cancel", token }, "10.9.9.9")).status;
   assert.equal(last, 429);
 });

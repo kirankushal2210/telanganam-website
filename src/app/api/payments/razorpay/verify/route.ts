@@ -8,7 +8,7 @@ import { clientKey, rateLimiter } from "@/lib/rate-limit";
    is connected; then here). */
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const tooMany = rateLimiter(30, 10 * 60 * 1000);
+const tooMany = rateLimiter(300, 10 * 60 * 1000);
 
 export async function POST(request: NextRequest) {
   const keys = razorpayKeys();

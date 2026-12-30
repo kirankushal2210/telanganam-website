@@ -13,7 +13,7 @@ import { clientKey, rateLimiter } from "@/lib/rate-limit";
    the sealed token. */
 
 const MAX_BODY = 32_000;
-const tooMany = rateLimiter(20, 10 * 60 * 1000);
+const tooMany = rateLimiter(1000, 10 * 60 * 1000);
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(request: NextRequest) {
