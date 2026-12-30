@@ -38,3 +38,10 @@ export function formatDateTime(iso: string): string {
     timeZone: "Asia/Kolkata",
   });
 }
+
+// "19:30" → "7:30 pm"
+export function formatClock(hhmm: string): string {
+  const [h, m] = hhmm.split(":");
+  const hour = Number(h);
+  return `${hour % 12 || 12}:${m} ${hour < 12 ? "am" : "pm"}`;
+}

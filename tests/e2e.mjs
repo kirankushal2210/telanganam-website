@@ -72,7 +72,7 @@ console.log(`Testing ${BASE}
 
 const profile = mkdtempSync(join(tmpdir(), "tlg-e2e-"));
 const edge = spawn(EDGE, [
-  "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+  "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
   `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank",
 ], { stdio: "ignore" });
 
@@ -114,6 +114,7 @@ async function evaluate(expression) {
   return r.result.value;
 }
 async function go(path) {
+  await send("Page.bringToFront");
   await send("Page.navigate", { url: BASE + path });
   await sleep(2500);
   // On a busy computer the page can need longer: product cards are ready once
@@ -203,6 +204,10 @@ try {
     }
   };
   await send("Page.enable"); await send("Runtime.enable"); await send("Log.enable");
+  // The browser sometimes opens a tab of its own in front. Admin loads orders
+  // only while its page is in view, so the tested page has to stay in view
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  await send("Page.bringToFront");
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
   // 1. Shop: stock loads, add to bag
@@ -539,12 +544,30 @@ try {
   check("A size at 0 is sold out for everyone", (await bodyText()).includes("Sold out in this size"));
   await setCount("chekkalu-250g", null);
 
+  // 8z. Every service page answers its common questions
+  for (const [path, question] of [["/events", "Can I book food and artists together?"], ["/events/catering", "Can you just deliver the food?"], ["/events/festivals", "Can we add folk artists?"], ["/events/artists", "How do I book an artist?"]]) {
+    await go(path);
+    const answered = await evaluate(`(async () => { const b = [...document.querySelectorAll('section[aria-labelledby="service-questions"] button')].find(x => x.textContent.trim() === ${JSON.stringify(question)}); if (!b) return false; b.click(); await new Promise(r => setTimeout(r, 300)); return b.getAttribute("aria-expanded") === "true" && document.getElementById(b.getAttribute("aria-controls")).innerText.length > 20; })()`);
+    check(`Questions open on ${path}`, answered === true);
+  }
+
   // 9. Booking enquiry saved
   await go("/book");
   await evaluate(`(() => { const s = document.querySelector('select[name="service"]'); return s && s.options.length > 1; })()`);
   await evaluate(`(() => { const s = document.querySelector('select[name="service"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(s, s.options[1].value); s.dispatchEvent(new Event("change",{bubbles:true})); })()`);
   await fill('input[name="name"]', "Enquiry Tester");
   await fill('input[name="phone"]', "9876500000");
+  await fill('input[name="time"]', "19:30");
+  await fill('input[name="guests"]', "100");
+  await fill('input[name="vegGuests"]', "70");
+  await fill('input[name="nonVegGuests"]', "50");
+  await clickText("Delivery only");
+  await sleep(300);
+  check("Delivery only offers just the serving styles that fit", (await evaluate(`[...document.querySelector('select[name="servingStyle"]').options].slice(1).map(o => o.value).join("|")`)) === "Hot handis you serve yourself|Packed corporate or home thalis");
+  await evaluate(`document.querySelector('main form button[type="submit"]').click()`);
+  await sleep(500);
+  check("Veg and non-veg above the guest count is stopped, with the reason", (await bodyText()).includes("add up to 120, more than your 100 guests") && (await store()).enquiries.length === 0);
+  await fill('input[name="nonVegGuests"]', "30");
   await sleep(200);
   await evaluate(`document.querySelector('main form button[type="submit"]').click()`);
   // The form waits for the server (POST /api/enquiry) before saving
@@ -552,6 +575,12 @@ try {
   for (let i = 0; i < 30 && enq.length === 0; i++) { await sleep(250); enq = (await store()).enquiries; }
   check("Booking enquiry saved with a reference", enq.length === 1 && /^ENQ-/.test(enq[0].ref), enq[0]?.ref ?? "none");
   check("Server checked the enquiry and gave its reference", enq[0]?.recordedOnServer === true && /^ENQ-\d{6}-[A-Z0-9]{6}$/.test(enq[0]?.ref ?? ""), JSON.stringify({ ref: enq[0]?.ref, server: enq[0]?.recordedOnServer }));
+  check("The enquiry keeps the time, veg and non-veg numbers and delivery choice", enq[0]?.time === "19:30" && enq[0]?.vegGuests === "70" && enq[0]?.nonVegGuests === "30" && enq[0]?.foodService === "Delivery only", JSON.stringify(enq[0] ?? {}).slice(0, 200));
+  await evaluate(`(() => { [...document.querySelectorAll("main button")].find(b => b.textContent.trim() === "Start a new enquiry").click(); })()`);
+  await sleep(300);
+  await evaluate(`(() => { const s = document.querySelector('select[name="service"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(s, "Folk performance"); s.dispatchEvent(new Event("change",{bubbles:true})); })()`);
+  await sleep(300);
+  check("Booking an artist asks no food questions", await evaluate(`!document.querySelector('input[name="vegGuests"]') && Boolean(document.querySelector('input[name="time"]'))`));
   const badEnq = await fetch(BASE + "/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ service: "Telangana catering", name: "Bad Phone", phone: "12345", date: "2001-01-01" }) });
   const badEnqBody = await badEnq.json();
   check("Server refuses an enquiry with a bad phone and a past date", badEnq.status === 422 && Boolean(badEnqBody.errors?.phone) && Boolean(badEnqBody.errors?.date), badEnq.status + " " + JSON.stringify(badEnqBody.errors));

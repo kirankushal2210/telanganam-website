@@ -129,6 +129,11 @@ export interface Enquiry {
   service: string;
   date: string;
   guests: string;
+  // Left out of enquiries sent before these questions were added
+  time?: string;
+  vegGuests?: string;
+  nonVegGuests?: string;
+  foodService?: string;
   area: string;
   servingStyle: string;
   dishes: string[];

@@ -8,7 +8,7 @@ import { LedgerButton, SegmentedToggle } from "@/components/admin/LedgerPrimitiv
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { formatInr } from "@/lib/format";
 import { ENQUIRY_STATUSES, ENQUIRY_STATUS_NAME, MAX_NOTE, type EnquiryChange, type StaffEnquiry } from "@/lib/staff-enquiries";
-import { formatDateTime, formatDay } from "@/lib/store/dates";
+import { formatClock, formatDateTime, formatDay } from "@/lib/store/dates";
 import type { EnquiryStatus } from "@/lib/store/types";
 
 /* The real booking enquiries, read from the website's server
@@ -150,6 +150,10 @@ function EnquiryCard({ enquiry, save }: { enquiry: StaffEnquiry; save: Save }) {
         <Fact label="Guests">{enquiry.guests || "Not given"}</Fact>
         <Fact label="Area or venue">{enquiry.area || "Not given"}</Fact>
         <Fact label="Offers">{enquiry.marketingOptIn ? "Agreed to offers" : "No marketing messages"}</Fact>
+        {enquiry.time ? <Fact label="Start time">{formatClock(enquiry.time)}</Fact> : null}
+        {enquiry.vegGuests ? <Fact label="Veg guests">{enquiry.vegGuests}</Fact> : null}
+        {enquiry.nonVegGuests ? <Fact label="Non-veg guests">{enquiry.nonVegGuests}</Fact> : null}
+        {enquiry.foodService ? <Fact label="Food">{enquiry.foodService}</Fact> : null}
         {enquiry.servingStyle ? <Fact label="Serving style" wide>{enquiry.servingStyle}</Fact> : null}
         {enquiry.dishes.length ? <Fact label="Dishes" wide>{enquiry.dishes.join(", ")}</Fact> : null}
         {enquiry.notes ? <Fact label="What they wrote" wide>{enquiry.notes}</Fact> : null}

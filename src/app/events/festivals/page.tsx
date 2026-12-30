@@ -5,6 +5,8 @@ import { CheckIcon } from "@/components/brand/Icons";
 import { Reveal } from "@/components/ui/Reveal";
 import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { EVENT_PACKAGES, type EventPackage } from "@/data/services";
+import { ServiceQuestions } from "@/components/booking/ServiceQuestions";
+import { festivalQuestions } from "@/data/service-questions";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/events/festivals" },
@@ -121,6 +123,7 @@ export default function FestivalsPage() {
         packages={stations}
         label={(p) => `Enquire about a ${p.title}`}
       />
+      <ServiceQuestions items={festivalQuestions()} />
     </>
   );
 }
