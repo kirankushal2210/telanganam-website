@@ -14,7 +14,7 @@ import { clientKey, rateLimiter } from "@/lib/rate-limit";
    sign-up is never lost silently. */
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const tooMany = rateLimiter(10, 10 * 60 * 1000);
+const tooMany = rateLimiter(60, 10 * 60 * 1000);
 
 export async function POST(request: NextRequest) {
   if (tooMany(clientKey(request))) {

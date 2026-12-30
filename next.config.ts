@@ -49,7 +49,10 @@ const SECURITY_HEADERS = [
 
 const nextConfig: NextConfig = {
   // Next 16 serves only the qualities listed here; the home banners ask for 90
-  images: { qualities: [75, 90] },
+  // Resized photos are kept for 31 days, so customers don't wait for a photo
+  // to be made again and the hosting plan's monthly image allowance lasts.
+  // To replace a photo, give the new file a new name.
+  images: { qualities: [75, 90], minimumCacheTTL: 2678400 },
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,

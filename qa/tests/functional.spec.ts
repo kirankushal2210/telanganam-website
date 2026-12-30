@@ -137,7 +137,7 @@ test.describe("@functional Event booking", () => {
     await page.locator("input[name=name]").fill("QA Test Customer");
     await page.locator("input[name=phone]").fill("9876543210");
     await page.getByRole("button", { name: /send enquiry/i }).click();
-    await expect(page.locator("main")).toContainText(/ENQ-\d{6}-[A-Z0-9]{4}/, { timeout: 15_000 });
+    await expect(page.locator("main")).toContainText(/ENQ-\d{6}-[A-Z0-9]{6}/, { timeout: 15_000 });
     await evidence(page, "functional", "booking-success-local");
   });
 });

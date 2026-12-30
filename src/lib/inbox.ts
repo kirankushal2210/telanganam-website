@@ -44,15 +44,28 @@ export async function rest(db: { url: string; key: string }, path: string, init:
 export async function keepInInbox(kind: InboxKind, ref: string, payload: unknown): Promise<boolean> {
   const db = database();
   if (db) {
-    try {
-      await rest(db, "inbox?on_conflict=kind,ref", {
-        method: "POST",
-        headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
-        body: JSON.stringify({ kind, ref, payload }),
-      });
-      return true;
-    } catch (e) {
-      console.error("[inbox] database write failed", kind, ref, e instanceof Error ? e.message : e);
+    // Twice, in case the database is busy for a moment: writing the same
+    // entry again adds nothing. Both tries fit in the time checkout waits.
+    for (let attempt = 0; attempt < 2; attempt++) {
+      if (attempt) await new Promise((r) => setTimeout(r, 200 + Math.random() * 300));
+      try {
+        await rest(
+          db,
+          "inbox?on_conflict=kind,ref",
+          {
+            method: "POST",
+            headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+            body: JSON.stringify({ kind, ref, payload }),
+          },
+          3000,
+        );
+        return true;
+      } catch (e) {
+        console.error("[inbox] database write failed", kind, ref, e instanceof Error ? e.message : e);
+        // Refused for good (a wrong key, a missing table): no second try
+        const status = (e as { status?: number }).status;
+        if (status && status < 500 && status !== 429) break;
+      }
     }
   }
   const kv = kvBackend();
@@ -132,14 +145,24 @@ export async function changeInInbox(kind: InboxKind, ref: string, payload: unkno
   }
 }
 
+const PAGE = 1000;
+
 // Newest first; connected is false when there is nowhere to read from
 export async function readInbox(kind: InboxKind, limit = 200): Promise<{ connected: boolean; rows: InboxRow[] }> {
   const db = database();
   if (db) {
     try {
-      const res = await rest(db, `inbox?select=ref,created_at,payload&kind=eq.${kind}&order=created_at.desc&limit=${limit}`);
-      const rows = (await res.json()) as { ref: string; created_at: string; payload: unknown }[];
-      return { connected: true, rows: rows.map((r) => ({ ref: r.ref, createdAt: r.created_at, payload: r.payload })) };
+      // Supabase hands out at most 1,000 rows at a time. An entry that
+      // arrives between two pages moves the rest down, so repeats are dropped.
+      const rows = new Map<string, InboxRow>();
+      for (let from = 0; from < limit; from += PAGE) {
+        const size = Math.min(PAGE, limit - from);
+        const res = await rest(db, `inbox?select=ref,created_at,payload&kind=eq.${kind}&order=created_at.desc,ref&limit=${size}${from ? `&offset=${from}` : ""}`);
+        const page = (await res.json()) as { ref: string; created_at: string; payload: unknown }[];
+        for (const r of page) if (!rows.has(r.ref)) rows.set(r.ref, { ref: r.ref, createdAt: r.created_at, payload: r.payload });
+        if (page.length < size) break;
+      }
+      return { connected: true, rows: [...rows.values()] };
     } catch (e) {
       console.error("[inbox] database read failed", kind, e instanceof Error ? e.message : e);
     }

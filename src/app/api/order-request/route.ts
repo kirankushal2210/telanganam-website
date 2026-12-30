@@ -16,7 +16,7 @@ import { hasShipped } from "@/lib/staff-orders-server";
 
 const MAX_BODY = 8_000;
 // At most 10 requests per connection in 10 minutes
-const tooMany = rateLimiter(10, 10 * 60 * 1000);
+const tooMany = rateLimiter(60, 10 * 60 * 1000);
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(request: NextRequest) {

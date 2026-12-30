@@ -115,11 +115,11 @@ export function checkEnquiry(raw: unknown, today: string = istDate()): EnquiryCh
   };
 }
 
-// Reference for a new enquiry, e.g. ENQ-261201-K7Q2
+// Reference for a new enquiry, e.g. ENQ-261201-K7Q2MN
 export function enquiryRef(now: Date = new Date(), random: () => number = Math.random): string {
   const letters = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let tail = "";
-  for (let i = 0; i < 4; i++) tail += letters[Math.floor(random() * letters.length)];
+  for (let i = 0; i < 6; i++) tail += letters[Math.floor(random() * letters.length)];
   return `ENQ-${istDate(now).slice(2).replace(/-/g, "")}-${tail}`;
 }
 

@@ -8,7 +8,7 @@ import { newsForCustomer } from "@/lib/staff-orders-server";
    answer also has the order's news: what staff have done in Admin and
    whether the customer cancelled, on any device. */
 
-const tooMany = rateLimiter(60, 10 * 60 * 1000);
+const tooMany = rateLimiter(600, 10 * 60 * 1000);
 const NO_STORE = { "Cache-Control": "no-store" };
 
 export async function POST(request: NextRequest) {

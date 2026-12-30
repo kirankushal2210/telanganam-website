@@ -130,6 +130,7 @@ export function ProductGallery({
                     alt={many ? `${alt}, photo ${i + 1} of ${photos.length}` : alt}
                     fill
                     preload={i === 0}
+                    fetchPriority={i === 0 ? "high" : undefined}
                     sizes="(max-width: 639px) 90vw, (max-width: 1023px) 48vw, 60vw"
                     className="object-cover"
                   />

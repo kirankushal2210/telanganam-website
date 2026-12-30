@@ -529,7 +529,7 @@ try {
   let enq = [];
   for (let i = 0; i < 30 && enq.length === 0; i++) { await sleep(250); enq = (await store()).enquiries; }
   check("Booking enquiry saved with a reference", enq.length === 1 && /^ENQ-/.test(enq[0].ref), enq[0]?.ref ?? "none");
-  check("Server checked the enquiry and gave its reference", enq[0]?.recordedOnServer === true && /^ENQ-\d{6}-[A-Z0-9]{4}$/.test(enq[0]?.ref ?? ""), JSON.stringify({ ref: enq[0]?.ref, server: enq[0]?.recordedOnServer }));
+  check("Server checked the enquiry and gave its reference", enq[0]?.recordedOnServer === true && /^ENQ-\d{6}-[A-Z0-9]{6}$/.test(enq[0]?.ref ?? ""), JSON.stringify({ ref: enq[0]?.ref, server: enq[0]?.recordedOnServer }));
   const badEnq = await fetch(BASE + "/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ service: "Telangana catering", name: "Bad Phone", phone: "12345", date: "2001-01-01" }) });
   const badEnqBody = await badEnq.json();
   check("Server refuses an enquiry with a bad phone and a past date", badEnq.status === 422 && Boolean(badEnqBody.errors?.phone) && Boolean(badEnqBody.errors?.date), badEnq.status + " " + JSON.stringify(badEnqBody.errors));

@@ -11,7 +11,7 @@ import { clientKey, rateLimiter } from "@/lib/rate-limit";
           couponCode, expectedTotal. */
 
 const NO_STORE = { "Cache-Control": "no-store" };
-const tooMany = rateLimiter(30, 10 * 60 * 1000);
+const tooMany = rateLimiter(300, 10 * 60 * 1000);
 
 export async function GET() {
   const keys = razorpayKeys();

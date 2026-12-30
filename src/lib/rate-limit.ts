@@ -1,6 +1,9 @@
 /* A simple per-connection limit for the server endpoints (enquiries, order
    tracking links). It lives in the server's memory, so it is a brake on
-   floods from one connection rather than an exact count across servers. */
+   floods from one connection rather than an exact count across servers.
+   Indian mobile networks put hundreds of customers behind one address, so
+   what customers do is limited generously; only guessing the staff key
+   (lib/staff.ts) is kept tight. */
 
 export function rateLimiter(limit: number, windowMs: number) {
   const recent = new Map<string, number[]>();
