@@ -13,6 +13,7 @@ import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
 import { availableQty, effectivePrice, isHidden, useStore } from "@/lib/store/store";
+import { DeliveryCheck } from "@/components/shop/DeliveryCheck";
 import { ProductFold } from "@/components/shop/ProductFold";
 import { WishlistButton } from "@/components/shop/WishlistButton";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -333,6 +334,8 @@ export function ProductDetailClient({
           Ask price on WhatsApp
         </Button>
       ) : null}
+      <DeliveryCheck amount={lineTotal} />
+
       {/* Phone purchase bar; the page reserves its height below lg */}
       <div
         ref={barRef}
@@ -392,7 +395,7 @@ function PurchaseFacts({ textile }: { textile: boolean }) {
     <div>
       <ProductFold title="Delivery">
         <p>
-          The charge for your PIN code is shown at checkout.
+          Enter your PIN code above to see the charge. Checkout shows it again before you order.
           {policies.dispatchTime ? ` Dispatched ${policies.dispatchTime}.` : null}
         </p>
       </ProductFold>
