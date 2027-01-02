@@ -11,10 +11,10 @@ import { useStore } from "@/lib/store/store";
 import {
   checkCoupon,
   deliveryFee,
-  discardUnsentOrder,
-  placeOrder,
+  keepOrder,
+  markPaid,
+  prepareOrder,
   priceBag,
-  setOrderReceipt,
 } from "@/lib/store/orders";
 import { requestReceipt } from "@/lib/receipt";
 import { OpeningSoon } from "@/components/shop/OpeningSoon";
@@ -54,7 +54,11 @@ import {
 } from "@/lib/international";
 import { setCurrency } from "@/lib/currency";
 import { ApproxPrice, CurrencyPicker } from "@/components/shop/ApproxPrice";
-import { useOnlinePayment } from "@/lib/payments/client";
+import { payOrder, prepareFields, useOnlinePayment, type BankStep } from "@/lib/payments/client";
+import { EMPTY_CARD, cardErrors, type CardInput } from "@/lib/payments/card";
+import { BankFields, CardFields, UpiNote } from "@/components/shop/PaymentFields";
+import { payOptions, type PayMethod } from "@/lib/payments/methods";
+import { PaymentChoice } from "@/components/shop/PaymentChoice";
 import type { PriceCheck } from "@/lib/store/types";
 import { computeTax } from "@/lib/store/tax";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -131,6 +135,26 @@ export default function CheckoutPage() {
   const [submitError, setSubmitErrorState] = useState<{ text: string; kind?: "bag" } | null>(null);
   const setSubmitError = (text: string, kind?: "bag") => setSubmitErrorState(text ? { text, kind } : null);
   const [placing, setPlacing] = useState(false);
+  // Delivery details, then the payment page. The browser's Back button goes
+  // from the payment page to the details, which are all still there.
+  const [step, setStep] = useState<"details" | "payment">("details");
+  const [picked, setPicked] = useState<PayMethod | null>(null);
+  // Kept in memory only, for as long as this page is open
+  const [card, setCard] = useState<CardInput>(EMPTY_CARD);
+  const [bank, setBank] = useState("");
+  const [banks, setBanks] = useState<Record<string, string> | null>(null);
+  const [triedPay, setTriedPay] = useState(false);
+  const [bankStep, setBankStep] = useState<BankStep>(null);
+  const bankOpen = useRef<BankStep>(null);
+  const [payNote, setPayNote] = useState<{ title: string; text: string } | null>(null);
+  useEffect(() => {
+    const back = () => {
+      bankOpen.current?.cancel();
+      setStep("details");
+    };
+    window.addEventListener("popstate", back);
+    return () => window.removeEventListener("popstate", back);
+  }, []);
   const closed = useShopClosed();
   // The error summary shows after a failed Place order and updates as fields
   // are fixed (CO-15, CO-22; audit #3)
@@ -284,6 +308,22 @@ export default function CheckoutPage() {
       kind: t.kind,
     };
   }, [bag.lines, discount, shipping, region, abroad]);
+  const options = online ? payOptions({ online: online.enabled, abroad, total }) : null;
+  // The first way to pay is picked until the customer picks another
+  const method = options?.find((o) => o.id === picked)?.id ?? options?.[0]?.id ?? null;
+  const asksCard = SITE_CONFIG.cardFieldsOnPage && (method === "debit" || method === "credit");
+  const asksBank = SITE_CONFIG.cardFieldsOnPage && method === "netbanking";
+  const payKey = step === "payment" && (asksCard || asksBank) ? online?.keyId : undefined;
+  useEffect(() => {
+    if (!payKey) return;
+    let live = true;
+    void prepareFields(payKey).then((b) => {
+      if (live && b) setBanks(b);
+    });
+    return () => {
+      live = false;
+    };
+  }, [payKey]);
   const freeAt =
     zone === "hyderabad"
       ? SITE_CONFIG.freeDeliveryThresholdHyderabad
@@ -342,9 +382,8 @@ export default function CheckoutPage() {
   // its number, so a try that did get through is not recorded twice.
   const unsent = useRef<{ details: string; number: string } | null>(null);
 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (submitting.current) return;
     setSubmitError("");
     setTriedSubmit(true);
     setTouched({
@@ -374,6 +413,31 @@ export default function CheckoutPage() {
       );
       return;
     }
+    setPayNote(null);
+    window.history.pushState(null, "", "/checkout#payment");
+    setStep("payment");
+  };
+
+  // Pays, or confirms cash on delivery; only then is the order placed
+  const finish = async () => {
+    if (submitting.current || !method) return;
+    if (bag.hasProblems) {
+      setSubmitError("Some items in your bag have changed. Check the notes beside them, or edit your bag.", "bag");
+      return;
+    }
+    setSubmitError("");
+    setPayNote(null);
+    const wrong = asksCard ? Object.keys(cardErrors(card)) : [];
+    if (wrong.length || (asksBank && !bank)) {
+      setTriedPay(true);
+      // Top to bottom, as they are on the page
+      const first = ["number", "expiry", "cvv", "name"].find((k) => wrong.includes(k));
+      const el = document.querySelector<HTMLElement>(first ? `#card-${first}` : 'input[name="pay-bank"]');
+      el?.focus({ preventScroll: true });
+      el?.scrollIntoView({ block: "center" });
+      return;
+    }
+    setTriedPay(false);
     setPlacing(true);
     submitting.current = true;
     const lines = items.map((i) => ({ variantId: i.variantId, qty: i.qty }));
@@ -406,7 +470,7 @@ export default function CheckoutPage() {
       submitting.current = false;
       setSubmitError(
         server.ok
-          ? `Prices have changed since this page opened: the total is now ${formatInr(server.total)}. Check your bag, then place the order again.`
+          ? `Prices have changed since this page opened: the total is now ${formatInr(server.total)}. Check your bag, then try again.`
           : server.error,
         "bag",
       );
@@ -433,10 +497,11 @@ export default function CheckoutPage() {
       couponCode: usedCoupon,
     };
     const sameAsUnsent = unsent.current?.details === JSON.stringify(details);
-    const result = placeOrder({
+    const result = prepareOrder({
       ...details,
       checkoutKey: checkoutKey(),
       priceCheck,
+      payBy: method === "cod" ? "cod" : "online",
       number: sameAsUnsent ? unsent.current?.number : undefined,
     });
     if (!result.ok) {
@@ -447,12 +512,13 @@ export default function CheckoutPage() {
     }
     // The server records the order and seals it into a tracking link that
     // opens on any device. Without its answer the shop has no order, so the
-    // customer is told and keeps the bag.
-    if (!result.order.receipt) {
-      const sent = await requestReceipt(result.order);
+    // customer is told and keeps the bag. One to be paid online is only held
+    // there until the money arrives.
+    let order = result.order;
+    if (!order.receipt) {
+      unsent.current = { details: JSON.stringify(details), number: order.number };
+      const sent = await requestReceipt(order);
       if (!sent.ok) {
-        discardUnsentOrder(result.order.number);
-        unsent.current = { details: JSON.stringify(details), number: result.order.number };
         setPlacing(false);
         submitting.current = false;
         if (sent.closed) noteClosed();
@@ -460,17 +526,36 @@ export default function CheckoutPage() {
         setSubmitError(sent.error, sent.short ? "bag" : undefined);
         return;
       }
-      setOrderReceipt(result.order.number, sent.token);
+      order = { ...order, receipt: sent.token };
+      let paidWith = "";
+      if (method !== "cod" && !sent.paid) {
+        const paid = await payOrder(order, method, { ...(asksCard ? { card } : {}), ...(asksBank ? { bank } : {}) }, (s) => {
+          bankOpen.current = s;
+          setBankStep(s);
+        });
+        if (paid.status === "paid") paidWith = `Razorpay ${paid.paymentId}`;
+        else if (paid.status !== "unconfirmed") {
+          setPlacing(false);
+          submitting.current = false;
+          setPayNote(
+            paid.status === "dismissed"
+              ? { title: "Payment not completed.", text: "Your order isn't placed and your bag is safe. Try again or choose another way to pay." }
+              : paid.status === "failed"
+                ? { title: "Your payment didn't go through.", text: `${paid.reason} Your order isn't placed and your bag is safe. Try again or choose another way to pay.` }
+                : { title: "Online payment couldn't be opened.", text: `${paid.reason} Your order isn't placed and your bag is safe.` },
+          );
+          return;
+        }
+      }
+      keepOrder(order);
+      if (paidWith) markPaid(order.number, paidWith);
       void refreshStock();
     }
     try {
       window.sessionStorage.removeItem(CHECKOUT_KEY);
     } catch {}
     clearCart();
-    // With online payment on, the order page opens the payment window
-    router.push(
-      `/order?no=${encodeURIComponent(result.order.number)}&new=1${online?.enabled ? "&pay=1" : ""}`,
-    );
+    router.push(`/order?no=${encodeURIComponent(order.number)}&new=1`);
   };
 
   if (!inBrowser) {
@@ -539,8 +624,23 @@ export default function CheckoutPage() {
     : [];
   const summaryHeading =
     summaryItems.length === 1
-      ? "1 thing to fix before you place the order."
-      : `${summaryItems.length} things to fix before you place the order.`;
+      ? "1 thing to fix before you pay."
+      : `${summaryItems.length} things to fix before you pay.`;
+
+  const errorNotice = submitError ? (
+    <Notice
+      tone="error"
+      action={
+        submitError.kind === "bag" ? (
+          <ButtonLink href="/cart" variant="quiet">
+            Edit bag
+          </ButtonLink>
+        ) : undefined
+      }
+    >
+      {submitError.text}
+    </Notice>
+  ) : null;
 
   // PIN lookup status, read out in the field's live region (CO-11, CO-12, CO-24)
   const pinStatus =
@@ -555,15 +655,20 @@ export default function CheckoutPage() {
           : "";
 
   return (
-    <div className="container-page py-12 sm:py-16">
-      <div className="mb-6 sm:mb-8 grid gap-4">
-        <h1 className="type-commerce-h1 text-[var(--text-primary)]">
+    // One centred column with lines instead of boxes (.checkout-plain), as on the
+    // owner's reference, Flamingo Estate's sign-in page
+    <div className="checkout-plain pb-16 sm:pb-24">
+      <div className="border-y border-[var(--border-strong)] px-4 py-4">
+        <CheckoutSteps current={step} />
+      </div>
+      <div className="mx-auto w-full max-w-[36rem] px-4 pt-10 sm:pt-16">
+      <div className="mb-10 grid gap-8">
+        <h1 className="type-commerce-h1 text-center text-[var(--text-primary)]">
           Checkout
         </h1>
-        <CheckoutSteps current="details" />
-        {/* Phones: what is being bought and the total, before the form
-            (the full summary with the coupon follows the form) */}
-        <details className="ui-details lg:hidden">
+        {/* What is being bought and the total, before the form (the full
+            summary with the coupon follows it) */}
+        <details className="ui-details">
           <summary>
             <span>
               Order summary ({totalCount} {totalCount === 1 ? "item" : "items"})
@@ -595,20 +700,104 @@ export default function CheckoutPage() {
         </details>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 gap-14">
+        {step === "payment" ? (
+          <PaymentChoice
+            options={options}
+            method={method}
+            onMethod={(m) => {
+              setPicked(m);
+              setTriedPay(false);
+              setPayNote(null);
+            }}
+            abroad={abroad}
+            details={
+              asksCard ? (
+                <CardFields card={card} onCard={setCard} tried={triedPay} />
+              ) : asksBank ? (
+                <BankFields bank={bank} onBank={setBank} banks={banks} tried={triedPay} />
+              ) : method === "upi" ? (
+                <UpiNote />
+              ) : null
+            }
+            onSubmit={() => void finish()}
+            busy={placing}
+            deliverTo={[name.trim(), address.trim(), area.trim(), city.trim(), pincode.trim(), abroad ? countryName(country) : ""].filter(Boolean).join(", ")}
+            onBack={() => window.history.back()}
+          >
+            {options?.length === 0 ? (
+              <Notice tone="info">
+                <p className="font-medium">Online payment isn&apos;t open yet.</p>
+                <p className="mt-1">
+                  {abroad
+                    ? "Orders from outside India are paid by card, so we can't take yours on the website just now. Your bag is safe."
+                    : "We can't take your order on the website just now. Your bag is safe."}{" "}
+                  <Link href="/contact" className="text-link">
+                    Contact us
+                  </Link>
+                </p>
+              </Notice>
+            ) : null}
+            {payNote ? (
+              <Notice tone="error">
+                <p className="font-medium">{payNote.title}</p>
+                <p className="mt-0.5">{payNote.text}</p>
+              </Notice>
+            ) : null}
+            {errorNotice}
+            {method ? (
+              <div className="grid gap-3">
+                {bankStep?.needs === "tap" ? (
+                  <Button variant="primary" size="lg" full onClick={bankStep.go}>
+                    Continue to your bank
+                  </Button>
+                ) : (
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="lg"
+                    full
+                    loading={placing}
+                    loadingLabel={method === "cod" ? "Placing order…" : bankStep ? "Waiting for your bank…" : "Opening secure payment…"}
+                  >
+                    {method === "cod" ? `Place order · ${formatInr(total)}` : `Pay ${formatInr(total)}`}
+                  </Button>
+                )}
+                {bankStep ? (
+                  <p role="status" className="text-[15px]">
+                    {bankStep.needs === "tap" ? "Your bank will ask you to approve the payment." : "Finish the payment on your bank's page, which opened in a new window."}{" "}
+                    <button type="button" onClick={bankStep.cancel} className="text-link min-h-11 cursor-pointer">
+                      Cancel payment
+                    </button>
+                  </p>
+                ) : null}
+                <p className="text-sm text-[var(--text-muted)]">
+                  {method === "cod"
+                    ? `Keep ${formatInr(total)} ready for the person who delivers your parcel.`
+                    : asksCard
+                      ? "Your card details go straight to Razorpay, our payment partner. We don't store them."
+                      : asksBank
+                        ? "Your bank's own page opens for you to sign in and approve."
+                        : "A secure Razorpay window opens. Your UPI PIN stays in your app."}
+                  {shippingLater ? " The delivery charge is not included; our team confirms it with you on WhatsApp." : ""}
+                </p>
+              </div>
+            ) : null}
+          </PaymentChoice>
+        ) : (
         <form
           onSubmit={handleSubmit}
           noValidate
-          className="lg:col-span-7 rounded-[var(--radius-card)] surface-card p-5 sm:p-8 grid gap-4"
+          className="grid min-w-0 gap-6"
         >
-          <div>
+          <div className="text-center">
             <h2 className="type-panel text-[var(--text-primary)]">Delivery details</h2>
             <p className="mt-1 text-sm text-[var(--text-muted)]">Fields marked * are needed to deliver your order.</p>
           </div>
-          <Notice tone="info">
-            Sending a gift? Enter the receiver&apos;s name and address. The mobile number below gets our payment link and the
-            courier&apos;s call, so add any second number in the gift message.
-          </Notice>
+          <p className="text-center text-sm text-[var(--text-muted)]">
+            Sending a gift? Enter the receiver&apos;s name and address. The mobile number below gets the courier&apos;s call, so add
+            any second number in the gift message.
+          </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <label className={LABEL}>
@@ -639,7 +828,7 @@ export default function CheckoutPage() {
                 {...field("phone")}
               />
               <span id="hint-phone" className={HINT}>
-                We send order updates and the payment link here. The courier may call it.
+                We send order updates here. The courier may call it.
               </span>
               {errorText("phone")}
             </label>
@@ -903,55 +1092,21 @@ export default function CheckoutPage() {
             .
           </p>
 
-          <Notice tone="info">
-            <p className="font-medium">Payment</p>
-            <p className="mt-1 leading-relaxed">
-              {abroad
-                ? online?.enabled
-                  ? "Pay on the next step by international card in a secure Razorpay window, in Indian rupees. Nothing is charged until then."
-                  : "Nothing is charged now. After you place the order, our team confirms it and the delivery charge on WhatsApp and sends a payment link."
-                : online?.enabled
-                  ? "Pay on the next step by UPI, card or net banking, in a secure Razorpay window. Nothing is charged until then."
-                  : "Nothing is charged now. After you place the order, our team confirms it on WhatsApp or a call and sends a UPI payment link."}
-            </p>
-          </Notice>
-
-          {/* Directly above Place order: focus moves to its heading on a
+          {/* Directly above Continue to payment: focus moves to its heading on a
               failed submit; no role="alert" so it is read once (audit #3) */}
           <ErrorSummary heading={summaryHeading} items={summaryItems} headingRef={summaryHeadingRef} />
 
-          {submitError ? (
-            <Notice
-              tone="error"
-              action={
-                submitError.kind === "bag" ? (
-                  <ButtonLink href="/cart" variant="quiet">
-                    Edit bag
-                  </ButtonLink>
-                ) : undefined
-              }
-            >
-              {submitError.text}
-            </Notice>
-          ) : null}
+          {errorNotice}
 
-          {/* Says what happens and what it costs: "Pay ₹489" when online
-              payment is on, "Place order · ₹489" when the team sends a UPI link */}
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            full
-            loading={placing}
-            loadingLabel="Placing order…"
-          >
-            {online?.enabled ? `Pay ${formatInr(total)}` : `Place order · ${formatInr(total)}`}
+          <Button type="submit" variant="primary" size="lg" full>
+            Continue to payment
           </Button>
         </form>
+        )}
 
         <aside
           aria-labelledby="checkout-summary-heading"
-          className="lg:col-span-5 lg:sticky lg:top-[calc(var(--header-h,0px)+1rem)] rounded-[var(--radius-card)] surface-card p-5 sm:p-6 space-y-4"
+          className="min-w-0 space-y-4 border-t border-[var(--border-strong)] pt-8"
         >
           <div className="flex items-center justify-between">
             <h2 id="checkout-summary-heading" className="type-panel text-[var(--text-primary)] tabular-nums">
@@ -1114,6 +1269,7 @@ export default function CheckoutPage() {
             <CurrencyPicker className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs text-[var(--text-muted)]" />
           </div>
         </aside>
+      </div>
       </div>
     </div>
   );

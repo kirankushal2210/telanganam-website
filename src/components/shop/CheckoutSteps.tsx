@@ -1,28 +1,26 @@
 "use client";
 
 import React from "react";
-import { useOnlinePayment } from "@/lib/payments/client";
 
 /* Where the shopper is on the way to an order (goal gradient, Zeigarnik):
-   Bag → Delivery → Pay → Done. "Pay" shows only when online payment is
-   switched on; without it the team sends a UPI link after the order, so
-   the site has no pay step to show. */
-export function CheckoutSteps({ current }: { current: "bag" | "details" }) {
-  const online = useOnlinePayment();
+   Bag → Delivery → Payment → Done. */
+export function CheckoutSteps({ current }: { current: "bag" | "details" | "payment" }) {
+  // Centred on checkout, where it is a band of its own
+  const centred = current !== "bag";
   const steps = [
     { id: "bag", label: "Bag" },
     { id: "details", label: "Delivery" },
-    ...(online?.enabled ? [{ id: "pay", label: "Pay" }] : []),
+    { id: "payment", label: "Payment" },
     { id: "done", label: "Done" },
   ];
   const at = steps.findIndex((s) => s.id === current);
   return (
     <nav aria-label="Checkout steps">
-      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px]">
+      <ol className={`flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[15px] sm:gap-x-2 ${centred ? "justify-center" : ""}`}>
         {steps.map((s, i) => (
           <li key={s.id} className="flex items-center gap-2">
             {i > 0 ? (
-              <span aria-hidden="true" className="h-px w-5 bg-[var(--border-strong)]" />
+              <span aria-hidden="true" className="hidden h-px w-5 sm:block bg-[var(--border-strong)]" />
             ) : null}
             <span
               aria-current={i === at ? "step" : undefined}

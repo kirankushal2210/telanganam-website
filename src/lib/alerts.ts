@@ -50,6 +50,8 @@ export function orderAlert(p: ReceiptPayload, saved: boolean): Alert {
     text: body(saved, [
       `Order ${p.number}`,
       `Total ${formatInr(p.total)}, delivery included`,
+      p.payBy === "cod" && `CASH ON DELIVERY: collect ${formatInr(p.total)}`,
+      p.payBy === "online" && "Paid online",
       p.check !== "verified" && "Check the prices: they differ from the website's own.",
       "",
       ...itemLines(p.items),

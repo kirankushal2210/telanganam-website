@@ -40,7 +40,7 @@ export default function PrivacyPage() {
       <ul className={UL}>
         <li><b>When you order:</b> your name, mobile number, email (optional), delivery address, area, city, state and PIN code, gift or packing notes, and what you ordered.</li>
         <li><b>When you send an enquiry:</b> your name, phone number, the service, date, number of guests, area, serving style, dishes you picked and any notes.</li>
-        <li><b>Payments:</b> today you pay by a UPI link our team sends. When online payment starts, card and UPI details go straight to our payment provider; we never see or store them.</li>
+        <li><b>Payments:</b> when you pay online, your card and UPI details go straight to our payment provider; we never see or store them. If you start an online payment and don&apos;t finish it, we keep the delivery details you entered so that a late payment can be matched to your order.</li>
         <li><b>Your bag:</b> the items in your bag are saved in your own browser so they are still there when you come back.</li>
         <li><b>Visits:</b> our hosting provider keeps basic technical logs (such as IP address and browser type) to run and protect the site. When we switch on Google Analytics, it counts visits and pages viewed.</li>
       </ul>
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
         <li>To keep the site working and secure, and to understand which pages are useful.</li>
         <li>
           <b>Offers, only if you ask for them.</b> We send offers and new-product messages only if you tick &ldquo;Send me offers&rdquo; at
-          checkout or on the enquiry form. The box is never ticked for you, and order updates are sent whether or not you tick it.
+          checkout or on the enquiry form, or give us your email address to join our list or get a welcome offer. The box is never ticked for you, and order updates are sent whether or not you tick it.
         </li>
       </ul>
 

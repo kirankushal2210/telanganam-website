@@ -54,7 +54,7 @@ export function MyOrders({ email }: { email: string }) {
             <span className="tabular-nums font-medium text-[var(--text-primary)]">{formatInr(o.total)}</span>
             <span className="rounded-full bg-[var(--surface-subtle)] px-2.5 py-0.5 text-xs font-medium text-[var(--text-primary)]">
               {STATUS_LABEL[o.status]}
-              {o.status === "cancelled" && o.payment === "pending" ? "" : ` · ${PAYMENT[o.payment] ?? o.payment}`}
+              {o.status === "cancelled" && o.payment === "pending" ? "" : ` · ${(o.payment === "pending" && o.payBy === "cod" ? "Cash on delivery" : PAYMENT[o.payment]) ?? o.payment}`}
             </span>
             <ButtonLink href={`/order?no=${encodeURIComponent(o.number)}`} variant="quiet" aria-label={`View order ${o.number}`}>
               View order

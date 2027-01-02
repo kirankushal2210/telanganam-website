@@ -13,7 +13,7 @@ import { SITE_CONFIG } from "@/data/config";
 import { formatInr } from "@/lib/format";
 import { internationalShippingSet } from "@/lib/international";
 import { formatDateTime } from "@/lib/store/dates";
-import { PAYMENT_NAME, STATUS_NAME, allowedActions, type OrderAction, type StaffOrder } from "@/lib/staff-orders";
+import { STATUS_NAME, STOCK_WARNING, allowedActions, paymentName, type OrderAction, type StaffOrder } from "@/lib/staff-orders";
 
 const HEADING = "text-[10px] font-medium tracking-[0.08em] text-[#6B665E] uppercase";
 const BUTTON: Record<Exclude<OrderAction, "undo">, string> = {
@@ -31,7 +31,7 @@ function Warning({ children }: { children: React.ReactNode }) {
 
 function Warnings({ order }: { order: StaffOrder }) {
   const [openedAt] = useState(() => Date.now());
-  const late = order.status === "placed" && order.payment === "pending" && openedAt - Date.parse(order.createdAt) > SITE_CONFIG.paymentWindowHours * 3_600_000;
+  const late = order.payBy !== "cod" && order.status === "placed" && order.payment === "pending" && openedAt - Date.parse(order.createdAt) > SITE_CONFIG.paymentWindowHours * 3_600_000;
   const sentThenCancelled = order.customerCancelledAt && order.status !== "cancelled";
   return (
     <>
@@ -48,6 +48,7 @@ function Warnings({ order }: { order: StaffOrder }) {
           {r.reason ? ` They wrote: “${r.reason}”` : ""}
         </Warning>
       ))}
+      {order.status === "placed" ? order.history.filter((h) => h.text.startsWith(STOCK_WARNING)).map((h) => <Warning key={h.at}>{h.text}. It was paid for, so find another pack or refund the customer.</Warning>) : null}
       {!order.priceChecked ? <Warning>Check the prices: they differ from the website&apos;s own.</Warning> : null}
       {late ? <Warning>Unpaid for more than {SITE_CONFIG.paymentWindowHours} hours. The customer&apos;s own page may show it as cancelled.</Warning> : null}
     </>
@@ -61,6 +62,7 @@ function Actions({ order }: { order: StaffOrder }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const actions = allowedActions(order);
+  const cod = order.payBy === "cod" && order.payment === "pending" && order.status !== "cancelled";
 
   const send = async (action: OrderAction) => {
     setBusy(true);
@@ -72,7 +74,11 @@ function Actions({ order }: { order: StaffOrder }) {
   return (
     <section className="ledger-panel space-y-3 p-4">
       <p className={HEADING}>Next step</p>
-      {actions.includes("paid") ? <p className="text-xs text-[#5B554D]">You can pack it once the payment is received.</p> : null}
+      {cod ? (
+        <p className="text-xs text-[#5B554D]">Cash on delivery: {order.status === "delivered" ? "mark it once the cash has reached you." : `collect ${formatInr(order.total)} when it is delivered.`}</p>
+      ) : actions.includes("paid") ? (
+        <p className="text-xs text-[#5B554D]">You can pack it once the payment is received.</p>
+      ) : null}
       {actions.length === 0 ? <p className="text-xs text-[#5B554D]">Nothing left to do on this order.</p> : null}
 
       {actions.includes("shipped") ? (
@@ -93,7 +99,7 @@ function Actions({ order }: { order: StaffOrder }) {
           .filter((a) => a !== "cancel")
           .map((a, i) => (
             <LedgerButton key={a} size="md" variant={i === 0 ? "primary" : "outline"} disabled={busy || (a === "shipped" && !courier.trim())} onClick={() => void send(a)}>
-              {BUTTON[a]}
+              {a === "paid" && order.payBy === "cod" ? "Mark cash received" : BUTTON[a]}
             </LedgerButton>
           ))}
         {actions.includes("cancel") && !asking ? (
@@ -138,7 +144,7 @@ function OrderBody({ order }: { order: StaffOrder }) {
           <SheetTitle className="ledger-mono text-[15px] font-semibold text-[#141311]">{order.number}</SheetTitle>
           <CopyButton value={order.number} label="Copy order number" />
           <StatusBadge status={STATUS_NAME[order.status]} />
-          <StatusBadge status={PAYMENT_NAME[order.payment]} />
+          <StatusBadge status={paymentName(order)} />
         </div>
         <SheetDescription className="ledger-mono text-[11px] text-[#6B665E]">Placed {formatDateTime(order.createdAt)}</SheetDescription>
       </SheetHeader>

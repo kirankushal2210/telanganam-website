@@ -1,11 +1,12 @@
 import type { NextRequest } from "next/server";
-import { razorpayKeys, verifyPaymentSignature } from "@/lib/payments/razorpay";
+import { fetchRazorpayOrder, razorpayKeys, verifyPaymentSignature } from "@/lib/payments/razorpay";
+import { recordOnlinePayment } from "@/lib/staff-orders-server";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
 
 /* Checks a finished Razorpay payment: the signature proves Razorpay, not
    the browser, says this payment belongs to this Razorpay order. The order
-   is then marked paid in the shop (in the browser's copy until the database
-   is connected; then here). */
+   is then marked paid in Admin. If that can't be done just now, Razorpay's
+   own message to /api/payments/razorpay/webhook does it. */
 
 const NO_STORE = { "Cache-Control": "no-store" };
 const tooMany = rateLimiter(300, 10 * 60 * 1000);
@@ -36,7 +37,16 @@ export async function POST(request: NextRequest) {
     console.warn("payment signature rejected", { number, orderId, paymentId });
     return Response.json({ ok: false, error: "The payment could not be confirmed." }, { status: 400, headers: NO_STORE });
   }
-  // Until orders live in the database this is the server's record of the payment
   console.info("payment verified", { number, orderId, paymentId });
+  const paid = await fetchRazorpayOrder(orderId, keys);
+  // A payment for one order can't be used to mark another as paid
+  if (paid && paid.receipt !== number) {
+    console.warn("payment belongs to another order", { number, orderId });
+    return Response.json({ ok: false, error: "The payment could not be confirmed." }, { status: 400, headers: NO_STORE });
+  }
+  const saved = paid
+    ? await recordOnlinePayment(number, { paymentId, amount: paid.amount, amountPaid: paid.amount_paid, currency: paid.currency })
+    : "failed";
+  if (saved !== "saved" && saved !== "already") console.error("[payments] not marked paid yet", number, paymentId, saved);
   return Response.json({ ok: true }, { headers: NO_STORE });
 }

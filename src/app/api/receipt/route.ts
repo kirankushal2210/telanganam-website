@@ -1,17 +1,20 @@
 import type { NextRequest } from "next/server";
 import { checkReceiptRequest, receiptSecret, seal } from "@/lib/receipt-server";
 import { alertShop, orderAlert } from "@/lib/alerts";
-import { keepInInbox } from "@/lib/inbox";
+import { razorpayKeys } from "@/lib/payments/razorpay";
+import { saveOrder } from "@/lib/staff-orders-server";
 import { currentShelf } from "@/lib/shelf-server";
 import { shopOpen } from "@/lib/shop-open";
-import { shortText, takeStock } from "@/lib/stock-server";
+import { shortNow, shortText, takeStock } from "@/lib/stock-server";
 import { clientKey, rateLimiter } from "@/lib/rate-limit";
 
 /* Seals a just-placed order into a tracking link (see lib/receipt.ts). The
    server checks the order, prices it again from the catalogue, takes its
    packs out of stock (or says what is sold out, and nothing is placed), records the
    order in the server log and the shop's inbox (lib/inbox.ts), and returns
-   the sealed token. */
+   the sealed token.
+   An order to be paid online is only held here: it is placed, its packs are
+   taken and staff hear of it once the money arrives (recordOnlinePayment). */
 
 const MAX_BODY = 32_000;
 const tooMany = rateLimiter(1000, 10 * 60 * 1000);
@@ -43,7 +46,11 @@ export async function POST(request: NextRequest) {
     return Response.json({ ok: false, error: checked.error }, { status: 422, headers: NO_STORE });
   }
   const p = checked.payload;
-  const stock = await takeStock(p.number, p.items);
+  const held = p.payBy === "online";
+  if (held && !razorpayKeys()) {
+    return Response.json({ ok: false, error: "Online payment isn't available right now. Please choose another way to pay." }, { status: 503, headers: NO_STORE });
+  }
+  const stock = held ? await shortNow(p.items) : await takeStock(p.number, p.items);
   if (!stock.ok) {
     return Response.json(
       { ok: false, error: `Not enough left. ${shortText(stock.short)}.`, short: stock.short },
@@ -51,11 +58,16 @@ export async function POST(request: NextRequest) {
     );
   }
   console.info(
-    "[order]",
+    held ? "[order held for payment]" : "[order]",
     JSON.stringify({ number: p.number, createdAt: p.createdAt, total: p.total, check: p.check, serverTotal: p.serverTotal, customer: p.customer, items: p.items, couponCode: p.couponCode }),
   );
   const token = seal(p, secret);
-  const saved = await keepInInbox("order", p.number, { receipt: p, token });
-  alertShop(orderAlert(p, saved));
+  const saved = await saveOrder(p, token, held);
+  if (saved.state === "paid") return Response.json({ ok: true, token: saved.token, check: p.check, paid: true }, { headers: NO_STORE });
+  // Without it kept here, a payment would have no order to belong to
+  if (saved.state === "failed" || (held && saved.state === "unsaved")) {
+    return Response.json({ ok: false, error: "Your order isn't placed and nothing was charged: we couldn't save it just now. Please try again in a moment." }, { status: 503, headers: NO_STORE });
+  }
+  if (!held) alertShop(orderAlert(p, saved.state === "saved"));
   return Response.json({ ok: true, token, check: p.check }, { headers: NO_STORE });
 }

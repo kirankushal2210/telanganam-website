@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { isEmail } from "@/lib/validate";
+import { joinNewsletter } from "@/lib/newsletter";
 import { FieldError } from "@/components/ui/FieldError";
 
 /* Footer newsletter sign-up: one line with the button at its end, a hidden
@@ -30,28 +31,14 @@ export function NewsletterForm() {
     setInvalid(false);
     setBusy(true);
     setMessage(null);
-    try {
-      const res = await fetch("/api/newsletter", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: address, website }),
-        signal: AbortSignal.timeout(8000),
-      });
-      const data = (await res.json()) as { ok: boolean; status?: string; error?: string };
-      if (data.ok) {
-        setMessage({
-          kind: "ok",
-          text: data.status === "already" ? "You're already on the list. Thank you!" : "You're on the list. See you at the next festival!",
-        });
-        setEmail("");
-      } else {
-        setMessage({ kind: "error", text: data.error ?? "Something went wrong. Please try again." });
-      }
-    } catch {
-      setMessage({ kind: "error", text: "We couldn't reach the server. Please try again in a moment." });
-    } finally {
-      setBusy(false);
-    }
+    const result = await joinNewsletter(address, website);
+    setBusy(false);
+    if (!result.ok) return setMessage({ kind: "error", text: result.error });
+    setMessage({
+      kind: "ok",
+      text: result.already ? "You're already on the list. Thank you!" : "You're on the list. See you at the next festival!",
+    });
+    setEmail("");
   };
 
   return (

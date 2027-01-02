@@ -1,16 +1,18 @@
-import { changeInInbox, findInInbox, readInbox, type InboxRow } from "@/lib/inbox";
+import { alertShop, orderAlert } from "@/lib/alerts";
+import { changeInInbox, findInInbox, keepInInbox, readInbox, type InboxRow } from "@/lib/inbox";
 import { INDIA, countryName } from "@/lib/international";
 import { orderRequestRef, type OrderRequestRecord } from "@/lib/order-request";
 import { orderFromReceipt, type OrderNews, type ReceiptPayload } from "@/lib/receipt";
 import { returnStock, shortText, takeStock } from "@/lib/stock-server";
-import { NEW_ORDER, changeOrderProgress, historyForCustomer, withCustomerCancel, type OrderChange, type OrderProgress, type StaffOrder } from "@/lib/staff-orders";
+import { NEW_ORDER, STOCK_WARNING, changeOrderProgress, historyForCustomer, withCustomerCancel, type OrderChange, type OrderProgress, type StaffOrder } from "@/lib/staff-orders";
 
 /* Server side of Admin > Orders: the orders customers placed, from the shop's
    inbox, joined with their cancel and return requests and with what staff
    have done so far. */
 
-// As /api/receipt keeps it, plus what staff have done
-type KeptOrder = { receipt: ReceiptPayload; token: string; staff?: OrderProgress };
+// As /api/receipt keeps it, plus what staff have done. held: waiting for an
+// online payment, so it is not an order yet
+type KeptOrder = { receipt: ReceiptPayload; token: string; held?: boolean; staff?: OrderProgress };
 
 const progressOf = (o: KeptOrder): OrderProgress => ({ ...NEW_ORDER, ...o.staff });
 
@@ -45,6 +47,7 @@ function staffOrder(entry: KeptOrder, requests: OrderRequestRecord[]): StaffOrde
     priceChecked: kept.check === "verified",
     status: p.status,
     payment: p.payment,
+    payBy: kept.payBy,
     courier: p.courier,
     awb: p.awb,
     rev: p.rev,
@@ -82,8 +85,9 @@ export async function readStaffOrders(): Promise<{ connected: boolean; orders: S
     const r = row.payload as OrderRequestRecord | null;
     if (r?.number) byOrder.set(r.number, [...(byOrder.get(r.number) ?? []), r]);
   }
-  const list = orders.rows.flatMap((row) => safely(row, byOrder.get(row.ref) ?? []));
-  return { connected: orders.connected && requests.connected, orders: list, unreadable: orders.rows.length - list.length };
+  const placed = orders.rows.filter((row) => !(row.payload as KeptOrder | null)?.held);
+  const list = placed.flatMap((row) => safely(row, byOrder.get(row.ref) ?? []));
+  return { connected: orders.connected && requests.connected, orders: list, unreadable: placed.length - list.length };
 }
 
 export type SavedChange = { ok: true } | { ok: false; status: 404 | 409 | 422 | 503; error: string };
@@ -97,7 +101,7 @@ export async function changeStaffOrder(number: string, rev: number, change: Orde
   const changedElsewhere = { ok: false, status: 409, error: "Someone else has just changed this order. It is up to date now; please check it and try again." } as const;
   if (saved.rev !== rev) return changedElsewhere;
   const cancelled = (await findInInbox("request", orderRequestRef(number, "cancel"))) !== null;
-  const result = changeOrderProgress(withCustomerCancel(saved, cancelled), change, now.toISOString());
+  const result = changeOrderProgress(withCustomerCancel(saved, cancelled), change, now.toISOString(), kept.receipt.payBy);
   if (!result.ok) return { ok: false, status: 422, error: result.error };
   // Cancelling puts the packs back; undoing that takes them again, if they
   // are still there
@@ -119,6 +123,77 @@ export async function changeStaffOrder(number: string, rev: number, change: Orde
     if (latest && withCustomerCancel(progressOf(latest.payload as KeptOrder), cancelled).status === "cancelled") await returnStock(number);
   }
   return outcome === "changed" ? changedElsewhere : { ok: false, status: 503, error: "The change could not be saved. Please try again." };
+}
+
+/* ---------- Online payment ---------- */
+
+// Keeps an order from checkout. One held for payment can be sent again, with
+// another way to pay, until it is paid: it stays one order.
+export async function saveOrder(receipt: ReceiptPayload, token: string, held: boolean): Promise<{ state: "saved" | "unsaved" | "failed" } | { state: "paid"; token: string }> {
+  const entry: KeptOrder = { receipt, token, ...(held ? { held } : {}) };
+  let row = await findInInbox("order", receipt.number);
+  if (!row) {
+    if (!(await keepInInbox("order", receipt.number, entry))) return { state: "unsaved" };
+    if (held) return { state: "saved" };
+    // Look again only if the first look could have missed a held one
+    row = await findInInbox("order", receipt.number);
+  }
+  const kept = row?.payload as KeptOrder | undefined;
+  if (kept && !kept.held) return progressOf(kept).payment === "paid" ? { state: "paid", token: kept.token } : { state: "saved" };
+  if (!kept) return { state: "saved" };
+  const outcome = await changeInInbox("order", receipt.number, entry, 0);
+  if (outcome === "saved") return { state: "saved" };
+  const latest = (await findInInbox("order", receipt.number))?.payload as KeptOrder | undefined;
+  return latest && progressOf(latest).payment === "paid" ? { state: "paid", token: latest.token } : { state: "failed" };
+}
+
+// What an order costs to pay for now. null: the inbox doesn't have it.
+export async function orderToPay(number: string): Promise<{ total: number; verified: boolean; payment: StaffOrder["payment"]; cancelled: boolean } | null> {
+  const [row, cancel] = await Promise.all([findInInbox("order", number), findInInbox("request", orderRequestRef(number, "cancel"))]);
+  if (!row) return null;
+  const kept = row.payload as KeptOrder;
+  const p = withCustomerCancel(progressOf(kept), cancel !== null);
+  return { total: kept.receipt.total, verified: kept.receipt.check === "verified", payment: p.payment, cancelled: p.status === "cancelled" };
+}
+
+// The same words the customer's browser keeps (markPaid in store/orders.ts)
+const paidText = (paymentId: string) => `Payment received (Razorpay ${paymentId})`;
+
+/* Marks an order paid once Razorpay says the whole amount has arrived. It can
+   be told twice (by the customer's browser and by Razorpay itself), in any
+   order, and records the payment once. Money for an order that was cancelled
+   meanwhile becomes a refund due. Staff can't undo it. An order held for this
+   payment is placed now: its packs are taken and the shop is told. */
+export async function recordOnlinePayment(
+  number: string,
+  paid: { paymentId: string; amount: number; amountPaid: number; currency: string },
+  now: Date = new Date(),
+): Promise<"saved" | "already" | "mismatch" | "failed"> {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const row = await findInInbox("order", number);
+    if (!row) return "failed";
+    const kept = row.payload as KeptOrder;
+    if (paid.currency !== "INR" || paid.amount !== Math.round(kept.receipt.total * 100) || paid.amountPaid < paid.amount) return "mismatch";
+    const p = progressOf(kept);
+    const text = paidText(paid.paymentId);
+    if (p.history.some((h) => h.text === text)) return "already";
+    const payment = p.payment !== "pending" ? p.payment : p.status === "cancelled" ? "refund-due" : "paid";
+    // A second payment for one order needs a person to look at it
+    if (p.payment !== "pending") console.error("[payments] paid again", number, paid.paymentId);
+    const at = now.toISOString();
+    const { held, ...order } = kept;
+    // Sold to someone else while the customer was paying: staff sort it out
+    const stock = held ? await takeStock(number, kept.receipt.items) : { ok: true as const };
+    const history = [...p.history, { at, text }, ...(stock.ok ? [] : [{ at, text: `${STOCK_WARNING} ${shortText(stock.short)}` }])];
+    const next: OrderProgress = { ...p, payment, rev: p.rev + 1, before: null, history };
+    const outcome = await changeInInbox("order", number, { ...order, staff: next }, p.rev);
+    if (outcome === "saved") {
+      if (held) alertShop(orderAlert(kept.receipt, true));
+      return "saved";
+    }
+    if (outcome === "failed") return "failed";
+  }
+  return "failed";
 }
 
 /* ---------- The customer's side ---------- */

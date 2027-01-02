@@ -1006,6 +1006,55 @@ html[data-wish-flight] [data-wishlist-badge] {
     border-color: var(--semantic-error-on-dark);
   }
 
+  /* The "Get 10% off" pop-up */
+  .welcome-offer {
+    position: fixed;
+    inset: 0;
+    width: min(760px, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 0;
+    overflow: hidden auto;
+    border: 0;
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    color: var(--text-primary);
+  }
+
+  .welcome-offer::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+
+  .checkout-plain .ui-details {
+    border-width: 1px 0;
+    border-radius: 0;
+    border-color: var(--border-strong);
+    background: transparent;
+  }
+
+  .checkout-plain .ui-details > summary,
+  .checkout-plain .ui-details > :not(summary) {
+    padding-inline: 0;
+  }
+
+  /* Checkout: a field is a line, not a box */
+  .checkout-plain .ui-field {
+    border-width: 0 0 1px;
+    border-radius: 0;
+    border-color: var(--ink);
+    background-color: transparent;
+    padding-inline: 0;
+  }
+
+  .checkout-plain .ui-field[aria-invalid="true"] {
+    border-color: var(--semantic-error);
+  }
+
+  /* Room for the card's logo */
+  .checkout-plain .ui-field.card-number {
+    padding-right: 4rem;
+  }
+
   textarea.ui-field {
     padding-block: 0.75rem;
   }
@@ -1018,6 +1067,11 @@ html[data-wish-flight] [data-wishlist-badge] {
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%238a7768' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     background-repeat: no-repeat;
     background-position: right 0.75rem center;
+  }
+
+  .checkout-plain select.ui-field {
+    padding-right: 2rem;
+    background-position: right 0 center;
   }
 }
 

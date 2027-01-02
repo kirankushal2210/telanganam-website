@@ -8,6 +8,7 @@ import { SITE_CONFIG } from "@/data/config";
 import { useCart } from "@/context/CartContext";
 import { formatInr, formatPrice, pricePer100g } from "@/lib/format";
 import { useOnlinePayment } from "@/lib/payments/client";
+import { payText } from "@/lib/payments/methods";
 import { ApproxPrice } from "@/components/shop/ApproxPrice";
 import { MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useVariantStock } from "@/lib/store/hooks";
@@ -416,9 +417,7 @@ function PurchaseFacts({ textile }: { textile: boolean }) {
         <p>
           {online === null
             ? "Shown at checkout."
-            : online.enabled
-              ? "UPI, card or net banking at checkout."
-              : "Place your order now. Our team confirms it and sends a UPI payment link on WhatsApp."}
+            : `At checkout: ${payText(online.enabled)}.`}
         </p>
       </ProductFold>
     </div>

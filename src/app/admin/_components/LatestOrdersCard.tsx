@@ -7,7 +7,7 @@ import { OrderSheet } from "@/components/admin/OrderSheet";
 import { useStaffOrders } from "@/context/StaffOrdersContext";
 import { formatInr } from "@/lib/format";
 import { formatDateTime } from "@/lib/store/dates";
-import { PAYMENT_NAME, STATUS_NAME } from "@/lib/staff-orders";
+import { STATUS_NAME, paymentName } from "@/lib/staff-orders";
 
 export function LatestOrdersCard() {
   const { orders, state } = useStaffOrders();
@@ -35,7 +35,7 @@ export function LatestOrdersCard() {
                   <span className="block text-[11px] text-[#71717A] tabular-nums">{o.number} · {formatDateTime(o.createdAt)}</span>
                 </span>
                 <span className="flex items-center gap-2">
-                  <StatusBadge status={PAYMENT_NAME[o.payment]} />
+                  <StatusBadge status={paymentName(o)} />
                   <StatusBadge status={STATUS_NAME[o.status]} />
                   <span className="min-w-14 text-right text-[13px] font-semibold text-[#09090B] tabular-nums">{formatInr(o.total)}</span>
                 </span>

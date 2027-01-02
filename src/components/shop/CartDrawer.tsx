@@ -13,6 +13,7 @@ import {
 import { useCart } from "@/context/CartContext";
 import { BagLineNotice, atMax, useUndoableRemove } from "@/components/shop/BagLineNotice";
 import { FreeDeliveryMeter } from "@/components/shop/FreeDeliveryMeter";
+import { BagSuggestions } from "@/components/shop/BagSuggestions";
 import { SITE_CONFIG } from "@/data/config";
 import { formatInr, formatPrice } from "@/lib/format";
 import { ApproxPrice } from "@/components/shop/ApproxPrice";
@@ -22,6 +23,7 @@ import { buildCartWhatsAppMessage } from "@/lib/whatsapp";
 import { OpeningSoon } from "@/components/shop/OpeningSoon";
 import { useShopClosed } from "@/lib/store/hooks";
 import { useOnlinePayment } from "@/lib/payments/client";
+import { payText } from "@/lib/payments/methods";
 import { announce } from "@/lib/announce";
 import { useWishlist } from "@/lib/wishlist";
 import {
@@ -374,6 +376,9 @@ export function CartDrawer() {
                   ))}
                 </ul>
               )}
+              {items.length > 0 ? (
+                <BagSuggestions max={2} onNavigate={closeDrawer} className="border-t border-[var(--border)] pt-4 pb-2" />
+              ) : null}
             </div>
 
             {/* Footer */}
@@ -396,9 +401,7 @@ export function CartDrawer() {
                 {closed ? <OpeningSoon /> : (<>
                 {/* One line; the details are on the checkout page */}
                 <p className="text-sm text-[var(--text-muted)] leading-snug">
-                  {online?.enabled
-                    ? "Delivery is added at checkout. Pay by UPI, card or net banking."
-                    : "Delivery is added at checkout. There is no online payment yet: we confirm your order and send a UPI link."}{" "}
+                  Delivery is added at checkout. Pay by {payText(Boolean(online?.enabled))}.{" "}
                   <Link href="/shipping-policy" onClick={closeDrawer} className="text-link">
                     How delivery works
                   </Link>

@@ -6,6 +6,7 @@ import { MotionProvider } from "@/components/layout/MotionProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { WelcomeOffer } from "@/components/layout/WelcomeOffer";
 import { ConsentBanner } from "@/components/layout/ConsentBanner";
 import { CartDrawer } from "@/components/shop/CartDrawer";
 import { WhatsAppPreviewModal } from "@/components/layout/WhatsAppPreviewModal";
@@ -130,6 +131,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <CartDrawer />
             <WhatsAppPreviewModal />
             <ConsentBanner />
+            <WelcomeOffer />
           </CartProvider>
         </MotionProvider>
       </body>

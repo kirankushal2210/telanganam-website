@@ -19,7 +19,8 @@ const CSP = [
   "frame-src 'self' https://*.razorpay.com",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  // The bank's page opens in a small window that starts out with these rules
+  "form-action 'self' https://*.razorpay.com",
   "frame-ancestors 'none'",
   // No upgrade-insecure-requests: the HSTS header below already keeps the
   // live site on https, and Chrome applies the directive even on

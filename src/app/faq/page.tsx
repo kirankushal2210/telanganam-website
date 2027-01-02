@@ -120,8 +120,8 @@ function groups(): { id: string; title: string; items: Faq[] }[] {
           q: "How do I pay?",
           a: [
             online
-              ? "Pay by UPI, card or net banking in a secure Razorpay window at checkout."
-              : `There’s no online payment yet. Place your order, and our team confirms it and sends a UPI payment link on WhatsApp. Orders not paid within ${c.paymentWindowHours} hours are cancelled at no cost.`,
+              ? "Choose UPI, debit card, credit card, net banking or cash on delivery at checkout. Online payments go through Razorpay, our secure payment partner, and your order is placed once you have paid. Orders going outside India are paid by card."
+              : "Cash on delivery within India: pay when your parcel arrives.",
           ],
         },
         {

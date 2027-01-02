@@ -47,11 +47,12 @@ export default function TermsPage() {
 
       <h2 className={H2}>Orders and payment</h2>
       <ul className={UL}>
-        <li>An order is confirmed once we accept it and your payment is received.</li>
+        <li>An order is placed once your online payment is received, or once you choose cash on delivery and confirm it.</li>
         <li>
-          There is no online payment on the website yet. After you place an order, our team confirms it on WhatsApp or by
-          phone and sends a UPI payment link. An order not paid within {paymentWindowHours} hours is cancelled
-          automatically and its stock is released.
+          Checkout shows the ways you can pay: online by UPI, debit card, credit card or net banking when online payment
+          is switched on, and cash on delivery within India. With cash on delivery, please have the order total ready
+          when the parcel arrives. If our team sends you a payment link instead, please pay within {paymentWindowHours} hours
+          or the order is cancelled.
         </li>
         <li>
           One order can include up to {maxQtyPerLine} of each size. For larger quantities, weddings or corporate gifting,
