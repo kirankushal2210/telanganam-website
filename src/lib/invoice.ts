@@ -57,7 +57,7 @@ export function invoiceNumber(orderNumber: string): string {
 
 // When staff recorded the payment, from the order's history
 export function paidOn(order: Order): string | null {
-  const paid = order.history.find((h) => /^Payment received/.test(h.text));
+  const paid = order.history.find((h) => /^(Payment|Cash) received/.test(h.text));
   return paid ? istDate(new Date(paid.at)) : null;
 }
 

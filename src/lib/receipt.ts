@@ -2,7 +2,7 @@ import { findVariant } from "@/data/skus";
 import type { OrderRequestType } from "@/lib/order-request";
 import { SITE_URL } from "@/lib/site";
 import { computeTax } from "@/lib/store/tax";
-import type { DeliveryZone, Order, OrderEvent, OrderItem, OrderStatus, PaymentStatus } from "@/lib/store/types";
+import type { DeliveryZone, Order, OrderEvent, OrderItem, OrderStatus, PayBy, PaymentStatus } from "@/lib/store/types";
 
 /* Order tracking links. When an order is placed, the server seals a copy of
    it (POST /api/receipt): the copy is encrypted with a key only the server
@@ -35,6 +35,7 @@ export interface ReceiptPayload {
   discount: number;
   shipping: number;
   total: number;
+  payBy?: PayBy;
   // verified: the server re-priced it from the catalogue and it matched;
   // not-checked: staff prices or an Admin-made coupon, which the server
   // can't see until the database is connected
@@ -66,8 +67,11 @@ export function receiptRequestFor(order: Order): ReceiptRequest {
     discount: order.discount,
     shipping: order.shipping,
     total: order.total,
+    ...(order.payBy ? { payBy: order.payBy } : {}),
   };
 }
+
+export const placedText = (payBy?: PayBy) => (payBy === "cod" ? "Order placed, cash on delivery" : payBy === "online" ? "Order placed" : "Order placed, awaiting payment");
 
 // The order as the tracking page and Admin > Orders show it
 export function orderFromReceipt(r: ReceiptPayload, token: string): Order {
@@ -112,6 +116,7 @@ export function orderFromReceipt(r: ReceiptPayload, token: string): Order {
     total: r.total,
     status: "placed",
     payment: "pending",
+    payBy: r.payBy,
     courier: "",
     awb: "",
     tax: tax.order,
@@ -122,7 +127,7 @@ export function orderFromReceipt(r: ReceiptPayload, token: string): Order {
     receipt: token,
     returnRequest: null,
     staffNotes: [],
-    history: [{ at: r.createdAt, text: "Order placed, awaiting payment", by: "customer" }],
+    history: [{ at: r.createdAt, text: placedText(r.payBy), by: "customer" }],
   };
 }
 
@@ -142,8 +147,9 @@ export interface OrderNews {
 export function withNews(o: Order, news: OrderNews): Order {
   if (!news.changed) return o;
   // Paid online on this device: the shop may not have marked it yet
-  const online = o.history.filter((h) => /^Payment received \(Razorpay/.test(h.text));
-  const paidHere = online.length > 0 && news.payment === "pending";
+  const local = o.history.filter((h) => /^Payment received \(Razorpay/.test(h.text));
+  const online = local.filter((h) => !news.history.some((n) => n.text === h.text));
+  const paidHere = local.length > 0 && news.payment === "pending";
   return {
     ...o,
     status: news.status,
@@ -186,21 +192,23 @@ async function postJson(url: string, body: unknown, timeoutMs: number): Promise<
 }
 
 // short: what is left of the sizes there wasn't enough of
-export type ReceiptResult = { ok: true; token: string } | { ok: false; error: string; closed?: boolean; short?: Record<string, number> };
+// paid: this order's payment had already arrived
+export type ReceiptResult = { ok: true; token: string; paid: boolean } | { ok: false; error: string; closed?: boolean; short?: Record<string, number> };
 
 // Sends an order to the shop's server, which records it and seals it. Until
 // this says ok the shop has not received the order. The wait is longer than
 // the server's own 5-second limit for saving it.
 export async function requestReceipt(order: Order): Promise<ReceiptResult> {
   const res = await postJson("/api/receipt", receiptRequestFor(order), 12000);
-  const data = res?.data as { ok?: boolean; token?: string; error?: string; closed?: boolean; short?: Record<string, number> } | null;
-  if (data?.ok && typeof data.token === "string") return { ok: true, token: data.token };
+  const data = res?.data as { ok?: boolean; token?: string; paid?: boolean; error?: string; closed?: boolean; short?: Record<string, number> } | null;
+  if (data?.ok && typeof data.token === "string") return { ok: true, token: data.token, paid: data.paid === true };
   if (data?.closed) {
     return { ok: false, closed: true, error: "Your order isn't placed: we are opening soon and not taking orders yet. Your bag is safe." };
   }
   if (res?.status === 409 && data?.short) {
     return { ok: false, error: `Your order isn't placed. ${data.error ?? "Some items have just sold out."} Please change your bag and order again.`, short: data.short };
   }
+  if (res?.status === 503 && data?.error && order.payBy === "online") return { ok: false, error: data.error };
   return {
     ok: false,
     error:

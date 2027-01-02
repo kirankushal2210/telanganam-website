@@ -122,6 +122,13 @@ export async function takeStock(order: string, lines: StockLine[], again = false
   return { ok: true };
 }
 
+// Whether there is enough now, without taking any. Unknown counts as enough.
+export async function shortNow(lines: StockLine[]): Promise<StockTaken> {
+  const { counts } = await readStock().catch(() => ({ counts: {} as Counts }));
+  const short = lines.filter((l) => counts[l.variantId] !== undefined && counts[l.variantId] < l.qty);
+  return short.length ? { ok: false, short: Object.fromEntries(short.map((l) => [l.variantId, counts[l.variantId]])) } : { ok: true };
+}
+
 // Puts back what a cancelled order took, once. Never throws.
 export async function returnStock(order: string): Promise<void> {
   const db = database();

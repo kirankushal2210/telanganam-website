@@ -29,7 +29,7 @@ export default function RefundPolicyPage() {
           (order number and mobile number) or by messaging us.
         </li>
         <li>Once an order has shipped it can&apos;t be cancelled; handlooms can still be returned as below.</li>
-        <li>An order not paid within {paymentWindowHours} hours is cancelled automatically, at no cost to you.</li>
+        <li>If our team sent you a payment link and it isn&apos;t paid within {paymentWindowHours} hours, the order is cancelled, at no cost to you.</li>
         <li>If we cancel an order (for example, an item is out of stock), anything you paid for it is refunded in full.</li>
       </ul>
 

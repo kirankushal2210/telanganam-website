@@ -32,10 +32,12 @@ export function ProductTile({
   product,
   className = "",
   priority = false,
+  startVariantId,
 }: {
   product: Product;
   className?: string;
   priority?: boolean;
+  startVariantId?: string;
 }) {
   const { addItem, setQty, getVariantQty, dispatchWhatsApp } = useCart();
   const mediaRef = useRef<HTMLDivElement>(null);
@@ -43,7 +45,7 @@ export function ProductTile({
   const [justAdded, setJustAdded] = useState(false);
   const addedTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(addedTimer.current), []);
-  const [variantId, setVariantId] = useState(product.variants[0].id);
+  const [variantId, setVariantId] = useState(startVariantId ?? product.variants[0].id);
   const variant = product.variants.find((v) => v.id === variantId) ?? product.variants[0];
   const qty = getVariantQty(variant.id);
   const { price, soldOut, closed, low, available } = useVariantStock(variant.id, variant.price);
@@ -265,20 +267,27 @@ export function ProductGrid({
   products,
   priorityCount = 0,
   columns = 4,
+  startOn,
 }: {
   products: Product[];
   priorityCount?: number;
   columns?: 3 | 4;
+  // The size each card opens on, when it is not the first one
+  startOn?: (product: Product) => string | undefined;
 }) {
   return (
     <ul
       className={`grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 ${columns === 4 ? "xl:grid-cols-4" : ""} gap-x-3 gap-y-8 sm:gap-x-4 lg:gap-x-5 lg:gap-y-12`}
     >
-      {products.map((product, i) => (
-        <li key={product.id} className="flex">
-          <ProductTile product={product} className="w-full" priority={i < priorityCount} />
-        </li>
-      ))}
+      {products.map((product, i) => {
+        const start = startOn?.(product);
+        return (
+          <li key={product.id} className="flex">
+            {/* The key makes the card open again when its starting size changes */}
+            <ProductTile key={start} product={product} className="w-full" priority={i < priorityCount} startVariantId={start} />
+          </li>
+        );
+      })}
     </ul>
   );
 }

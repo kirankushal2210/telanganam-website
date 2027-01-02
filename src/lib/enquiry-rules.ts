@@ -1,4 +1,4 @@
-import { BOOKING_SERVICES, CATERING_DISHES } from "@/data/services";
+import { BOOKING_SERVICES, CATERING_DISHES, FOOD_SERVICES, FOOD_SERVICE_CHOICES } from "@/data/services";
 import { addDays, istDate } from "@/lib/store/dates";
 import { normalisePhone } from "@/lib/validate";
 
@@ -9,7 +9,11 @@ import { normalisePhone } from "@/lib/validate";
 export type EnquiryField =
   | "service"
   | "date"
+  | "time"
   | "guests"
+  | "vegGuests"
+  | "nonVegGuests"
+  | "foodService"
   | "area"
   | "servingStyle"
   | "dishes"
@@ -20,7 +24,13 @@ export type EnquiryField =
 export interface EnquiryDraft {
   service: string;
   date: string;
+  // "19:30", or "" when not given
+  time: string;
   guests: string;
+  // Food enquiries only (FOOD_SERVICES); "" otherwise
+  vegGuests: string;
+  nonVegGuests: string;
+  foodService: string;
   area: string;
   servingStyle: string;
   dishes: string[];
@@ -42,7 +52,19 @@ const LIMITS = { name: 80, area: 120, servingStyle: 120, notes: 1000, dishes: 40
 const DISH_NAMES = new Set(CATERING_DISHES.map((d) => d.name));
 const SERVICES = new Set<string>(BOOKING_SERVICES);
 
+const FOOD_CHOICES = new Set<string>(FOOD_SERVICE_CHOICES);
+
 const str = (v: unknown) => (typeof v === "string" ? v.trim() : "");
+
+// How many eat veg or non-veg: a whole number, 0 allowed, or nothing
+function eaters(v: unknown): { value: string; error?: string } {
+  const raw = str(v);
+  if (!raw) return { value: "" };
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 0) return { value: "", error: "Enter a whole number." };
+  if (n > MAX_GUESTS) return { value: "", error: `Enter ${MAX_GUESTS.toLocaleString("en-IN")} or fewer.` };
+  return { value: String(n) };
+}
 
 // Checks and tidies a booking enquiry; `today` is YYYY-MM-DD in India time
 export function checkEnquiry(raw: unknown, today: string = istDate()): EnquiryCheck {
@@ -82,6 +104,26 @@ export function checkEnquiry(raw: unknown, today: string = istDate()): EnquiryCh
     else guests = String(n);
   }
 
+  const time = str(b.time);
+  if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) errors.time = "Choose a valid time.";
+
+  const isFood = FOOD_SERVICES.includes(service);
+  const veg = eaters(isFood ? b.vegGuests : "");
+  const nonVeg = eaters(isFood ? b.nonVegGuests : "");
+  if (veg.error) errors.vegGuests = veg.error;
+  if (nonVeg.error) errors.nonVegGuests = nonVeg.error;
+  const eating = Number(veg.value) + Number(nonVeg.value);
+  if (guests && eating > Number(guests)) {
+    errors.nonVegGuests = `Veg and non-veg add up to ${eating}, more than your ${guests} guests.`;
+  } else if (!guestsRaw && veg.value && nonVeg.value && eating > 0) {
+    // Both numbers but no total: the total is their sum
+    if (eating > MAX_GUESTS) errors.guests = `For more than ${MAX_GUESTS.toLocaleString("en-IN")} guests, tell us in the notes.`;
+    else guests = String(eating);
+  }
+
+  const foodService = isFood ? str(b.foodService) : "";
+  if (foodService && !FOOD_CHOICES.has(foodService)) errors.foodService = "Choose delivery only, or we set up and serve.";
+
   const area = str(b.area);
   if (area.length > LIMITS.area) errors.area = `Keep the area under ${LIMITS.area} characters.`;
 
@@ -103,7 +145,11 @@ export function checkEnquiry(raw: unknown, today: string = istDate()): EnquiryCh
     value: {
       service,
       date,
+      time,
       guests,
+      vegGuests: veg.value,
+      nonVegGuests: nonVeg.value,
+      foodService,
       area,
       servingStyle,
       dishes,

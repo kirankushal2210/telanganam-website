@@ -13,6 +13,8 @@ export type ProductSubType =
   | "fabric"
   | "gift-box";
 
+export type ProductColour = "red" | "yellow" | "green" | "blue" | "purple";
+
 export interface ProductVariant {
   id: string;
   label: string;
@@ -28,6 +30,8 @@ export interface Product {
   te: string;
   category: ProductCategory;
   subType: ProductSubType;
+  // Handlooms: the main colours in the product's photos, for the colour filter
+  colours?: ProductColour[];
   shortDesc: string;
   story: string;
   image: string;
@@ -691,6 +695,7 @@ export const PRODUCTS: Product[] = [
     te: "పోచంపల్లి పట్టు చీర",
     category: "handlooms",
     subType: "silk",
+    colours: ["red"],
     shortDesc: "Handwoven mulberry silk double-ikat saree with gold zari border",
     story:
       "Woven by artisan households in Bhoodan Pochampally, recognized by the UNWTO as one of the world's best tourism villages. Warp and weft yarns are resist-dyed prior to weaving.",
@@ -731,6 +736,7 @@ export const PRODUCTS: Product[] = [
     te: "పోచంపల్లి కాటన్ చీర",
     category: "handlooms",
     subType: "cotton",
+    colours: ["yellow", "green"],
     shortDesc: "Breathable handloom cotton ikat in turmeric and leaf green",
     story:
       "Crisp 80s-count Telangana cotton woven for warm afternoons, daily wear, and family pujas with traditional diamond ikat borders.",
@@ -771,6 +777,7 @@ export const PRODUCTS: Product[] = [
     te: "గద్వాల్ చీర",
     category: "handlooms",
     subType: "silk",
+    colours: ["yellow", "purple"],
     shortDesc: "Handwoven Gadwal saree with a contrast silk border and pallu",
     story:
       "Woven in Gadwal, Jogulamba Gadwal district, where the body and the contrast silk border are interlocked on the loom by the kuttu technique. A GI-tagged Telangana weave worn for weddings and festivals.",
@@ -810,6 +817,7 @@ export const PRODUCTS: Product[] = [
     te: "ఇక్కత్ దుపట్టా",
     category: "handlooms",
     subType: "cotton",
+    colours: ["blue", "red"],
     shortDesc: "Double-ikat dupatta in indigo, kumkum, and ivory with tassels",
     story:
       "A 2.5-metre handloom dupatta finished with hand-knotted warp tassels to pair with kurtas, linen outfits, or festive wear.",
@@ -850,6 +858,7 @@ export const PRODUCTS: Product[] = [
     te: "ఇక్కత్ బట్ట",
     category: "handlooms",
     subType: "fabric",
+    colours: ["red", "yellow"],
     shortDesc: "Handloom Pochampally ikat yardage sold by the metre",
     story:
       "44-inch wide Pochampally handloom ikat cloth cut to order for kurtas, blouses, jackets, and home textiles.",

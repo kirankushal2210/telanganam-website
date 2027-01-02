@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useStore } from "@/lib/store/store";
 import { findOrder, markPaid, paymentDeadline } from "@/lib/store/orders";
@@ -23,7 +23,6 @@ export function OrderConfirmedClient() {
   const params = useSearchParams();
   const number = params.get("no") ?? "";
   const isNew = params.get("new") === "1";
-  const autoPay = params.get("pay") === "1";
   const state = useStore();
   const { dispatchWhatsApp } = useCart();
   const order = state.ready ? findOrder(state, number) : undefined;
@@ -58,6 +57,10 @@ export function OrderConfirmedClient() {
   }
 
   const paid = order.payment !== "pending";
+  const cod = order.payBy === "cod" && order.status !== "cancelled";
+  // Paid online, but our server has not confirmed it yet
+  const checking = order.payBy === "online" && !paid && order.status !== "cancelled";
+  const mustPay = !paid && !order.payBy;
   const sendOnWhatsApp = () =>
     dispatchWhatsApp(
       [
@@ -65,7 +68,7 @@ export function OrderConfirmedClient() {
         ...order.items.map((i) => `• ${i.name} (${i.variantLabel}) × ${i.qty}`),
         `Name: ${order.customer.name}, ${order.customer.phone}`,
         ...(order.receipt ? [`Track: ${trackingLink(order.receipt)}`] : []),
-        paid ? "Payment done online." : "Please send the UPI payment link.",
+        paid ? "Payment done online." : cod ? "Cash on delivery." : checking ? "I have paid online." : online?.enabled ? "Payment is not done yet." : "Please send the UPI payment link.",
       ].join("\n"),
     );
 
@@ -91,13 +94,13 @@ export function OrderConfirmedClient() {
           </span>
         ) : null}
         <h1 className="type-commerce-h1 text-[var(--text-primary)]">
-          {isNew ? "Thank you, your order is placed" : "Your order"}
+          {!isNew ? "Your order" : checking ? "We're checking your payment" : "Thank you, your order is placed"}
         </h1>
         {/* The thing to keep goes first (OC-2): large and selectable */}
         <p className="mt-3 text-[1.375rem] sm:text-2xl font-medium text-[var(--text-primary)]">
           Order <span className="font-mono select-all">{order.number}</span>
         </p>
-        {isNew && !paid && !online?.enabled ? (
+        {isNew && mustPay && !online?.enabled ? (
           <p className="mt-3 measure text-[var(--text-muted)] leading-relaxed">
             What happens next: our team confirms your order on WhatsApp or a call to {order.customer.phone}, then sends a
             UPI payment link. Please pay by {formatDateTime(paymentDeadline(order).toISOString())}. Unpaid orders are
@@ -105,13 +108,25 @@ export function OrderConfirmedClient() {
           </p>
         ) : null}
 
-        <PaymentPanel order={order} autoPay={autoPay && isNew} merged={isNew} />
+        {cod && !paid ? (
+          <Notice tone="success" role="status" className="mt-5">
+            <p className="font-medium text-[var(--text-primary)]">Cash on delivery: please keep {formatInr(order.total)} ready.</p>
+            <p className="mt-0.5 text-[var(--text-muted)]">We&apos;ll pack your order and send the courier details.</p>
+          </Notice>
+        ) : checking ? (
+          <Notice tone="info" role="status" className="mt-5">
+            <p className="font-medium text-[var(--text-primary)]">Please don&apos;t pay again.</p>
+            <p className="mt-0.5">Your bank is taking longer than usual to confirm. Refresh this page in a few minutes. If it still isn&apos;t confirmed, send us your order number.</p>
+          </Notice>
+        ) : (
+          <PaymentPanel order={order} merged={isNew} />
+        )}
 
         {/* Next steps: tracking (the main one), WhatsApp, then the small ones */}
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <ButtonLink
             href={order.receipt ? `/track?r=${order.receipt}` : `/track?no=${encodeURIComponent(order.number)}`}
-            variant={paid || !online?.enabled ? "primary" : "secondary"}
+            variant={!mustPay || !online?.enabled ? "primary" : "secondary"}
             size="md"
           >
             Track this order
@@ -153,13 +168,12 @@ export function OrderConfirmedClient() {
 }
 
 /* Payment: a Pay ₹total button that opens Razorpay when online payment is on
-   (started on its own straight after checkout), with success and failure
-   messages; otherwise the UPI-link note. */
-function PaymentPanel({ order, autoPay, merged }: { order: Order; autoPay: boolean; merged: boolean }) {
+   with success and failure messages; otherwise the UPI-link note. Only orders
+   placed before checkout had its own payment page still need to pay here. */
+function PaymentPanel({ order, merged }: { order: Order; merged: boolean }) {
   const online = useOnlinePayment();
   const [result, setResult] = useState<PayResult | null>(null);
   const [paying, setPaying] = useState(false);
-  const started = useRef(false);
 
   const pay = async () => {
     if (paying) return;
@@ -170,14 +184,6 @@ function PaymentPanel({ order, autoPay, merged }: { order: Order; autoPay: boole
     setResult(r);
     setPaying(false);
   };
-
-  // Straight from checkout: open the payment window without another tap
-  useEffect(() => {
-    if (!autoPay || !online?.enabled || order.payment !== "pending" || started.current) return;
-    started.current = true;
-    void pay();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autoPay, online?.enabled, order.payment]);
 
   if (order.payment === "paid" || order.payment === "refund-due" || order.payment === "refunded") {
     return (
@@ -217,6 +223,10 @@ function PaymentPanel({ order, autoPay, merged }: { order: Order; autoPay: boole
         <p role="alert" className="font-medium text-[var(--text-primary)]">
           Online payment isn&apos;t available for this order right now. {result.reason}
         </p>
+      ) : result?.status === "unconfirmed" ? (
+        <p role="status" className="font-medium text-[var(--text-primary)]">
+          We&apos;re checking your payment. Please don&apos;t pay again; refresh this page in a few minutes.
+        </p>
       ) : result?.status === "dismissed" ? (
         <p role="status" className="font-medium text-[var(--text-primary)]">
           Payment not completed yet. Pay by {deadline} to keep your order.
@@ -227,16 +237,13 @@ function PaymentPanel({ order, autoPay, merged }: { order: Order; autoPay: boole
       <p className="mt-1 text-[var(--text-muted)] leading-relaxed">
         {result?.status === "unavailable"
           ? "Our team will send a UPI payment link on WhatsApp instead."
-          : `Pay by UPI, card or net banking in a secure Razorpay window. Please pay by ${deadline}. Unpaid orders are cancelled after ${SITE_CONFIG.paymentWindowHours} hours.`}
+          : `Pay by UPI, debit card, credit card or net banking in a secure Razorpay window. Please pay by ${deadline}. Unpaid orders are cancelled after ${SITE_CONFIG.paymentWindowHours} hours.`}
       </p>
       <div className="mt-3 flex flex-wrap gap-3">
         {result?.status !== "unavailable" ? (
           <Button variant="primary" size="lg" onClick={pay} loading={paying} loadingLabel="Opening secure payment…">
             {result ? `Try again · ${formatInr(order.total)}` : `Pay ${formatInr(order.total)}`}
           </Button>
-        ) : null}
-        {result ? (
-          <span className="self-center text-[var(--text-muted)]">or ask for a UPI link on WhatsApp below.</span>
         ) : null}
       </div>
     </div>

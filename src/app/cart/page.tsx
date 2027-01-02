@@ -15,10 +15,12 @@ import { CheckoutSteps } from "@/components/shop/CheckoutSteps";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { RollingNumber } from "@/components/ui/RollingNumber";
 import { FreeDeliveryMeter } from "@/components/shop/FreeDeliveryMeter";
+import { BagSuggestions } from "@/components/shop/BagSuggestions";
 import { OpeningSoon } from "@/components/shop/OpeningSoon";
 import { useHiddenProducts, useShopClosed } from "@/lib/store/hooks";
 import { BagIcon, MessageIcon, MinusIcon, PlusIcon } from "@/components/brand/Icons";
 import { useOnlinePayment } from "@/lib/payments/client";
+import { payText } from "@/lib/payments/methods";
 import { LoadingLine } from "@/components/ui/Notice";
 import { announce } from "@/lib/announce";
 import { usePinnedBarPadding } from "@/lib/use-pinned-bar";
@@ -176,7 +178,7 @@ export default function CartPage() {
       ) : null}
       {hasItems ? (
         <div className="mb-6">
-          <CheckoutSteps current="bag" />
+          <CheckoutSteps />
         </div>
       ) : null}
       <div className="mb-2">{removedNotice}</div>
@@ -204,7 +206,8 @@ export default function CartPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <ul className="lg:col-span-8 divide-y divide-[var(--border)] border-y border-[var(--border)]">
+          <div className="lg:col-span-8">
+          <ul className="divide-y divide-[var(--border)] border-y border-[var(--border)]">
             {items.map((item) => (
               <li key={item.variantId} className="flex gap-4 py-5">
                 {/* A withdrawn item has no product page any more, so no link */}
@@ -280,6 +283,8 @@ export default function CartPage() {
               </li>
             ))}
           </ul>
+          <BagSuggestions max={3} className="pt-6" />
+          </div>
 
           <aside
             aria-labelledby="summary-heading"
@@ -313,9 +318,7 @@ export default function CartPage() {
             <p className="text-sm text-[var(--text-muted)] leading-relaxed">
               {closed
                 ? "Prices include GST."
-                : online?.enabled
-                ? "Prices include GST. Pay by UPI, card or net banking at checkout."
-                : "Prices include GST. There is no online payment yet: after you place the order, our team confirms it and sends a UPI payment link."}
+                : `Prices include GST. Pay at checkout: ${payText(Boolean(online?.enabled))}.`}
             </p>
 
             {closed ? <OpeningSoon /> : (<>

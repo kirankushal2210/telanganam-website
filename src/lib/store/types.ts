@@ -15,6 +15,10 @@ export type OrderStatus =
 
 export type PaymentStatus = "pending" | "paid" | "refund-due" | "refunded";
 
+// How the customer chose to pay at checkout. Missing on orders placed before
+// checkout asked: the team sent those a payment link.
+export type PayBy = "online" | "cod";
+
 export interface OrderItem {
   productId: string;
   slug: string;
@@ -101,6 +105,7 @@ export interface Order {
   total: number;
   status: OrderStatus;
   payment: PaymentStatus;
+  payBy?: PayBy;
   courier: string;
   awb: string;
   tax?: OrderTax;
@@ -129,6 +134,11 @@ export interface Enquiry {
   service: string;
   date: string;
   guests: string;
+  // Left out of enquiries sent before these questions were added
+  time?: string;
+  vegGuests?: string;
+  nonVegGuests?: string;
+  foodService?: string;
   area: string;
   servingStyle: string;
   dishes: string[];

@@ -6,7 +6,7 @@ import { findVariant } from "@/data/skus";
 import { countryName } from "@/lib/international";
 import { istDate } from "@/lib/store/dates";
 import { computeTax } from "@/lib/store/tax";
-import { withNews, type OrderNews } from "@/lib/receipt";
+import { placedText, withNews, type OrderNews } from "@/lib/receipt";
 import { couponDiscount, deliveryFee } from "@/lib/pricing";
 import {
   availableQty,
@@ -21,6 +21,7 @@ import type {
   OrderItem,
   PriceCheck,
   OrderStatus,
+  PayBy,
   ReturnStatus,
   StoreState,
 } from "@/lib/store/types";
@@ -128,7 +129,8 @@ export interface CheckoutInput {
   checkoutKey: string;
   // What the server price check said (see src/lib/pricing.ts)
   priceCheck?: PriceCheck;
-  // The number an unsent try of the same order had (see discardUnsentOrder)
+  payBy?: PayBy;
+  // The number an earlier try of the same order had
   number?: string;
 }
 
@@ -148,7 +150,9 @@ export function nextOrderNumber(state: Pick<StoreState, "counters">) {
   return { n, number: `TLG-${day}-${String(n).padStart(3, "0")}${rand}` };
 }
 
-export function placeOrder(input: CheckoutInput): PlaceOrderResult {
+// Works out an order without placing it: it is not on this device, and its
+// coupon is not used, until keepOrder
+export function prepareOrder(input: CheckoutInput): PlaceOrderResult {
   const state = readStore();
   // Same checkout sent twice (double tap, refresh): hand back the first order
   const already = input.checkoutKey
@@ -217,7 +221,6 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
   });
 
   const next = nextOrderNumber(state);
-  const n = next.n;
   const number = input.number ?? next.number;
   const now = new Date().toISOString();
   const order: Order = {
@@ -233,6 +236,7 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
     total: bag.subtotal - discount + shipping,
     status: "placed",
     payment: "pending",
+    payBy: input.payBy,
     courier: "",
     awb: "",
     tax: tax.order,
@@ -240,32 +244,23 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
     priceCheck: input.priceCheck,
     returnRequest: null,
     staffNotes: [],
-    history: [{ at: now, text: "Order placed, awaiting payment", by: "customer" }],
+    history: [{ at: now, text: placedText(input.payBy), by: "customer" }],
   };
 
+  return { ok: true, order };
+}
+
+// Puts a placed order on this device, once
+export function keepOrder(order: Order) {
+  const { couponCode } = order;
+  if (readStore().orders.some((o) => o.number === order.number)) return;
   updateStore((s) => ({
     ...s,
     orders: [order, ...s.orders],
     coupons: couponCode
       ? s.coupons.map((c) => (c.code === couponCode ? { ...c, used: c.used + 1 } : c))
       : s.coupons,
-    counters: { ...s.counters, order: n },
-  }));
-  return { ok: true, order };
-}
-
-// The server never confirmed this order, so it is not an order: take it off
-// this device and put its coupon back
-export function discardUnsentOrder(number: string) {
-  if (!cancelOrder(number, "system")) return;
-  updateStore((s) => ({ ...s, orders: s.orders.filter((o) => o.number !== number) }));
-}
-
-// Keeps the server's sealed tracking link with the order
-export function setOrderReceipt(number: string, token: string) {
-  updateStore((s) => ({
-    ...s,
-    orders: s.orders.map((o) => (o.number === number ? { ...o, receipt: token } : o)),
+    counters: { ...s.counters, order: s.counters.order + 1 },
   }));
 }
 
@@ -521,7 +516,7 @@ export function expireUnpaidOrders(now = Date.now()) {
   const state = readStore();
   if (!state.ready) return 0;
   const due = state.orders.filter(
-    (o) => o.status === "placed" && o.payment === "pending" && paymentDeadline(o).getTime() <= now,
+    (o) => o.payBy !== "cod" && o.status === "placed" && o.payment === "pending" && paymentDeadline(o).getTime() <= now,
   );
   for (const o of due) {
     cancelOrder(o.number, "system", `not paid within ${SITE_CONFIG.paymentWindowHours} hours`);

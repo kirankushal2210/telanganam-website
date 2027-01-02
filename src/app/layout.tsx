@@ -6,6 +6,8 @@ import { MotionProvider } from "@/components/layout/MotionProvider";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { SiteFooter } from "@/components/layout/SiteFooter";
+import { SiteChrome } from "@/components/layout/SiteChrome";
+import { WelcomeOffer } from "@/components/layout/WelcomeOffer";
 import { ConsentBanner } from "@/components/layout/ConsentBanner";
 import { CartDrawer } from "@/components/shop/CartDrawer";
 import { WhatsAppPreviewModal } from "@/components/layout/WhatsAppPreviewModal";
@@ -123,13 +125,18 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <MotionProvider>
           <CartProvider>
             {/* The account icon shows only while customer accounts are on */}
-            <SiteHeader accountsOn={supabasePublicConfig() !== null} />
+            <SiteChrome>
+              <SiteHeader accountsOn={supabasePublicConfig() !== null} />
+            </SiteChrome>
             <main id="main" tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
-            <SiteFooter />
-            <BackToTop />
+            <SiteChrome>
+              <SiteFooter />
+              <BackToTop />
+            </SiteChrome>
             <CartDrawer />
             <WhatsAppPreviewModal />
             <ConsentBanner />
+            <WelcomeOffer />
           </CartProvider>
         </MotionProvider>
       </body>

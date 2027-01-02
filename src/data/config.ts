@@ -34,6 +34,15 @@ export const SITE_CONFIG = {
   // Hours an order may wait for payment before it is cancelled and its
   // stock goes back (manual UPI links; becomes minutes with Razorpay)
   paymentWindowHours: 24,
+  // The "Get 10% off" pop-up: asks for an email address, gives this code.
+  // The code's own rules are in src/lib/pricing.ts
+  welcomeOffer: { enabled: true, code: "WELCOME10", delaySeconds: 8 },
+  // Card and bank fields on our own payment page (Razorpay Custom Checkout).
+  // false: customers fill them in inside Razorpay's window instead
+  cardFieldsOnPage: true,
+  // Cash on delivery, within India. maxOrder: the largest total it is offered
+  // for, in rupees (null: any)
+  cashOnDelivery: { enabled: true, maxOrder: null as number | null },
   // Most of one size in one order; more goes to a bulk enquiry
   maxQtyPerLine: 25,
   // Food is not sold with fewer days than this left before best-before
@@ -135,7 +144,7 @@ export const SITE_CONFIG = {
     returnWindowConfirmed: false,
   },
   privacy: {
-    lastUpdated: "30 November 2026",
+    lastUpdated: "30 December 2026",
     // Years order records are kept (GST law needs about 6–7)
     orderRecordYears: 8,
     // Years an enquiry that never became an order is kept

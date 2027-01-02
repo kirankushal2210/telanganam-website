@@ -5,6 +5,7 @@ import type { EnquiryDraft } from "@/lib/enquiry-rules";
 import { formatInr } from "@/lib/format";
 import type { OrderRequestRecord } from "@/lib/order-request";
 import type { ReceiptPayload } from "@/lib/receipt";
+import { formatClock } from "@/lib/store/dates";
 
 /* Emails the shop when an order, a cancel or return request, or a booking
    enquiry arrives, through Resend (resend.com). Off until both settings are
@@ -50,6 +51,8 @@ export function orderAlert(p: ReceiptPayload, saved: boolean): Alert {
     text: body(saved, [
       `Order ${p.number}`,
       `Total ${formatInr(p.total)}, delivery included`,
+      p.payBy === "cod" && `CASH ON DELIVERY: collect ${formatInr(p.total)}`,
+      p.payBy === "online" && "Paid online",
       p.check !== "verified" && "Check the prices: they differ from the website's own.",
       "",
       ...itemLines(p.items),
@@ -90,7 +93,11 @@ export function enquiryAlert(ref: string, e: EnquiryDraft, saved: boolean): Aler
     text: body(saved, [
       `${e.service}, ${ref}`,
       e.date !== "" && `Date: ${e.date}`,
+      e.time !== "" && `Time: ${formatClock(e.time)}`,
       e.guests !== "" && `Guests: ${e.guests}`,
+      e.vegGuests !== "" && `Veg: ${e.vegGuests}`,
+      e.nonVegGuests !== "" && `Non-veg: ${e.nonVegGuests}`,
+      e.foodService !== "" && `Food: ${e.foodService}`,
       e.area !== "" && `Area: ${e.area}`,
       e.servingStyle !== "" && `Serving: ${e.servingStyle}`,
       e.dishes.length > 0 && `Dishes: ${e.dishes.join(", ")}`,

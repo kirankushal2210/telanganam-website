@@ -16,7 +16,14 @@ const memory = new Map<string, string>();
 };
 
 const { readStore, resetStore, updateStore } = await import("@/lib/store/store");
-const { cancelOrder, checkCoupon, expireUnpaidOrders, placeOrder, priceBag } = await import("@/lib/store/orders");
+const { cancelOrder, checkCoupon, expireUnpaidOrders, keepOrder, prepareOrder, priceBag } = await import("@/lib/store/orders");
+
+// As checkout does it: worked out, then kept once the server has it
+const placeOrder = (input: Parameters<typeof prepareOrder>[0]) => {
+  const r = prepareOrder(input);
+  if (r.ok) keepOrder(r.order);
+  return r;
+};
 
 const customer = {
   name: "Test Customer",
@@ -116,4 +123,21 @@ test("an order unpaid after 24 hours is cancelled on this device", () => {
   assert.equal(expireUnpaidOrders(Date.now() + 23 * 3_600_000), 0);
   assert.equal(expireUnpaidOrders(Date.now() + 25 * 3_600_000), 1);
   assert.equal(readStore().orders[0].status, "cancelled");
+});
+
+test("an order waiting for its payment is not on the device, and its coupon is not used", () => {
+  const r = prepareOrder({ lines: [{ variantId: "mutton-masala-100g", qty: 4 }], customer, giftNote: "", couponCode: "WELCOME10", checkoutKey: "wait", payBy: "online" });
+  assert.ok(r.ok);
+  assert.equal(readStore().orders.length, 0);
+  assert.equal(readStore().coupons.find((c) => c.code === "WELCOME10")?.used, 0);
+  keepOrder(r.order);
+  keepOrder(r.order);
+  assert.equal(readStore().orders.length, 1);
+  assert.equal(readStore().coupons.find((c) => c.code === "WELCOME10")?.used, 1);
+});
+
+test("a cash on delivery order is not cancelled for being unpaid", () => {
+  assert.ok(order([{ variantId: "mutton-masala-100g", qty: 1 }], { payBy: "cod" }).ok);
+  assert.equal(expireUnpaidOrders(Date.now() + 72 * 3_600_000), 0);
+  assert.equal(readStore().orders[0].status, "placed");
 });

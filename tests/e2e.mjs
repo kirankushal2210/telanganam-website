@@ -72,7 +72,7 @@ console.log(`Testing ${BASE}
 
 const profile = mkdtempSync(join(tmpdir(), "tlg-e2e-"));
 const edge = spawn(EDGE, [
-  "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+  "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check", "--disable-extensions",
   `--remote-debugging-port=${PORT}`, `--user-data-dir=${profile}`, "about:blank",
 ], { stdio: "ignore" });
 
@@ -114,6 +114,7 @@ async function evaluate(expression) {
   return r.result.value;
 }
 async function go(path) {
+  await send("Page.bringToFront");
   await send("Page.navigate", { url: BASE + path });
   await sleep(2500);
   // On a busy computer the page can need longer: product cards are ready once
@@ -160,6 +161,15 @@ const clickText = (text, tag = "button") => evaluate(`(() => {
   const el = [...document.querySelectorAll(${JSON.stringify(tag)})].find(b => b.textContent.trim().startsWith(${JSON.stringify(text)}));
   if (!el) return false; el.click(); return true;
 })()`);
+// On phones the coupon and the full total open with one tap
+const openSummary = async () => {
+  await evaluate(`document.querySelector('button[aria-controls="checkout-items"][aria-expanded="false"]')?.click()`);
+  await sleep(200);
+};
+// Waits until checkout knows the ways to pay
+const toPayment = async () => {
+  for (let i = 0; i < 40 && !(await evaluate(`[...document.querySelectorAll("button")].some((b) => b.textContent.startsWith("Place order"))`)); i++) await sleep(100);
+};
 // Types into an Admin box that saves when it is left, and waits for the save
 const typeInto = async (selector, value) => {
   const el = `document.querySelector(${JSON.stringify(selector)})`;
@@ -203,6 +213,12 @@ try {
     }
   };
   await send("Page.enable"); await send("Runtime.enable"); await send("Log.enable");
+  // The "Get 10% off" pop-up would cover whatever is being tested; it has its own test
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `try { if (!localStorage.getItem("telanganam_welcome_v1")) localStorage.setItem("telanganam_welcome_v1", "joined"); } catch {}` });
+  // The browser sometimes opens a tab of its own in front. Admin loads orders
+  // only while its page is in view, so the tested page has to stay in view
+  await send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  await send("Page.bringToFront");
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 
   // 1. Shop: stock loads, add to bag
@@ -227,12 +243,12 @@ try {
   // 3. Checkout with coupon
   await evaluate(`(() => { const c = JSON.parse(localStorage.getItem("telanganam_cart_v1")); c[0].qty = 4; localStorage.setItem("telanganam_cart_v1", JSON.stringify(c)); })()`);
   await go("/checkout");
-  await clickText("Place order");
+  await toPayment(); await clickText("Place order");
   await sleep(300);
   check("Checkout blocks an empty form", (await bodyText()).includes("Enter your name."));
-  await fill('input[autocomplete="name"]', "Test Customer");
+  await fill('input[autocomplete="given-name"]', "Test Customer");
   await fill('input[autocomplete="tel"]', "+91 98765 43210");
-  await fill('textarea[autocomplete="street-address"]', "Flat 4, Road 2");
+  await fill('input[autocomplete="address-line1"]', "Flat 4, Road 2");
   const cityValue = () => evaluate(`document.querySelector('input[autocomplete="address-level2"]').value + " / " + document.querySelector('select[autocomplete="address-level1"]').value`);
   check("City starts empty, not Hyderabad", (await cityValue()) === " / ");
   await fill('input[autocomplete="postal-code"]', "400001");
@@ -249,6 +265,7 @@ try {
   for (let i = 0; i < 40 && !(await areaText()).includes("Sanjeev Reddy Nagar"); i++) await sleep(250);
   const areas = await evaluate(`[...document.querySelectorAll('[aria-label="Areas for this PIN code"] button, #area-options option')].map(e => e.textContent || e.value).join(", ")`);
   check("PIN 500038 fills Hyderabad, Telangana, suggests the area, no same-day promise", (await cityValue()) === "Hyderabad / Telangana" && /Sanjeev Reddy Nagar/.test(areas) && (await bodyText()).includes("Delivery to this PIN code: ₹79") && !/same.day/i.test(await bodyText()), `${await cityValue()}; ${areas}`);
+  await openSummary();
   await fill("#coupon", "WELCOME10");
   await clickText("Apply");
   await sleep(300);
@@ -256,9 +273,15 @@ try {
   await setCount("mutton-masala-100g", 20);
   const before = await store();
   check("Checkout shows the GST inside the total", (await bodyText()).includes("Includes GST of ₹28.62 (CGST + SGST)"));
+  await toPayment();
+  const payPage = await bodyText();
+  check("Checkout offers cash on delivery on the same page, before any order is placed", payPage.includes("Payment") && payPage.includes("Cash on delivery") && !/UPI payment link/.test(payPage) && (await store()).orders.length === before.orders.length);
+  check("Checkout has its own logo and no site menu", await evaluate(`!document.querySelector("body > header, .site-footer") && !!document.querySelector(".checkout-page .logo-mark")`));
   // Two taps in a row must still make one order
   await evaluate(`(() => { const b = [...document.querySelectorAll("button")].find(x => x.textContent.trim().startsWith("Place order")); b.click(); b.click(); })()`);
   await sleep(2500);
+  // A busy computer can need longer to open the confirmation page
+  for (let i = 0; i < 40 && !(await evaluate("location.href")).includes("/order?no="); i++) await sleep(250);
   const url = await evaluate("location.href");
   const orderNo = new URL(url).searchParams.get("no");
   check("Placing the order opens the confirmation page", url.includes("/order?no="), orderNo ?? url);
@@ -275,10 +298,10 @@ try {
   check("Bag cleared after ordering", (await evaluate(`localStorage.getItem("telanganam_cart_v1")`)) === "[]");
   check("Confirmation page shows the thank-you message", (await bodyText()).includes("your order is placed"));
   check("Order page shows no made-up batch or best-before date", !/\bbatch B\d|best before/i.test(await bodyText()));
-  // No Razorpay keys on the test server: the page explains the UPI link instead of offering Pay now
+  // No Razorpay keys on the test server: cash on delivery is the way to pay
   const payStatus = await evaluate(`fetch("/api/payments/razorpay").then(r => r.json())`);
   check("Online payment reports itself as off without Razorpay keys", payStatus && payStatus.enabled === false, JSON.stringify(payStatus));
-  check("Without online payment the order page explains the UPI link", (await bodyText()).includes("sends a UPI payment link") && !(await bodyText()).includes("Pay now"));
+  check("The order page says to keep the cash ready, with no payment link", /please keep ₹\d+ ready/.test(await bodyText()) && !/UPI/.test(await evaluate(`document.querySelector("main").innerText`)));
   const receipt = (await store()).orders.find((o) => o.number === orderNo)?.receipt ?? "";
   check("Server sealed the order into a tracking link", /^[A-Za-z0-9_-]{60,}$/.test(receipt) && (await bodyText()).includes("Copy tracking link"), receipt ? receipt.length + " characters" : "no link");
   check("Confirmation page links to the proforma invoice", (await bodyText()).includes("Proforma invoice (PDF)"));
@@ -320,17 +343,20 @@ try {
     check("The orders inbox needs a staff sign-in", noCookie.status === 401, "status " + noCookie.status);
     const sheet = async (words) => { let t = ""; for (let i = 0; i < 40 && !t.includes(words); i++) { await sleep(250); t = await bodyText(); } return t; };
     await go(`/admin/orders?no=${orderNo}`);
-    const fresh = await sheet("Mark payment received");
-    check("Order shows in staff admin", fresh.includes(orderNo) && fresh.includes("Deliver to"));
-    check("Packing waits for payment", !fresh.includes("Mark packed") && fresh.includes("once the payment is received"));
-    await clickText("Mark payment received"); await sheet("Mark packed");
+    const fresh = await sheet("Mark packed");
+    const listed = fresh.includes(orderNo) && fresh.includes("Deliver to");
+    // On a failure, say what the page showed instead
+    check("Order shows in staff admin", listed, listed ? "" : `${await evaluate("location.href")} ${JSON.stringify(fresh.slice(0, 600))}`);
+    check("Cash on delivery can be packed, and says what to collect", /collect ₹\d+ when it is delivered/.test(fresh) && !fresh.includes("Mark payment received"));
     await clickText("Mark packed"); await sheet("Undo last change"); await sleep(1000);
     await fill("#order-courier", "Delhivery");
     await fill("#order-awb", "AWB123456");
     await sleep(200);
     await clickText("Mark shipped"); await sheet("Mark delivered");
+    await clickText("Mark delivered"); await sheet("Mark cash received");
+    await clickText("Mark cash received"); await sheet("Nothing left to do");
     const kept = await staffOrder(orderNo);
-    check("Admin marks paid, packed and shipped, on the website's server", kept?.payment === "paid" && kept.status === "shipped" && kept.awb === "AWB123456", `${kept?.payment} / ${kept?.status}`);
+    check("Admin marks packed, shipped, delivered and cash received, on the website's server", kept?.payment === "paid" && kept.status === "delivered" && kept.awb === "AWB123456", `${kept?.payment} / ${kept?.status}`);
   }
 
   // 5b. Once paid, the invoice becomes a tax invoice dated on the payment
@@ -353,6 +379,19 @@ try {
   await go("/cart");
   const cartText = await bodyText();
   check("Bag page shows the staff price", cartText.includes("₹150") && cartText.includes("Price changed from ₹145 to ₹150"));
+
+  // 6c. Short of free delivery, the bag offers things that are not in it yet
+  const offers = () => evaluate(`[...document.querySelectorAll("[data-bag-suggestions] li")].map((li) => li.innerText.replace(/\s+/g, " "))`);
+  const savedBag = () => evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`);
+  const firstOffers = await offers();
+  check("Bag offers 3 things to reach free delivery", firstOffers.length === 3 && !firstOffers.some((o) => o.includes("Mutton Masala")), firstOffers.join(" | "));
+  await evaluate(`document.querySelector("[data-bag-suggestions] li button").click()`);
+  await sleep(400);
+  const withOffer = await savedBag();
+  check("Add puts the offer in the bag and takes it off the list", withOffer.length === 2 && !(await offers()).some((o) => o.includes(withOffer[1].name)), withOffer.map((l) => l.variantId).join(", "));
+  await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify(JSON.parse(localStorage.getItem("telanganam_cart_v1")).slice(0, 1).map((l) => ({ ...l, qty: 14 }))))`);
+  await go("/cart");
+  check("No offers once delivery is free across India", (await bodyText()).includes("Free delivery across India") && (await offers()).length === 0);
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
 
   // 6b. Mandatory hierarchy (DESIGN.md): Events → Telangaanam Kitchen → Handlooms → Gifts
@@ -465,7 +504,7 @@ try {
   await sleep(300);
   const afterRemove = (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1") || "[]")`)).length;
   check("Remove takes one line out of the bag", afterRemove === 3, afterRemove + " lines");
-  check("Bag says there is no online payment yet", (await bodyText()).includes("no online payment yet"));
+  check("Bag says cash on delivery, with no payment link", /cash on delivery/i.test(await bodyText()) && !/UPI/.test(await evaluate(`document.querySelector("main").innerText`)));
   await evaluate(`localStorage.setItem("telanganam_cart_v1", "[]")`);
   await go("/food");
   const food = await bodyText();
@@ -478,6 +517,19 @@ try {
   await go("/handlooms");
   const loom = await bodyText();
   check("Handlooms page shows only handlooms", loom.includes("Pochampally Ikat Silk Saree") && !loom.includes("Mutton Masala"), loom.includes("Mutton Masala") ? "Mutton Masala near: " + loom.slice(Math.max(0, loom.indexOf("Mutton Masala") - 80), loom.indexOf("Mutton Masala") + 40).replace(/s+/g, " ") : "saree missing");
+  // Colour and price: by link, then by tapping, then both at once
+  const cardsAre = async (want) => { let n = ""; for (let i = 0; i < 20; i++) { n = await evaluate(`[...document.querySelectorAll("main article h3")].map(h => h.textContent.trim()).sort().join(", ")`); if (n === want) return true; await sleep(250); } lastText = n; return false; };
+  await go("/handlooms?colour=green");
+  check("A colour link shows only that colour", await cardsAre("Pochampally Ikat Cotton Saree"));
+  await go("/handlooms?colour=yellow");
+  await evaluate(`[...document.querySelectorAll('[role="dialog"] button[aria-pressed], main button[aria-pressed]')].find(b => b.textContent.trim() === "Over ₹10,000").click()`);
+  check("Colour and price work together", (await cardsAre("Gadwal Saree")) && (await evaluate("location.search")) === "?colour=yellow&price=over-10000", await evaluate("location.search"));
+  const cardShows = async (want) => { let t = ""; for (let i = 0; i < 20; i++) { t = await evaluate(`[...document.querySelectorAll("main article")].find(a => a.textContent.includes("Gadwal Saree"))?.textContent ?? ""`); if (t.includes(want)) return true; await sleep(250); } lastText = t; return false; };
+  check("The card shows the price that matched, not a cheaper size", await cardShows("₹17,500"));
+  await evaluate(`document.querySelector('main button[aria-label="Remove filter: Over ₹10,000"]').click()`);
+  check("Without the price filter the card goes back to its first size", await cardShows("₹7,900"));
+  await go("/handlooms?colour=pink&price=cheap");
+  check("An unknown colour or price in a link is ignored", /5 products/.test(await bodyText()));
   await go("/gifts");
   check("Gifts page shows gift boxes", /hamper|box/i.test(await bodyText()) && !(await bodyText()).includes("Mutton Masala"));
   await go("/events");
@@ -520,6 +572,20 @@ try {
   await go("/shop/mutton-masala");
   check("Emptying the price and showing it again puts the product back", (await bodyText()).includes("₹145"));
 
+  // 7b. The delivery charge on the product page, by PIN code
+  await go("/shop/sakinalu");
+  const pinBox = 'main input[autocomplete="postal-code"]';
+  const pinSays = async (re) => { for (let i = 0; i < 40; i++) { if (re.test(await bodyText())) return true; await sleep(250); } return false; };
+  await fill(pinBox, "400001");
+  check("The product page gives the charge for a Mumbai PIN", await pinSays(/Mumbai, Maharashtra: ₹149 delivery\. Free on orders of ₹1,999 or more/));
+  await fill(pinBox, "500038");
+  check("The product page gives the Hyderabad charge", await pinSays(/Hyderabad, Telangana: ₹79 delivery\. Free on orders of ₹999 or more/));
+  await fill(pinBox, "999999");
+  check("A PIN that doesn't exist says so", await pinSays(/can't find that PIN code/));
+  await fill(pinBox, "5000");
+  await evaluate(`document.querySelector(${JSON.stringify(pinBox)}).dispatchEvent(new FocusEvent("focusout", { bubbles: true }))`);
+  check("An unfinished PIN asks for six digits", await pinSays(/Enter a 6-digit PIN code/));
+
   // 8. Staff type a count, and every visitor sees it
   await go("/admin/stock");
   await sleep(1500);
@@ -539,12 +605,30 @@ try {
   check("A size at 0 is sold out for everyone", (await bodyText()).includes("Sold out in this size"));
   await setCount("chekkalu-250g", null);
 
+  // 8z. Every service page answers its common questions
+  for (const [path, question] of [["/events", "Can I book food and artists together?"], ["/events/catering", "Can you just deliver the food?"], ["/events/festivals", "Can we add folk artists?"], ["/events/artists", "How do I book an artist?"]]) {
+    await go(path);
+    const answered = await evaluate(`(async () => { const b = [...document.querySelectorAll('section[aria-labelledby="service-questions"] button')].find(x => x.textContent.trim() === ${JSON.stringify(question)}); if (!b) return false; b.click(); await new Promise(r => setTimeout(r, 300)); return b.getAttribute("aria-expanded") === "true" && document.getElementById(b.getAttribute("aria-controls")).innerText.length > 20; })()`);
+    check(`Questions open on ${path}`, answered === true);
+  }
+
   // 9. Booking enquiry saved
   await go("/book");
   await evaluate(`(() => { const s = document.querySelector('select[name="service"]'); return s && s.options.length > 1; })()`);
   await evaluate(`(() => { const s = document.querySelector('select[name="service"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(s, s.options[1].value); s.dispatchEvent(new Event("change",{bubbles:true})); })()`);
   await fill('input[name="name"]', "Enquiry Tester");
   await fill('input[name="phone"]', "9876500000");
+  await fill('input[name="time"]', "19:30");
+  await fill('input[name="guests"]', "100");
+  await fill('input[name="vegGuests"]', "70");
+  await fill('input[name="nonVegGuests"]', "50");
+  await clickText("Delivery only");
+  await sleep(300);
+  check("Delivery only offers just the serving styles that fit", (await evaluate(`[...document.querySelector('select[name="servingStyle"]').options].slice(1).map(o => o.value).join("|")`)) === "Hot handis you serve yourself|Packed corporate or home thalis");
+  await evaluate(`document.querySelector('main form button[type="submit"]').click()`);
+  await sleep(500);
+  check("Veg and non-veg above the guest count is stopped, with the reason", (await bodyText()).includes("add up to 120, more than your 100 guests") && (await store()).enquiries.length === 0);
+  await fill('input[name="nonVegGuests"]', "30");
   await sleep(200);
   await evaluate(`document.querySelector('main form button[type="submit"]').click()`);
   // The form waits for the server (POST /api/enquiry) before saving
@@ -552,6 +636,12 @@ try {
   for (let i = 0; i < 30 && enq.length === 0; i++) { await sleep(250); enq = (await store()).enquiries; }
   check("Booking enquiry saved with a reference", enq.length === 1 && /^ENQ-/.test(enq[0].ref), enq[0]?.ref ?? "none");
   check("Server checked the enquiry and gave its reference", enq[0]?.recordedOnServer === true && /^ENQ-\d{6}-[A-Z0-9]{6}$/.test(enq[0]?.ref ?? ""), JSON.stringify({ ref: enq[0]?.ref, server: enq[0]?.recordedOnServer }));
+  check("The enquiry keeps the time, veg and non-veg numbers and delivery choice", enq[0]?.time === "19:30" && enq[0]?.vegGuests === "70" && enq[0]?.nonVegGuests === "30" && enq[0]?.foodService === "Delivery only", JSON.stringify(enq[0] ?? {}).slice(0, 200));
+  await evaluate(`(() => { [...document.querySelectorAll("main button")].find(b => b.textContent.trim() === "Start a new enquiry").click(); })()`);
+  await sleep(300);
+  await evaluate(`(() => { const s = document.querySelector('select[name="service"]'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,"value").set.call(s, "Folk performance"); s.dispatchEvent(new Event("change",{bubbles:true})); })()`);
+  await sleep(300);
+  check("Booking an artist asks no food questions", await evaluate(`!document.querySelector('input[name="vegGuests"]') && Boolean(document.querySelector('input[name="time"]'))`));
   const badEnq = await fetch(BASE + "/api/enquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ service: "Telangana catering", name: "Bad Phone", phone: "12345", date: "2001-01-01" }) });
   const badEnqBody = await badEnq.json();
   check("Server refuses an enquiry with a bad phone and a past date", badEnq.status === 422 && Boolean(badEnqBody.errors?.phone) && Boolean(badEnqBody.errors?.date), badEnq.status + " " + JSON.stringify(badEnqBody.errors));
@@ -593,6 +683,7 @@ try {
   // 9d. WELCOME10 is once per mobile number
   await go("/checkout");
   await fill('input[autocomplete="tel"]', "9876543210");
+  await openSummary();
   await fill("#coupon", "WELCOME10");
   await clickText("Apply"); await sleep(300);
   check("WELCOME10 refused for a mobile that already used it", (await bodyText()).includes("already been used with this mobile number"));
@@ -689,12 +780,12 @@ try {
   check("India Post down: PIN 560001 still fills the state Karnataka", (await cityState()) === " / Karnataka", await cityState());
   // A server price that differs from the page blocks the order
   await fake([{ match: "/api/quote", status: 200, body: { ok: true, lines: [], subtotal: 999, couponCode: null, discount: 0, zone: "india", shipping: 0, total: 999, tax: {} } }]);
-  await fill('input[autocomplete="name"]', "Price Check");
+  await fill('input[autocomplete="given-name"]', "Price Check");
   await fill('input[autocomplete="tel"]', "9000011111");
-  await fill('textarea[autocomplete="street-address"]', "House 9, Road 9");
+  await fill('input[autocomplete="address-line1"]', "House 9, Road 9");
   await fill('input[autocomplete="address-level2"]', "Bengaluru");
   const ordersBefore = (await store()).orders.length;
-  await clickText("Place order"); await sleep(1500);
+  await toPayment(); await clickText("Place order"); await sleep(1500);
   const blockedText = await bodyText();
   check("A changed server price blocks the order and says so", (await store()).orders.length === ordersBefore && blockedText.includes("Prices have changed"), blockedText.match(/Prices have changed[^.]*\./)?.[0] ?? "no message");
   await fake([]);
@@ -711,7 +802,7 @@ try {
   check("Tracking link opens the order on a device that never saw it", linkText.includes("opened from your tracking link") && linkText.includes(orderNo) && linkText.includes("Mutton Masala"), linkText.includes(orderNo) ? "found" : linkText.slice(0, 120));
   if (LOCAL_RUN) {
     // Staff shipped this order in step 5
-    check("The tracking link shows Shipped with its tracking number", linkText.includes("AWB123456") && linkText.includes("Payment received") && !linkText.includes("Awaiting payment"), linkText.match(/Sent with[^.]*/)?.[0]?.slice(0, 80) ?? "not shown");
+    check("The tracking link shows Shipped with its tracking number", linkText.includes("AWB123456") && linkText.includes("Cash received") && !linkText.includes("Awaiting payment"), linkText.match(/Sent with[^.]*/)?.[0]?.slice(0, 80) ?? "not shown");
     check("A shipped order offers no cancel button", !linkText.includes("Cancel this order"));
     const late = await fetch(BASE + "/api/order-request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ type: "cancel", token: receipt }) });
     check("The server refuses to cancel a shipped order", late.status === 409, "status " + late.status);
@@ -869,14 +960,14 @@ try {
   await setCount("sakinalu-500g", 5);
   await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ variantId: "sakinalu-500g", qty: 3 }])); sessionStorage.removeItem("telanganam_checkout_key")`);
   await go("/checkout");
-  await fill('input[autocomplete="name"]', "Late Test");
+  await fill('input[autocomplete="given-name"]', "Late Test");
   await fill('input[autocomplete="tel"]', "9876512345");
   await fill('input[autocomplete="postal-code"]', "500038");
   for (let i = 0; i < 40 && (await evaluate(`document.querySelector('input[autocomplete="address-level2"]')?.value`)) !== "Hyderabad"; i++) await sleep(250);
-  await fill('textarea[autocomplete="street-address"]', "Flat 9, Road 1");
+  await fill('input[autocomplete="address-line1"]', "Flat 9, Road 1");
   await setCount("sakinalu-500g", 1);
   const lateBefore = (await store()).orders.length;
-  await clickText("Place order");
+  await toPayment(); await clickText("Place order");
   await sleep(2500);
   const lateText = await bodyText();
   check("Checkout says what is left when stock went meanwhile, and keeps the bag", lateText.includes("Your order isn't placed") && lateText.includes("only 1 left") && (await store()).orders.length === lateBefore && (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1"))[0]?.qty`)) === 3 && (await stockCounts())["sakinalu-500g"] === 1, lateText.match(/Your order isn't placed[^\n]{0,120}/)?.[0] ?? "no message");
@@ -914,25 +1005,63 @@ try {
   check("Checkout offers a country choice, India first", (await evaluate(`(() => { const s = document.querySelector('select[autocomplete="country"]'); return s && s.value === "IN" && s.options.length > 5; })()`)) === true);
   await setSelect('select[autocomplete="country"]', "AE");
   await sleep(300);
+  await openSummary();
   const abroadText = await bodyText();
   check("Choosing the UAE asks for a postcode, drops the state list and explains the delivery charge", abroadText.includes("Postcode or ZIP") && abroadText.includes("Delivery to United Arab Emirates") && abroadText.includes("confirms it with you on WhatsApp") && !abroadText.includes("Choose state") && abroadText.includes("No GST: export of goods"), abroadText.slice(0, 80));
   check("Prices switch to a dirham guide beside the rupee total", /≈\s*AED/.test(abroadText) && (await evaluate(`localStorage.getItem("telanganam_currency_v1")`)) === "AED", abroadText.match(/≈[^\n]{0,20}/)?.[0] ?? "no ≈");
-  await fill('input[autocomplete="name"]', "Fatima Test");
+  await fill('input[autocomplete="given-name"]', "Fatima Test");
   await fill('input[autocomplete="tel"]', "9876543210");
   await fill('input[autocomplete="postal-code"]', "00000");
   await fill('input[autocomplete="address-level2"]', "Dubai");
-  await fill('textarea[autocomplete="street-address"]', "Villa 12, Al Barsha");
-  await clickText("Place order");
+  await fill('input[autocomplete="address-line1"]', "Villa 12, Al Barsha");
   await sleep(400);
   check("An Indian 10-digit number is not enough abroad", (await bodyText()).includes("Enter your number with the country code"));
   await fill('input[autocomplete="tel"]', "+971 50 123 4567");
-  await clickText("Place order");
-  await sleep(2500);
+  const abroadBefore = (await store()).orders.length;
+  await sleep(1500);
+  const abroadPay = await bodyText();
+  check("Abroad without online payment: no cash on delivery, says why, places nothing", abroadPay.includes("Online payment isn't open yet") && !abroadPay.includes("Cash on delivery") && !(await evaluate(`[...document.querySelectorAll("button")].some((b) => b.textContent.startsWith("Place order"))`)) && (await store()).orders.length === abroadBefore, abroadPay.slice(0, 80));
+  // The same order with online payment on: a pretend Razorpay that pays when told
+  await fake([
+    { match: "/api/payments/razorpay/verify", status: 200, body: { ok: true } },
+    { match: "/api/payments/razorpay", status: 200, body: { enabled: true, keyId: "rzp_test_x", ok: true, rzpOrderId: "order_x", amount: 1 } },
+    { match: "/api/receipt", status: 200, body: { ok: true, token: "x".repeat(60), check: "verified" } },
+  ]);
+  // In place before the page loads: checkout fetches Razorpay as soon as card is picked
+  const pretend = await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__on = {}; window.Razorpay = class { on(e, f) { window.__on[e] = f; } once() {} createPayment(p) { window.__pay = p; window.__opened = (window.__opened ?? 0) + 1; } }; const add = Node.prototype.appendChild; HTMLHeadElement.prototype.appendChild = function (n) { if (!/razorpay\\.js$/.test(n.src ?? "")) return add.call(this, n); setTimeout(() => n.onload(), 0); return n; };` });
+  await go("/checkout");
+  await setSelect('select[autocomplete="country"]', "AE");
+  await sleep(300);
+  await fill('input[autocomplete="given-name"]', "Fatima Test");
+  await fill('input[autocomplete="tel"]', "+971 50 123 4567");
+  await fill('input[autocomplete="postal-code"]', "00000");
+  await fill('input[autocomplete="address-level2"]', "Dubai");
+  await fill('input[autocomplete="address-line1"]', "Villa 12, Al Barsha");
+  await sleep(800);
+  const cards = await evaluate(`[...document.querySelectorAll('input[name="pay-method"]')].map((r) => r.value).join()`);
+  check("Abroad with online payment: cards only", cards === "credit,debit", cards);
+  await clickText("Pay now"); await sleep(300);
+  check("An empty card is asked for before anything opens", (await bodyText()).includes("Enter your card number.") && !(await evaluate("window.__opened")));
+  await fill("#card-number", "4100280000001007"); await fill("#card-expiry", "1230"); await fill("#card-cvv", "123"); await fill("#card-name", "Fatima Test");
+  await clickText("Pay now");
+  // These clicks are not real taps, so the page asks for one more
+  const toBank = async (n) => { for (let i = 0; i < 60 && (await evaluate("window.__opened ?? 0")) < n; i++) { await evaluate(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Continue to your bank")?.click()`); await sleep(150); } };
+  await toBank(1);
+  check("The card goes straight to Razorpay", (await evaluate(`window.__pay["card[number]"] + window.__pay.order_id`)) === "4100280000001007order_x");
+  await evaluate(`window.__on["payment.error"]({ error: { description: "Payment processing cancelled by user" } })`); await sleep(400);
+  check("Closing the payment window places nothing and keeps the bag", (await bodyText()).includes("Payment not completed.") && (await store()).orders.length === abroadBefore && (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1")).length`)) === 1);
+  await clickText("Pay now");
+  await toBank(2);
+  await evaluate(`window.__on["payment.success"]({ razorpay_order_id: "order_x", razorpay_payment_id: "pay_x", razorpay_signature: "s" })`);
+  for (let i = 0; i < 40 && !(await evaluate("location.pathname")).startsWith("/order"); i++) await sleep(250);
+  await sleep(800);
   const abroadOrder = (await store()).orders[0];
-  check("The overseas order is saved as an export with no GST and the charge to be confirmed", abroadOrder && abroadOrder.customer.zone === "international" && abroadOrder.customer.country === "AE" && abroadOrder.customer.phone === "+971501234567" && abroadOrder.shipping === 0 && abroadOrder.tax?.kind === "export" && abroadOrder.tax.igst === 0 && abroadOrder.total === abroadOrder.subtotal - abroadOrder.discount, abroadOrder ? JSON.stringify({ zone: abroadOrder.customer.zone, country: abroadOrder.customer.country, total: abroadOrder.total, tax: abroadOrder.tax?.kind, at: await evaluate("location.pathname"), alert: await evaluate(`document.querySelector("[role=alert]")?.textContent ?? ""`) }) : "no order");
+  check("The overseas order is saved as an export with no GST and the charge to be confirmed", abroadOrder && abroadOrder.customer.zone === "international" && abroadOrder.customer.country === "AE" && abroadOrder.customer.phone === "+971501234567" && abroadOrder.shipping === 0 && abroadOrder.tax?.kind === "export" && abroadOrder.tax.igst === 0 && abroadOrder.total === abroadOrder.subtotal - abroadOrder.discount && abroadOrder.payment === "paid", JSON.stringify({ total: abroadOrder?.total, tax: abroadOrder?.tax?.kind, payment: abroadOrder?.payment }));
   check("The server verified the overseas order's price", abroadOrder?.priceCheck?.status === "verified", JSON.stringify(abroadOrder?.priceCheck));
   const abroadPage = await bodyText();
-  check("The order page shows the country and the WhatsApp delivery charge", abroadPage.includes("United Arab Emirates") && abroadPage.includes("Confirmed on WhatsApp") && abroadPage.includes("No GST"), abroadPage.slice(0, 80));
+  check("The order page shows the country and the WhatsApp delivery charge", abroadPage.includes("United Arab Emirates") && abroadPage.includes("Confirmed on WhatsApp") && abroadPage.includes("No GST") && abroadPage.includes("received. Thank you!"), abroadPage.slice(0, 80));
+  await fake([]);
+  if (pretend?.identifier) await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: pretend.identifier });
   // Fresh sweets cannot go abroad
   await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ variantId: "ariselu-500g", qty: 1 }]))`);
   await go("/checkout");
@@ -965,10 +1094,37 @@ try {
   const nlList = await evaluate(`fetch("/api/newsletter", { headers: { "x-staff-key": ${JSON.stringify(STAFF_KEY)} } }).then(r => r.json())`);
   check("Staff can list newsletter sign-ups with the staff key", nlList?.subscribers?.some((s) => s.email === "panduga@example.com"), JSON.stringify(nlList).slice(0, 100));
   check("Newsletter list needs the staff key", (await evaluate(`fetch("/api/newsletter", { credentials: "omit" }).then(r => r.status)`)) === 401);
+  // The welcome offer: due again for this visitor, and no second look afterwards
+  const popUp = `document.querySelector("dialog.welcome-offer[open]")`;
+  await evaluate(`localStorage.setItem("telanganam_welcome_v1", "0")`);
+  await go("/checkout"); await sleep(9000);
+  check("The welcome offer never covers checkout", !(await evaluate(`!!${popUp}`)));
+  await go("/shop"); await evaluate("document.activeElement?.blur()");
+  for (let i = 0; i < 80 && !(await evaluate(`!!${popUp}`)); i++) await sleep(250);
+  check("The welcome offer opens on the shop", (await evaluate(`${popUp}?.innerText ?? ""`)).includes("Get 10% off"));
+  await fill("#welcome-email", "not an email"); await evaluate(`${popUp}.querySelector("form").requestSubmit()`); await sleep(300);
+  check("A wrong address is caught", (await evaluate(`${popUp}.innerText`)).includes("name@example.com"));
+  await fill("#welcome-email", "welcome@example.com"); await evaluate(`${popUp}.querySelector("form").requestSubmit()`);
+  for (let i = 0; i < 20 && !(await evaluate(`${popUp}.innerText`)).includes("WELCOME10"); i++) await sleep(250);
+  check("Joining gives the code", (await evaluate(`${popUp}.innerText`)).includes("WELCOME10"));
+  const joinedList = await evaluate(`fetch("/api/newsletter", { headers: { "x-staff-key": ${JSON.stringify(STAFF_KEY)} } }).then(r => r.json())`);
+  check("The address is on the list staff see", joinedList?.subscribers?.some((s) => s.email === "welcome@example.com"));
+  await evaluate(`${popUp}.querySelector('[aria-label="Close"]').click()`); await sleep(300);
+  check("Once joined it stays away", !(await evaluate(`!!${popUp}`)) && (await evaluate(`localStorage.getItem("telanganam_welcome_v1")`)) === "joined");
   await go("/account");
   const accountUrl = await evaluate("location.pathname");
   check("Account page sends a visitor who is not signed in to sign in", accountUrl === "/account/login", accountUrl);
   check("Sign-in page explains accounts are not on until Supabase is set up", (await bodyText()).includes("Customer accounts are not switched on yet"));
+
+  // The email list in Admin, and its download
+  await go("/admin/emails");
+  let emailPage = "";
+  for (let i = 0; i < 40 && !emailPage.includes("welcome@example.com"); i++) { await sleep(250); emailPage = await bodyText(); }
+  check("Admin lists everyone who joined the email list", emailPage.includes("welcome@example.com") && emailPage.includes("panduga@example.com"));
+  await evaluate(`window.csvMade = null; URL.createObjectURL = (b) => { b.text().then((t) => { window.csvMade = t; }); return "#"; }`);
+  await clickText("Download list"); await sleep(400);
+  const csvMade = (await evaluate("window.csvMade")) ?? "";
+  check("The email list downloads with every address", csvMade.includes('"Email","Joined"') && csvMade.includes('"welcome@example.com","20') && csvMade.includes('"panduga@example.com"'), csvMade.slice(0, 80));
 
   // 10. Reports and coupons pages render
   await go("/admin/reports");

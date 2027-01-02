@@ -7,6 +7,7 @@ import { STATUS_LABEL } from "@/lib/store/orders";
 import { addDays, formatDay, istDate } from "@/lib/store/dates";
 import type { LineTax, Order } from "@/lib/store/types";
 import { formatInr, formatInrPaise } from "@/lib/format";
+import { downloadCsv } from "@/lib/csv";
 import { computeTax } from "@/lib/store/tax";
 import { BTN_SECONDARY, Card, Empty, PageTitle, TD, TH, TableWrap } from "@/components/admin/ui";
 
@@ -18,18 +19,6 @@ const PERIODS = [
 ];
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
-
-function downloadCsv(filename: string, rows: (string | number)[][]) {
-  const csv = rows
-    .map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
-    .join("\r\n");
-  const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: "text/csv;charset=utf-8" }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 // GST for each line and the delivery charge, as recorded on the order; older
 // orders without it are worked out the same way from their totals

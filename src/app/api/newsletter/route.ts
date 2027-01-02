@@ -57,7 +57,7 @@ export async function GET(request: NextRequest) {
   }
   const db = kvBackend();
   if (!db) {
-    const { connected, rows } = await readInbox("newsletter", 1000);
+    const { connected, rows } = await readInbox("newsletter", 20_000);
     return Response.json(
       { ok: true, connected, subscribers: rows.map((r) => ({ email: r.ref, joinedAt: r.createdAt })) },
       { headers: NO_STORE },

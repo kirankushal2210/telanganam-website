@@ -5,6 +5,7 @@ import { findVariant } from "@/data/skus";
 import { INDIA, isInternational } from "@/lib/international";
 import { quoteOrder, type Shelf } from "@/lib/pricing";
 import type { ReceiptPayload } from "@/lib/receipt";
+import { codOffered } from "@/lib/payments/methods";
 import { isPin, isPostcode, normaliseIntlPhone, normalisePhone } from "@/lib/validate";
 
 /* Server side of order tracking links: checks an order sent by the browser,
@@ -96,6 +97,8 @@ export function checkReceiptRequest(raw: unknown, now: Date = new Date(), shelf:
   const total = money(b.total);
   if (discount === null || shipping === null || total === null) return { ok: false, error: "The order totals are not valid." };
   const couponCode = str(b.couponCode, 30).toUpperCase() || null;
+  const payBy = b.payBy === "cod" || b.payBy === "online" ? b.payBy : undefined;
+  if (payBy === "cod" && !codOffered(abroad, total)) return { ok: false, error: "Cash on delivery isn't available for this order." };
 
   // Price it again from the catalogue and staff's changes
   const quote = quoteOrder(
@@ -129,6 +132,7 @@ export function checkReceiptRequest(raw: unknown, now: Date = new Date(), shelf:
       discount,
       shipping,
       total,
+      ...(payBy ? { payBy } : {}),
       check: verified ? "verified" : "not-checked",
       serverTotal: shelf && quote.ok ? quote.total : null,
     },

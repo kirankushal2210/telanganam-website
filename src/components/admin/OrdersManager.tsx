@@ -14,7 +14,7 @@ import { useStaffOrders } from "@/context/StaffOrdersContext";
 import { formatInr } from "@/lib/format";
 import { formatDateTime } from "@/lib/store/dates";
 import type { OrderStatus, PaymentStatus } from "@/lib/store/types";
-import { PAYMENT_NAME, STATUS_NAME, hasWarning } from "@/lib/staff-orders";
+import { PAYMENT_NAME, STATUS_NAME, hasWarning, paymentName } from "@/lib/staff-orders";
 
 type StatusFilter = "all" | OrderStatus;
 type PaymentFilter = "all" | PaymentStatus;
@@ -153,7 +153,7 @@ export function OrdersManager() {
                     {o.items.length > 1 ? ` + ${o.items.length - 1} more` : ""}
                   </TableCell>
                   <TableCell className="ledger-mono py-3 text-right text-xs font-medium text-[#141311]">{formatInr(o.total)}</TableCell>
-                  <TableCell className="py-3"><StatusBadge status={PAYMENT_NAME[o.payment]} /></TableCell>
+                  <TableCell className="py-3"><StatusBadge status={paymentName(o)} /></TableCell>
                   <TableCell className="px-4 py-3"><StatusBadge status={STATUS_NAME[o.status]} /></TableCell>
                 </TableRow>
               ))

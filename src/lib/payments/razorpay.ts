@@ -37,11 +37,44 @@ export function verifyPaymentSignature(
   return same(paymentSignature(orderId, paymentId, secret), signature);
 }
 
-// Webhooks (for later, once the database holds orders): HMAC-SHA256 of the
-// raw body with the webhook secret, sent as X-Razorpay-Signature
+// Webhooks (/api/payments/razorpay/webhook): HMAC-SHA256 of the raw body with
+// the webhook secret, sent as X-Razorpay-Signature
 export function verifyWebhookSignature(rawBody: string, signature: string, webhookSecret: string): boolean {
   if (!/^[a-f0-9]{64}$/.test(signature)) return false;
   return same(createHmac("sha256", webhookSecret).update(rawBody).digest("hex"), signature);
+}
+
+const authorization = (keys: RazorpayKeys) => `Basic ${Buffer.from(`${keys.keyId}:${keys.keySecret}`).toString("base64")}`;
+
+// A Razorpay order as Razorpay holds it. receipt is our own order number,
+// set by this server when it made the order, so a browser can't change it.
+export interface RazorpayOrder {
+  id: string;
+  receipt: string;
+  amount: number;
+  amount_paid: number;
+  currency: string;
+}
+
+export function asRazorpayOrder(data: unknown): RazorpayOrder | null {
+  const o = (data ?? {}) as Partial<RazorpayOrder>;
+  return typeof o.id === "string" && typeof o.receipt === "string" && typeof o.amount === "number" && typeof o.amount_paid === "number" && typeof o.currency === "string"
+    ? { id: o.id, receipt: o.receipt, amount: o.amount, amount_paid: o.amount_paid, currency: o.currency }
+    : null;
+}
+
+// null when Razorpay can't be reached or doesn't know the order
+export async function fetchRazorpayOrder(id: string, keys: RazorpayKeys): Promise<RazorpayOrder | null> {
+  try {
+    const res = await fetch(`https://api.razorpay.com/v1/orders/${encodeURIComponent(id)}`, {
+      headers: { Authorization: authorization(keys) },
+      signal: AbortSignal.timeout(6000),
+      cache: "no-store",
+    });
+    return res.ok ? asRazorpayOrder(await res.json()) : null;
+  } catch {
+    return null;
+  }
 }
 
 export type CreatedOrder = { ok: true; id: string } | { ok: false; error: string };
@@ -57,7 +90,7 @@ export async function createRazorpayOrder(
     const res = await fetch("https://api.razorpay.com/v1/orders", {
       method: "POST",
       headers: {
-        Authorization: `Basic ${Buffer.from(`${keys.keyId}:${keys.keySecret}`).toString("base64")}`,
+        Authorization: authorization(keys),
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -72,7 +105,7 @@ export async function createRazorpayOrder(
     const data = (await res.json().catch(() => null)) as { id?: string; error?: { description?: string } } | null;
     if (!res.ok || !data?.id) {
       console.error("Razorpay order failed", res.status, data?.error?.description ?? "");
-      return { ok: false, error: "Online payment could not be started. Please try again or pay by UPI link." };
+      return { ok: false, error: "Online payment could not be started. Please try again or choose another way to pay." };
     }
     return { ok: true, id: data.id };
   } catch (e) {

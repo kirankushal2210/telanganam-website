@@ -7,6 +7,7 @@ import { ProductGrid } from "@/components/shop/ProductRail";
 import { CollectionHeader, type Crumb } from "@/components/shop/CollectionHeader";
 import { CloseIcon, SearchIcon } from "@/components/brand/Icons";
 import { effectivePrice, isHidden, useStore } from "@/lib/store/store";
+import { coloursOf, inPriceBand, PRICE_OPTIONS } from "@/lib/handloom-filters";
 import { matchesQuery } from "@/lib/search";
 import { SHOP_SECTIONS, type ShopSection } from "@/data/sections";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -20,6 +21,8 @@ import { Reveal } from "@/components/ui/Reveal";
      taste     savoury | sweet                   (Kitchen: pindi vantalu subtype)
      size      100 g | 250 g | 500 g | 1 kg      (Kitchen: pack sizes offered)
      fabric    silk | cotton | fabric            (Handlooms: subtype)
+     colour    red | yellow | …                  (Handlooms: catalogue colours)
+     price     under-2000 | 2000-5000 | …        (Handlooms: today's prices)
      section   food | handlooms | gifts          (All products)
      q         search text                       (All products)
      sort      featured | price-asc | price-desc
@@ -32,7 +35,7 @@ type Sort = "featured" | "price-asc" | "price-desc";
 interface FilterGroup {
   key: string;
   label: string;
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; swatch?: string }[];
 }
 
 const KITCHEN_SIZES = ["100 g", "250 g", "500 g", "1 kg"];
@@ -46,6 +49,8 @@ const HEADER_PHOTO: Record<string, string> = {
   handlooms: "/images/section-handlooms.jpg",
   gifts: "/images/section-gifts.jpg",
 };
+
+const HANDLOOM_COLOURS = coloursOf(PRODUCTS.filter((p) => p.category === "handlooms"));
 
 function filterGroupsFor(section: ShopSection | undefined): FilterGroup[] {
   if (!section) {
@@ -98,18 +103,24 @@ function filterGroupsFor(section: ShopSection | undefined): FilterGroup[] {
           { value: "fabric", label: "Fabric by the metre" },
         ],
       },
+      { key: "colour", label: "Colour", options: HANDLOOM_COLOURS },
+      { key: "price", label: "Price", options: PRICE_OPTIONS },
     ];
   }
   return [];
 }
 
-function applies(p: Product, key: string, value: string) {
+function applies(p: Product, key: string, value: string, state: ReturnType<typeof useStore>) {
   switch (key) {
     case "category":
       return p.category === value;
     case "taste":
     case "fabric":
       return p.subType === value;
+    case "colour":
+      return p.colours?.some((c) => c === value) ?? false;
+    case "price":
+      return inPriceBand(p.variants.map((v) => effectivePrice(state, v.id, v.price)), value);
     case "size":
       return p.variants.some((v) => v.weightOrMeasure === value);
     case "diet":
@@ -190,7 +201,7 @@ export function CatalogView({
         allowed.includes(p.category) &&
         !isHidden(state, p.id) &&
         matchesQuery(p, query) &&
-        Object.entries(active).every(([k, v]) => applies(p, k, v)),
+        Object.entries(active).every(([k, v]) => applies(p, k, v, state)),
     );
     const lowest = (p: Product) =>
       Math.min(...p.variants.map((v) => effectivePrice(state, v.id, v.price) ?? Number.POSITIVE_INFINITY));
@@ -281,7 +292,22 @@ export function CatalogView({
             {g.options.map((o) => {
               const on = active[g.key] === o.value;
               return (
-                <Button key={o.value} variant="chip" size="sm" aria-pressed={on} onClick={() => setParam(g.key, on ? null : o.value)}>
+                <Button
+                  key={o.value}
+                  variant="chip"
+                  size="sm"
+                  aria-pressed={on}
+                  onClick={() => setParam(g.key, on ? null : o.value)}
+                  icon={
+                    o.swatch ? (
+                      <span
+                        aria-hidden="true"
+                        style={{ backgroundColor: o.swatch }}
+                        className="h-4 w-4 shrink-0 rounded-full border border-[var(--surface)]"
+                      />
+                    ) : undefined
+                  }
+                >
                   {o.label}
                 </Button>
               );
@@ -431,7 +457,16 @@ export function CatalogView({
               {/* Product names are h3: this keeps the heading levels in order
                   (h1 page, h2 products, h3 each product) for screen readers */}
               <h2 id="products-heading" className="sr-only">Products</h2>
-              <ProductGrid products={results} priorityCount={2} />
+              {/* With a price chosen, a card opens on a size in that price */}
+              <ProductGrid
+                products={results}
+                priorityCount={2}
+                startOn={(p) =>
+                  active.price
+                    ? p.variants.find((v) => inPriceBand([effectivePrice(state, v.id, v.price)], active.price))?.id
+                    : undefined
+                }
+              />
             </section>
           )}
         </div>

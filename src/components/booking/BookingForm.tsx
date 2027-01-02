@@ -2,7 +2,7 @@
 
 import React, { useId, useRef, useState } from "react";
 import { useCart } from "@/context/CartContext";
-import { BOOKING_SERVICES, CATERING_DISHES } from "@/data/services";
+import { BOOKING_SERVICES, CATERING_DISHES, FOOD_SERVICES, FOOD_SERVICE_CHOICES, servingStylesFor } from "@/data/services";
 import { buildBookingWhatsAppMessage } from "@/lib/whatsapp";
 import { MessageIcon } from "@/components/brand/Icons";
 import { saveEnquiry } from "@/lib/store/enquiries";
@@ -21,15 +21,8 @@ import { Notice } from "@/components/ui/Notice";
    filled, says the enquiry isn't with us yet, and offers to try again or
    send it on WhatsApp (BK-18 to BK-20). */
 
-export const SERVING_STYLES = [
-  "Traditional istharaku floor seating",
-  "Buffet setup",
-  "Packed corporate or home thalis",
-  "Live station or artists only",
-] as const;
-
 // Form order, for "focus the first problem"
-const FIELD_ORDER: EnquiryField[] = ["service", "date", "guests", "area", "servingStyle", "dishes", "name", "phone", "notes"];
+const FIELD_ORDER: EnquiryField[] = ["service", "date", "time", "guests", "area", "vegGuests", "nonVegGuests", "foodService", "servingStyle", "dishes", "name", "phone", "notes"];
 
 const LABEL = "text-[15px] font-medium text-[var(--text-primary)]";
 const FIELD = "grid min-w-0 content-start gap-2";
@@ -82,6 +75,10 @@ export function BookingForm({
 
   const [internalService, setInternalService] = useState(defaultService);
   const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [vegGuests, setVegGuests] = useState("");
+  const [nonVegGuests, setNonVegGuests] = useState("");
+  const [foodService, setFoodService] = useState("");
   const [internalGuests, setInternalGuests] = useState(defaultGuests);
   const [area, setArea] = useState("");
   const [internalServingStyle, setInternalServingStyle] = useState(defaultServingStyle);
@@ -111,8 +108,13 @@ export function BookingForm({
   const setService = onServiceChange ?? setInternalService;
   const guests = guestsValue ?? internalGuests;
   const setGuests = onGuestsChange ?? setInternalGuests;
-  const servingStyle = servingStyleValue ?? internalServingStyle;
+  const pickedStyle = servingStyleValue ?? internalServingStyle;
   const setServingStyle = onServingStyleChange ?? setInternalServingStyle;
+  const asksFood = FOOD_SERVICES.includes(service);
+  const styles = servingStylesFor(asksFood ? foodService : "");
+  // A style that doesn't fit the choice of delivery or full service (e.g.
+  // filled in by a package) is neither shown nor sent
+  const servingStyle = styles.includes(pickedStyle) ? pickedStyle : "";
   const selectedDishes = selectedDishesValue ?? internalDishes;
   const toggleDish =
     onToggleDish ??
@@ -123,7 +125,11 @@ export function BookingForm({
   const draft = (): EnquiryDraft => ({
     service,
     date,
+    time,
     guests,
+    vegGuests: asksFood ? vegGuests : "",
+    nonVegGuests: asksFood ? nonVegGuests : "",
+    foodService: asksFood ? foodService : "",
     area,
     servingStyle: servingStyle || "",
     dishes: selectedDishes,
@@ -199,7 +205,11 @@ export function BookingForm({
         {
           service: v.service,
           date: v.date,
+          time: v.time,
           guests: v.guests,
+          vegGuests: v.vegGuests,
+          nonVegGuests: v.nonVegGuests,
+          foodService: v.foodService,
           area: v.area,
           servingStyle: v.servingStyle,
           dishes: v.dishes,
@@ -218,7 +228,11 @@ export function BookingForm({
         whatsAppMessage: `${buildBookingWhatsAppMessage({
           service: v.service,
           date: v.date,
+          time: v.time,
           guests: v.guests,
+          vegGuests: v.vegGuests,
+          nonVegGuests: v.nonVegGuests,
+          foodService: v.foodService,
           area: v.area,
           servingStyle: v.servingStyle || undefined,
           selectedDishes: v.dishes,
@@ -246,6 +260,10 @@ Reference: ${enquiry.ref}`,
   const startNew = () => {
     setInternalService("");
     setDate("");
+    setTime("");
+    setVegGuests("");
+    setNonVegGuests("");
+    setFoodService("");
     setInternalGuests("");
     setArea("");
     setInternalServingStyle("");
@@ -300,6 +318,39 @@ Reference: ${enquiry.ref}`,
     </label>
   );
 
+  const countField = (field: "vegGuests" | "nonVegGuests", label: string, value: string, set: (v: string) => void) => (
+    <div className={FIELD}>
+      {labelFor(field, label)}
+      <input
+        type="number"
+        name={field}
+        min={0}
+        max={5000}
+        inputMode="numeric"
+        placeholder="e.g. 50"
+        value={value}
+        onChange={(e) => {
+          set(e.target.value);
+          // The two are checked together against the guest count
+          clearError("vegGuests");
+          clearError("nonVegGuests");
+        }}
+        onBlur={() => recheck(field)}
+        {...describe(field)}
+        className="ui-field tabular-nums"
+      />
+      {errorFor(field)}
+    </div>
+  );
+
+  // Tapping the chosen one again clears it
+  const chooseFood = (choice: string) => {
+    const next = foodService === choice ? "" : choice;
+    setFoodService(next);
+    clearError("foodService");
+    if (!servingStylesFor(next).includes(servingStyle)) setServingStyle("");
+  };
+
   return (
     <form onSubmit={handleSubmit} noValidate className="surface-card relative grid gap-4 overflow-hidden rounded-[var(--radius-card)] p-5 sm:p-8">
       <div className={FIELD}>
@@ -348,6 +399,24 @@ Reference: ${enquiry.ref}`,
           {errorFor("date")}
         </div>
         <div className={FIELD}>
+          {labelFor("time", "Start time (if you know it)")}
+          <input
+            type="time"
+            name="time"
+            value={time}
+            onChange={(e) => {
+              setTime(e.target.value);
+              clearError("time");
+            }}
+            {...describe("time")}
+            className="ui-field"
+          />
+          {errorFor("time")}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className={FIELD}>
           {labelFor("guests", "Number of guests (roughly)")}
           <input
             type="number"
@@ -360,6 +429,7 @@ Reference: ${enquiry.ref}`,
             onChange={(e) => {
               setGuests(e.target.value);
               clearError("guests");
+              clearError("nonVegGuests");
             }}
             onBlur={() => recheck("guests")}
             {...describe("guests")}
@@ -367,9 +437,6 @@ Reference: ${enquiry.ref}`,
           />
           {errorFor("guests")}
         </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className={FIELD}>
           {labelFor("area", "Area or venue")}
           <input
@@ -386,27 +453,58 @@ Reference: ${enquiry.ref}`,
           />
           {errorFor("area")}
         </div>
-        <div className={FIELD}>
-          {labelFor("servingStyle", "Serving style")}
-          <select
-            name="servingStyle"
-            value={servingStyle}
-            onChange={(e) => {
-              setServingStyle(e.target.value);
-              clearError("servingStyle");
-            }}
-            {...describe("servingStyle")}
-            className="ui-field"
-          >
-            <option value="">Not sure yet: decide on the call</option>
-            {SERVING_STYLES.map((s) => (
-              <option key={s} value={s}>
-                {s}
-              </option>
-            ))}
-          </select>
-          {errorFor("servingStyle")}
-        </div>
+      </div>
+
+      {asksFood ? (
+        <>
+          <div className="grid grid-cols-2 gap-4">
+            {countField("vegGuests", "Veg guests", vegGuests, setVegGuests)}
+            {countField("nonVegGuests", "Non-veg guests", nonVegGuests, setNonVegGuests)}
+          </div>
+
+          <div role="group" aria-labelledby={fid("food-label")} aria-describedby={fid("food-hint")} id={fid("foodService")} tabIndex={-1} className={`${FIELD} focus:outline-none`}>
+            <p id={fid("food-label")} className={LABEL}>
+              How should we bring the food?
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {FOOD_SERVICE_CHOICES.map((choice) => (
+                <Button key={choice} variant="chip" onClick={() => chooseFood(choice)} aria-pressed={foodService === choice}>
+                  {choice}
+                </Button>
+              ))}
+            </div>
+            <p id={fid("food-hint")} className="text-sm text-[var(--text-muted)]">
+              {foodService === "Delivery only"
+                ? "We bring the food hot or packed, and you serve it."
+                : foodService
+                  ? "Our crew sets up and serves your guests."
+                  : "Not sure? Leave it, and we’ll decide on the call."}
+            </p>
+            {errorFor("foodService")}
+          </div>
+        </>
+      ) : null}
+
+      <div className={FIELD}>
+        {labelFor("servingStyle", "Serving style")}
+        <select
+          name="servingStyle"
+          value={servingStyle}
+          onChange={(e) => {
+            setServingStyle(e.target.value);
+            clearError("servingStyle");
+          }}
+          {...describe("servingStyle")}
+          className="ui-field"
+        >
+          <option value="">Not sure yet: decide on the call</option>
+          {styles.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        {errorFor("servingStyle")}
       </div>
 
       {dishMode === "chips" ? (
@@ -506,7 +604,7 @@ Reference: ${enquiry.ref}`,
         <textarea
           name="notes"
           rows={3}
-          placeholder="Veg / non-veg preferences, dappu or Neera station add-ons…"
+          placeholder="Allergies, family customs, dappu or Neera station add-ons…"
           value={notes}
           maxLength={1000}
           onChange={(e) => {

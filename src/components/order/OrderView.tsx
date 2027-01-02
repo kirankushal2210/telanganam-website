@@ -3,8 +3,11 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { Order, OrderStatus } from "@/lib/store/types";
-import { RETURN_LABEL, STATUS_LABEL, paymentDeadline, returnStatus } from "@/lib/store/orders";
+import { RETURN_LABEL, STATUS_LABEL, findOrder, paymentDeadline, returnStatus } from "@/lib/store/orders";
+import { useStore } from "@/lib/store/store";
+import { useOnlinePayment } from "@/lib/payments/client";
 import { formatInr, formatInrPaise } from "@/lib/format";
 import { countryName } from "@/lib/international";
 import { shippingToBeConfirmed } from "@/lib/pricing";
@@ -65,6 +68,12 @@ export function OrderProgress({ order }: { order: Order }) {
 }
 
 export function OrderView({ order }: { order: Order }) {
+  const online = useOnlinePayment()?.enabled;
+  const state = useStore();
+  const pathname = usePathname();
+  // The order page has the Pay button itself, and only knows orders placed
+  // on this device
+  const payHere = online && !order.payBy && pathname !== "/order" && state.ready && Boolean(findOrder(state, order.number));
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <section className="lg:col-span-7 rounded-[var(--radius-card)] surface-card p-5 sm:p-6 space-y-6">
@@ -76,11 +85,19 @@ export function OrderView({ order }: { order: Order }) {
 
         <OrderProgress order={order} />
 
-        {order.status === "placed" && order.payment === "pending" ? (
+        {order.status === "placed" && order.payment === "pending" && !order.payBy ? (
           <Notice tone="info">
-            Awaiting payment. Please pay the UPI link we send on WhatsApp by{" "}
+            Awaiting payment. Please pay {online ? "" : "the UPI link we send on WhatsApp "}by{" "}
             <b>{formatDateTime(paymentDeadline(order).toISOString())}</b>; unpaid orders are
             cancelled after {SITE_CONFIG.paymentWindowHours} hours.
+            {payHere ? (
+              <>
+                {" "}
+                <Link href={`/order?no=${encodeURIComponent(order.number)}`} className="font-medium underline underline-offset-4">
+                  Pay {formatInr(order.total)} now
+                </Link>
+              </>
+            ) : null}
           </Notice>
         ) : null}
 
@@ -161,7 +178,13 @@ export function OrderView({ order }: { order: Order }) {
           <p className="mt-1 text-[var(--text-muted)]">
             {order.status === "cancelled" && order.payment === "pending"
               ? "Nothing to pay. If you already paid, it is refunded to the same account."
-              : PAYMENT_LABEL[order.payment]}
+              : order.payment === "pending" && order.payBy === "cod"
+                ? `Cash on delivery: ${formatInr(order.total)} to pay when it arrives`
+                : order.payment === "pending" && order.payBy === "online"
+                ? "Waiting for your bank to confirm"
+                : order.payment === "pending" && online
+                ? "Awaiting payment"
+                : PAYMENT_LABEL[order.payment]}
           </p>
           {order.status !== "cancelled" ? (
             <div className="mt-1 -ml-1">

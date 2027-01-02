@@ -1,4 +1,4 @@
-import type { OrderStatus, PaymentStatus } from "@/lib/store/types";
+import type { OrderStatus, PayBy, PaymentStatus } from "@/lib/store/types";
 
 /* What staff do to an order in Admin, and the rules for it. The website's
    server keeps it inside the order's own entry in the shop's inbox
@@ -50,20 +50,25 @@ export function withCustomerCancel(p: OrderProgress, cancelled: boolean): OrderP
 }
 
 // Which buttons an order gets, in the order staff use them
-export function allowedActions(p: OrderState): Exclude<OrderAction, "undo">[] {
+// Cash on delivery is packed before it is paid. A parcel the customer did not
+// take comes back unpaid, so it can still be cancelled.
+export function allowedActions(p: OrderState & { payBy?: PayBy }): Exclude<OrderAction, "undo">[] {
   if (p.status === "cancelled") return p.payment === "refund-due" ? ["refunded"] : [];
-  if (p.status === "shipped") return ["delivered"];
-  if (p.status === "delivered") return [];
-  if (p.payment !== "paid") return ["paid", "cancel"];
+  const cashDue = p.payBy === "cod" && p.payment === "pending";
+  if (p.status === "shipped") return cashDue ? ["delivered", "cancel"] : ["delivered"];
+  if (p.status === "delivered") return cashDue ? ["paid"] : [];
+  if (p.payment !== "paid" && !cashDue) return ["paid", "cancel"];
   return p.status === "placed" ? ["packed", "shipped", "cancel"] : ["shipped", "cancel"];
 }
 
+// Staff only: the customer never reads it
+export const STOCK_WARNING = "Check the stock before packing.";
 const UNDONE = "Last change undone";
 const CANCELLED_BY_STAFF = "Cancelled by staff";
 
 export type ChangeResult = { ok: true; progress: OrderProgress } | { ok: false; error: string };
 
-export function changeOrderProgress(now: OrderProgress, change: OrderChange, at: string): ChangeResult {
+export function changeOrderProgress(now: OrderProgress, change: OrderChange, at: string, payBy?: PayBy): ChangeResult {
   const { action } = change;
   if (action === "undo") {
     if (!now.before) return { ok: false, error: "There is nothing to undo on this order." };
@@ -72,13 +77,13 @@ export function changeOrderProgress(now: OrderProgress, change: OrderChange, at:
       progress: { ...now, ...now.before, rev: now.rev + 1, before: null, history: [...now.history, { at, text: UNDONE }] },
     };
   }
-  if (!allowedActions(now).includes(action)) {
+  if (!allowedActions({ ...now, payBy }).includes(action)) {
     return {
       ok: false,
       error:
         now.status === "cancelled"
           ? "This order is cancelled."
-          : (action === "packed" || action === "shipped") && now.payment !== "paid"
+          : (action === "packed" || action === "shipped") && now.payment !== "paid" && payBy !== "cod"
             ? "Mark the payment as received first."
             : "This order has already moved on. Refresh to see it as it is now.",
     };
@@ -90,7 +95,7 @@ export function changeOrderProgress(now: OrderProgress, change: OrderChange, at:
   switch (action) {
     case "paid":
       next.payment = "paid";
-      text = "Payment received";
+      text = payBy === "cod" ? "Cash received" : "Payment received";
       break;
     case "packed":
       next.status = "packed";
@@ -124,7 +129,7 @@ export function historyForCustomer(history: OrderProgress["history"]): OrderProg
   const shown: OrderProgress["history"] = [];
   for (const h of history) {
     if (h.text === UNDONE) shown.pop();
-    else shown.push(h.text === CANCELLED_BY_STAFF ? { ...h, text: "Cancelled by our team" } : h);
+    else if (!h.text.startsWith(STOCK_WARNING)) shown.push(h.text === CANCELLED_BY_STAFF ? { ...h, text: "Cancelled by our team" } : h);
   }
   return shown;
 }
@@ -142,6 +147,7 @@ export interface StaffOrder extends OrderState {
   discount: number;
   shipping: number;
   total: number;
+  payBy?: PayBy;
   // false: the prices differ from the website's own, so staff check them
   priceChecked: boolean;
   rev: number;
@@ -156,12 +162,14 @@ export interface StaffOrder extends OrderState {
 export const STATUS_NAME = { placed: "New", packed: "Packed", shipped: "Shipped", delivered: "Delivered", cancelled: "Cancelled" } as const satisfies Record<OrderStatus, string>;
 export const PAYMENT_NAME = { pending: "Unpaid", paid: "Paid", "refund-due": "Refund due", refunded: "Refunded" } as const satisfies Record<PaymentStatus, string>;
 
+export const paymentName = (o: Pick<StaffOrder, "payment" | "payBy">) => (o.payment === "pending" && o.payBy === "cod" ? "COD" : PAYMENT_NAME[o.payment]);
+
 // Something about the order that staff should read before going on
 export const hasWarning = (o: StaffOrder) =>
   o.unverified.length > 0 || o.returnRequest !== null || !o.priceChecked || (o.customerCancelledAt !== null && o.status !== "cancelled");
 
 // Orders somebody has to do something about now
-export const needsAttention = (o: StaffOrder) => o.status === "placed" || o.payment === "refund-due";
+export const needsAttention = (o: StaffOrder) => o.status === "placed" || o.payment === "refund-due" || (o.status === "delivered" && o.payment === "pending");
 
 // Customers from their orders, by mobile number; cancelled orders don't count
 export interface StaffCustomer {

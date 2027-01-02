@@ -176,12 +176,12 @@ export function IfProducts({ categories, children }: { categories: ProductCatego
 }
 
 // HM-22: how paying works. Until the server answers, and while online
-// payment is off, the UPI-link wording (the default today)
+// payment is off, cash on delivery (the default today)
 export function PaymentTrustFact() {
   const online = useOnlinePayment();
   const [title, body] = online?.enabled
-    ? ["Pay by UPI, card or net banking", "At checkout."]
-    : ["Pay by UPI link", "Our team confirms your order and sends the link."];
+    ? ["Pay your way", "UPI, cards, net banking or cash on delivery."]
+    : ["Cash on delivery", "Pay when your parcel arrives, anywhere we deliver in India."];
   return (
     <TrustItem title={title} body={body} />
   );
