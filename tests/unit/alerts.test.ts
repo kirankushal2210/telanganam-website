@@ -59,9 +59,11 @@ test("a request that is not verified is marked, and its key hides the mobile", (
 });
 
 test("an enquiry email lists only what was filled in", () => {
-  const a = enquiryAlert("ENQ-261228-K7Q2", { service: "Catering", date: "2027-01-10", guests: "50", area: "", servingStyle: "", dishes: [], name: "Ravi", phone: "9876543210", notes: "", marketingOptIn: false }, true);
+  const a = enquiryAlert("ENQ-261228-K7Q2", { service: "Catering", date: "2027-01-10", time: "19:30", guests: "50", vegGuests: "20", nonVegGuests: "", foodService: "", area: "", servingStyle: "", dishes: [], name: "Ravi", phone: "9876543210", notes: "", marketingOptIn: false }, true);
   assert.match(a.text, /Guests: 50/);
-  assert.doesNotMatch(a.text, /Area:|Dishes:|Notes:/);
+  assert.match(a.text, /Time: 7:30 pm/);
+  assert.match(a.text, /Veg: 20/);
+  assert.doesNotMatch(a.text, /Area:|Dishes:|Notes:|Non-veg:|Food:/);
 });
 
 test("it goes to every shop address with a key that stops repeats", async () => {

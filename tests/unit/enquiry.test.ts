@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkEnquiry, enquiryRef } from "@/lib/enquiry-rules";
-import { BOOKING_SERVICES, CATERING_DISHES } from "@/data/services";
+import { BOOKING_SERVICES, CATERING_DISHES, FOOD_SERVICES, FOOD_SERVICE_CHOICES, servingStylesFor } from "@/data/services";
 
 const TODAY = "2026-12-01";
 const good = {
@@ -64,6 +64,40 @@ test("guests: whole number from 1 to 5,000", () => {
 test("dishes must come from the menu; long notes are refused", () => {
   assert.equal(checkEnquiry({ ...good, dishes: ["Pizza"] }, TODAY).ok, false);
   assert.equal(checkEnquiry({ ...good, notes: "x".repeat(1001) }, TODAY).ok, false);
+});
+
+test("start time is optional and must be a real time", () => {
+  assert.equal(checkEnquiry({ ...good, time: "19:30" }, TODAY).ok, true);
+  assert.equal(checkEnquiry({ ...good, time: "25:00" }, TODAY).ok, false);
+  assert.equal(checkEnquiry({ ...good, time: "evening" }, TODAY).ok, false);
+});
+
+test("veg and non-veg fit the guest count, and give it when it is missing", () => {
+  const over = checkEnquiry({ ...good, vegGuests: "100", nonVegGuests: "60" }, TODAY);
+  assert.match(over.ok ? "" : (over.errors.nonVegGuests ?? ""), /add up to 160, more than your 150/);
+  assert.equal(checkEnquiry({ ...good, vegGuests: "150", nonVegGuests: "0" }, TODAY).ok, true);
+  assert.equal(checkEnquiry({ ...good, vegGuests: "-1" }, TODAY).ok, false);
+  const sum = checkEnquiry({ ...good, guests: "", vegGuests: "40", nonVegGuests: "60" }, TODAY);
+  assert.equal(sum.ok && sum.value.guests, "100");
+  // One number alone says nothing about the total
+  const one = checkEnquiry({ ...good, guests: "", vegGuests: "40" }, TODAY);
+  assert.equal(one.ok && one.value.guests, "");
+  assert.equal(checkEnquiry({ ...good, guests: "", vegGuests: "4000", nonVegGuests: "4000" }, TODAY).ok, false);
+});
+
+test("food answers are kept for food services only", () => {
+  const food = { vegGuests: "10", foodService: "Delivery only" };
+  const yes = checkEnquiry({ ...good, ...food }, TODAY);
+  assert.equal(yes.ok && yes.value.foodService, "Delivery only");
+  const no = checkEnquiry({ ...good, ...food, service: "Folk performance" }, TODAY);
+  assert.equal(no.ok && no.value.foodService + no.value.vegGuests, "");
+  assert.equal(checkEnquiry({ ...good, foodService: "By drone" }, TODAY).ok, false);
+});
+
+test("each choice of delivery or full service has serving styles that fit", () => {
+  assert.deepEqual(servingStylesFor("Delivery only"), ["Hot handis you serve yourself", "Packed corporate or home thalis"]);
+  assert.ok(FOOD_SERVICE_CHOICES.every((c) => servingStylesFor(c).length > 0));
+  assert.ok(FOOD_SERVICES.every((s) => (BOOKING_SERVICES as readonly string[]).includes(s)));
 });
 
 test("odd input (not an object, wrong types) is refused, not crashed on", () => {

@@ -7,6 +7,8 @@ import { Notice } from "@/components/ui/Notice";
 import { Reveal } from "@/components/ui/Reveal";
 import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { ARTISTS } from "@/data/services";
+import { ServiceQuestions } from "@/components/booking/ServiceQuestions";
+import { artistQuestions } from "@/data/service-questions";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/events/artists" },
@@ -106,6 +108,7 @@ export default function ArtistsPage() {
           </Reveal>
         )}
       </div>
+      <ServiceQuestions items={artistQuestions()} />
     </>
   );
 }

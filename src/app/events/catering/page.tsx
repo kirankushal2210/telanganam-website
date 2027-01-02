@@ -3,6 +3,8 @@ import type { Metadata } from "next";
 import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { ButtonLink } from "@/components/ui/Button";
 import { CateringConfigurator } from "@/components/booking/CateringConfigurator";
+import { ServiceQuestions } from "@/components/booking/ServiceQuestions";
+import { cateringQuestions } from "@/data/service-questions";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/events/catering" },
@@ -38,6 +40,7 @@ export default function CateringPage() {
       </CollectionHeader>
 
       <CateringConfigurator />
+      <ServiceQuestions items={cateringQuestions()} />
     </>
   );
 }

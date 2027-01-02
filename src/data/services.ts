@@ -351,6 +351,30 @@ export const BOOKING_SERVICES = [
   "Other enquiry",
 ] as const;
 
+// Enquiries for these ask the food questions: delivery or full service, and
+// how many guests eat veg and non-veg
+export const FOOD_SERVICES: readonly string[] = [
+  "Telangana catering",
+  "Dawath at home",
+  "Corporate event",
+  "Cultural event",
+  "Maisamma / Yellamma festival",
+];
+
+export const FOOD_SERVICE_CHOICES = ["Delivery only", "We set up and serve"] as const;
+
+// The serving styles that fit each choice; with no choice made, all of them
+export const SERVING_STYLES = [
+  { name: "Traditional istharaku floor seating", fits: "We set up and serve" },
+  { name: "Buffet setup", fits: "We set up and serve" },
+  { name: "Hot handis you serve yourself", fits: "Delivery only" },
+  { name: "Packed corporate or home thalis", fits: "Delivery only" },
+  { name: "Live station or artists only", fits: "We set up and serve" },
+] as const;
+
+export const servingStylesFor = (choice: string) =>
+  SERVING_STYLES.filter((s) => !choice || s.fits === choice).map((s) => s.name as string);
+
 export const FAMILY_BRANDS: FamilyBrand[] = [
   {
     id: "pakka-telangana",

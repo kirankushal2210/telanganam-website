@@ -4,7 +4,9 @@ import { ButtonLink } from "@/components/ui/Button";
 import { EventTiles } from "@/components/home/EventTiles";
 import { CollectionHeader } from "@/components/shop/CollectionHeader";
 import { Reveal } from "@/components/ui/Reveal";
+import { ServiceQuestions } from "@/components/booking/ServiceQuestions";
 import { BOOKING_STEPS } from "@/data/booking-steps";
+import { eventQuestions } from "@/data/service-questions";
 import { EVENTS_SECTION } from "@/data/sections";
 
 export const metadata: Metadata = {
@@ -52,6 +54,8 @@ export default function EventsPage() {
           ))}
         </Reveal>
       </section>
+
+      <ServiceQuestions items={eventQuestions()} />
     </>
   );
 }

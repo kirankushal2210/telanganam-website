@@ -39,7 +39,7 @@ export default function PrivacyPage() {
       <h2 className={H2}>What we collect</h2>
       <ul className={UL}>
         <li><b>When you order:</b> your name, mobile number, email (optional), delivery address, area, city, state and PIN code, gift or packing notes, and what you ordered.</li>
-        <li><b>When you send an enquiry:</b> your name, phone number, the service, date, number of guests, area, serving style, dishes you picked and any notes.</li>
+        <li><b>When you send an enquiry:</b> your name, phone number, the service, date and time, number of guests (veg and non-veg), area, serving style, dishes you picked and any notes.</li>
         <li><b>Payments:</b> when you pay online, your card and UPI details go straight to our payment provider; we never see or store them. If you start an online payment and don&apos;t finish it, we keep the delivery details you entered so that a late payment can be matched to your order.</li>
         <li><b>Your bag:</b> the items in your bag are saved in your own browser so they are still there when you come back.</li>
         <li><b>Visits:</b> our hosting provider keeps basic technical logs (such as IP address and browser type) to run and protect the site. When we switch on Google Analytics, it counts visits and pages viewed.</li>

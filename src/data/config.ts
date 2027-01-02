@@ -144,7 +144,7 @@ export const SITE_CONFIG = {
     returnWindowConfirmed: false,
   },
   privacy: {
-    lastUpdated: "30 November 2026",
+    lastUpdated: "30 December 2026",
     // Years order records are kept (GST law needs about 6–7)
     orderRecordYears: 8,
     // Years an enquiry that never became an order is kept

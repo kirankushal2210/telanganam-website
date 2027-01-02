@@ -1,4 +1,5 @@
 import { SITE_CONFIG } from "@/data/config";
+import { formatClock } from "@/lib/store/dates";
 
 export interface CartMessageItem {
   name: string;
@@ -21,7 +22,11 @@ export interface CheckoutCustomerDetails {
 export interface BookingMessagePayload {
   service: string;
   date?: string;
+  time?: string;
   guests?: string;
+  vegGuests?: string;
+  nonVegGuests?: string;
+  foodService?: string;
   area?: string;
   servingStyle?: string;
   selectedDishes?: string[];
@@ -75,7 +80,11 @@ export function buildBookingWhatsAppMessage(payload: BookingMessagePayload): str
     "Namaste Telangaanam. I would like to enquire / book:",
     `Service: ${payload.service}`,
     `Date: ${formattedDate}`,
+    payload.time ? `Time: ${formatClock(payload.time)}` : "",
     `Guests: ${payload.guests?.trim() || "Not sure yet"}`,
+    payload.vegGuests ? `Veg: ${payload.vegGuests}` : "",
+    payload.nonVegGuests ? `Non-veg: ${payload.nonVegGuests}` : "",
+    payload.foodService ? `Food: ${payload.foodService}` : "",
     `Area / Venue: ${payload.area?.trim() || "-"}`,
     payload.servingStyle ? `Serving style: ${payload.servingStyle}` : "",
     payload.selectedDishes && payload.selectedDishes.length > 0
