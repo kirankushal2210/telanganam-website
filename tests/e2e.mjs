@@ -344,7 +344,9 @@ try {
     const sheet = async (words) => { let t = ""; for (let i = 0; i < 40 && !t.includes(words); i++) { await sleep(250); t = await bodyText(); } return t; };
     await go(`/admin/orders?no=${orderNo}`);
     const fresh = await sheet("Mark packed");
-    check("Order shows in staff admin", fresh.includes(orderNo) && fresh.includes("Deliver to"));
+    const listed = fresh.includes(orderNo) && fresh.includes("Deliver to");
+    // On a failure, say what the page showed instead
+    check("Order shows in staff admin", listed, listed ? "" : `${await evaluate("location.href")} ${JSON.stringify(fresh.slice(0, 600))}`);
     check("Cash on delivery can be packed, and says what to collect", /collect ₹\d+ when it is delivered/.test(fresh) && !fresh.includes("Mark payment received"));
     await clickText("Mark packed"); await sheet("Undo last change"); await sleep(1000);
     await fill("#order-courier", "Delhivery");
@@ -515,6 +517,19 @@ try {
   await go("/handlooms");
   const loom = await bodyText();
   check("Handlooms page shows only handlooms", loom.includes("Pochampally Ikat Silk Saree") && !loom.includes("Mutton Masala"), loom.includes("Mutton Masala") ? "Mutton Masala near: " + loom.slice(Math.max(0, loom.indexOf("Mutton Masala") - 80), loom.indexOf("Mutton Masala") + 40).replace(/s+/g, " ") : "saree missing");
+  // Colour and price: by link, then by tapping, then both at once
+  const cardsAre = async (want) => { let n = ""; for (let i = 0; i < 20; i++) { n = await evaluate(`[...document.querySelectorAll("main article h3")].map(h => h.textContent.trim()).sort().join(", ")`); if (n === want) return true; await sleep(250); } lastText = n; return false; };
+  await go("/handlooms?colour=green");
+  check("A colour link shows only that colour", await cardsAre("Pochampally Ikat Cotton Saree"));
+  await go("/handlooms?colour=yellow");
+  await evaluate(`[...document.querySelectorAll('[role="dialog"] button[aria-pressed], main button[aria-pressed]')].find(b => b.textContent.trim() === "Over ₹10,000").click()`);
+  check("Colour and price work together", (await cardsAre("Gadwal Saree")) && (await evaluate("location.search")) === "?colour=yellow&price=over-10000", await evaluate("location.search"));
+  const cardShows = async (want) => { let t = ""; for (let i = 0; i < 20; i++) { t = await evaluate(`[...document.querySelectorAll("main article")].find(a => a.textContent.includes("Gadwal Saree"))?.textContent ?? ""`); if (t.includes(want)) return true; await sleep(250); } lastText = t; return false; };
+  check("The card shows the price that matched, not a cheaper size", await cardShows("₹17,500"));
+  await evaluate(`document.querySelector('main button[aria-label="Remove filter: Over ₹10,000"]').click()`);
+  check("Without the price filter the card goes back to its first size", await cardShows("₹7,900"));
+  await go("/handlooms?colour=pink&price=cheap");
+  check("An unknown colour or price in a link is ignored", /5 products/.test(await bodyText()));
   await go("/gifts");
   check("Gifts page shows gift boxes", /hamper|box/i.test(await bodyText()) && !(await bodyText()).includes("Mutton Masala"));
   await go("/events");
