@@ -56,9 +56,9 @@ import { setCurrency } from "@/lib/currency";
 import { ApproxPrice, CurrencyPicker } from "@/components/shop/ApproxPrice";
 import { payOrder, prepareFields, useOnlinePayment, type BankStep } from "@/lib/payments/client";
 import { EMPTY_CARD, cardErrors, type CardInput } from "@/lib/payments/card";
-import { BankFields, CardFields, UpiNote } from "@/components/shop/PaymentFields";
+import { BankFields, CardFields } from "@/components/shop/PaymentFields";
 import { payOptions, type PayMethod } from "@/lib/payments/methods";
-import { PaymentChoice } from "@/components/shop/PaymentChoice";
+import { PaymentTiles, UpiButtons } from "@/components/shop/PaymentChoice";
 import type { PriceCheck } from "@/lib/store/types";
 import { computeTax } from "@/lib/store/tax";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -66,8 +66,8 @@ import { RollingNumber } from "@/components/ui/RollingNumber";
 import { FieldError } from "@/components/ui/FieldError";
 import { ErrorSummary, type ErrorSummaryItem } from "@/components/ui/ErrorSummary";
 import { LoadingLine, Notice } from "@/components/ui/Notice";
-import { ChevronDownIcon } from "@/components/brand/Icons";
-import { CheckoutSteps } from "@/components/shop/CheckoutSteps";
+import { BagIcon, ChevronDownIcon } from "@/components/brand/Icons";
+import { FloatField } from "@/components/shop/FloatField";
 
 const noop = () => () => {};
 
@@ -92,19 +92,17 @@ type Lookup = { pin: string; result: PincodeResult | "loading" } | null;
 // Fields: 48px, 16px text, the focus ring and a red border when invalid
 // (.ui-field in globals.css)
 const INPUT = "ui-field";
-// Every label is a grid item: min-w-0 lets it (and its select) shrink to the
-// column instead of pushing the page sideways on phones
-const LABEL = "grid min-w-0 content-start gap-2 text-[15px] font-medium text-[var(--text-primary)]";
-// The hint under a field (CO-7)
-const HINT = "text-sm font-normal text-[var(--text-muted)]";
 
 // The longest text the server keeps (lib/receipt-server.ts): the fields stop
 // there, so nothing a customer types is cut off without them seeing it. The
 // address is sent as "house and street, area", together within 300.
-const MAX = { name: 80, email: 120, city: 80, address: 220, area: 70, giftNote: 500 };
+const MAX = { name: 40, lastName: 39, email: 120, city: 80, address: 220, area: 70, giftNote: 500 };
 
 // The fields that can fail, in form order (CO-23)
-const FIELD_ORDER = ["name", "phone", "email", "pincode", "city", "region", "address"] as const;
+const FIELD_ORDER = ["email", "name", "address", "city", "region", "pincode", "phone"] as const;
+
+const needsCard = (m: PayMethod | null) => SITE_CONFIG.cardFieldsOnPage && (m === "debit" || m === "credit");
+const needsBank = (m: PayMethod | null) => SITE_CONFIG.cardFieldsOnPage && m === "netbanking";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -112,6 +110,7 @@ export default function CheckoutPage() {
   const state = useStore();
 
   const [name, setName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
   const [address, setAddress] = useState("");
@@ -123,7 +122,10 @@ export default function CheckoutPage() {
   const [country, setCountry] = useState(INDIA);
   const [lookup, setLookup] = useState<Lookup>(null);
   const lookupAbort = useRef<AbortController | null>(null);
+  const [withNote, setWithNote] = useState(false);
   const [giftNote, setGiftNote] = useState("");
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [canSignIn, setCanSignIn] = useState(false);
   // Marketing is opt-in only: unticked until the customer ticks it
   const [offers, setOffers] = useState(false);
   const [couponInput, setCouponInput] = useState("");
@@ -135,9 +137,6 @@ export default function CheckoutPage() {
   const [submitError, setSubmitErrorState] = useState<{ text: string; kind?: "bag" } | null>(null);
   const setSubmitError = (text: string, kind?: "bag") => setSubmitErrorState(text ? { text, kind } : null);
   const [placing, setPlacing] = useState(false);
-  // Delivery details, then the payment page. The browser's Back button goes
-  // from the payment page to the details, which are all still there.
-  const [step, setStep] = useState<"details" | "payment">("details");
   const [picked, setPicked] = useState<PayMethod | null>(null);
   // Kept in memory only, for as long as this page is open
   const [card, setCard] = useState<CardInput>(EMPTY_CARD);
@@ -147,14 +146,8 @@ export default function CheckoutPage() {
   const [bankStep, setBankStep] = useState<BankStep>(null);
   const bankOpen = useRef<BankStep>(null);
   const [payNote, setPayNote] = useState<{ title: string; text: string } | null>(null);
-  useEffect(() => {
-    const back = () => {
-      bankOpen.current?.cancel();
-      setStep("details");
-    };
-    window.addEventListener("popstate", back);
-    return () => window.removeEventListener("popstate", back);
-  }, []);
+  // Leaving the page gives up a payment still waiting for the bank
+  useEffect(() => () => bankOpen.current?.cancel(), []);
   const closed = useShopClosed();
   // The error summary shows after a failed Place order and updates as fields
   // are fixed (CO-15, CO-22; audit #3)
@@ -176,7 +169,8 @@ export default function CheckoutPage() {
     const ctrl = new AbortController();
     fetch("/api/me", { signal: ctrl.signal, cache: "no-store" })
       .then((r) => r.json())
-      .then((d: { email?: string | null }) => {
+      .then((d: { email?: string | null; accounts?: boolean }) => {
+        setCanSignIn(Boolean(d?.accounts && !d.email));
         if (d?.email) setEmail((e) => e || d.email!);
       })
       .catch(() => {});
@@ -287,33 +281,27 @@ export default function CheckoutPage() {
     ? checkCoupon(state, appliedCoupon, bag.subtotal, phoneOk)
     : null;
   const discount = coupon && coupon.ok ? coupon.discount : 0;
-  const shipping = deliveryFee(bag.subtotal - discount, zone);
+  // No charge is shown until the PIN code says where the parcel goes
+  const zoneKnown = abroad || isPin(pincode);
+  const shipping = zoneKnown ? deliveryFee(bag.subtotal - discount, zone) : 0;
   const shippingLater = shippingToBeConfirmed(zone);
   const total = bag.subtotal - discount + shipping;
   // GST already inside the total, split by where it is delivered (none on
   // an export)
-  const gst = useMemo(() => {
-    const t = computeTax(
-      bag.lines.map((l) => ({
-        amount: l.unitPrice * l.qty,
-        gstRate: findVariantRate(l.variantId),
-      })),
-      discount,
-      shipping,
-      abroad ? undefined : region || undefined,
-      abroad,
-    ).order;
-    return {
-      total: Math.round((t.cgst + t.sgst + t.igst) * 100) / 100,
-      kind: t.kind,
-    };
-  }, [bag.lines, discount, shipping, region, abroad]);
+  const tax = computeTax(
+    bag.lines.map((l) => ({ amount: l.unitPrice * l.qty, gstRate: findVariantRate(l.variantId) })),
+    discount,
+    shipping,
+    abroad ? undefined : region || undefined,
+    abroad,
+  ).order;
+  const gst = { total: Math.round((tax.cgst + tax.sgst + tax.igst) * 100) / 100, kind: tax.kind };
   const options = online ? payOptions({ online: online.enabled, abroad, total }) : null;
   // The first way to pay is picked until the customer picks another
   const method = options?.find((o) => o.id === picked)?.id ?? options?.[0]?.id ?? null;
-  const asksCard = SITE_CONFIG.cardFieldsOnPage && (method === "debit" || method === "credit");
-  const asksBank = SITE_CONFIG.cardFieldsOnPage && method === "netbanking";
-  const payKey = step === "payment" && (asksCard || asksBank) ? online?.keyId : undefined;
+  const asksCard = needsCard(method);
+  const asksBank = needsBank(method);
+  const payKey = asksCard || asksBank ? online?.keyId : undefined;
   useEffect(() => {
     if (!payKey) return;
     let live = true;
@@ -382,8 +370,8 @@ export default function CheckoutPage() {
   // its number, so a try that did get through is not recorded twice.
   const unsent = useRef<{ details: string; number: string } | null>(null);
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const submit = (method: PayMethod) => {
+    if (submitting.current) return;
     setSubmitError("");
     setTriedSubmit(true);
     setTouched({
@@ -395,7 +383,10 @@ export default function CheckoutPage() {
       region: true,
       pincode: true,
     });
+    setPayNote(null);
     if (Object.values(errors).some(Boolean)) {
+      // What the way to pay still needs shows too
+      setTriedPay(true);
       // Focus the summary's heading once it renders, so it is read once
       focusSummary.current = true;
       return;
@@ -413,20 +404,29 @@ export default function CheckoutPage() {
       );
       return;
     }
-    setPayNote(null);
-    window.history.pushState(null, "", "/checkout#payment");
-    setStep("payment");
+    void finish(method);
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (method) submit(method);
+  };
+
+  // The UPI buttons at the top: straight to paying once the details are in,
+  // else to the first one that is missing
+  const payWithUpi = () => {
+    setPicked("upi");
+    setTriedPay(false);
+    const missing = FIELD_ORDER.find((k) => errors[k]);
+    if (missing) document.getElementById(`f-${missing}`)?.focus();
+    else submit("upi");
   };
 
   // Pays, or confirms cash on delivery; only then is the order placed
-  const finish = async () => {
-    if (submitting.current || !method) return;
-    if (bag.hasProblems) {
-      setSubmitError("Some items in your bag have changed. Check the notes beside them, or edit your bag.", "bag");
-      return;
-    }
-    setSubmitError("");
-    setPayNote(null);
+  const finish = async (method: PayMethod) => {
+    if (submitting.current) return;
+    const asksCard = needsCard(method);
+    const asksBank = needsBank(method);
     const wrong = asksCard ? Object.keys(cardErrors(card)) : [];
     if (wrong.length || (asksBank && !bank)) {
       setTriedPay(true);
@@ -482,7 +482,7 @@ export default function CheckoutPage() {
     const details = {
       lines,
       customer: {
-        name: name.trim(),
+        name: [name.trim(), lastName.trim()].filter(Boolean).join(" "),
         phone: phoneOk!,
         email: email.trim(),
         address: [address.trim(), area.trim()].filter(Boolean).join(", "),
@@ -493,7 +493,7 @@ export default function CheckoutPage() {
         ...(abroad ? { country } : {}),
         marketingOptIn: offers,
       },
-      giftNote,
+      giftNote: withNote ? giftNote : "",
       couponCode: usedCoupon,
     };
     const sameAsUnsent = unsent.current?.details === JSON.stringify(details);
@@ -560,34 +560,31 @@ export default function CheckoutPage() {
 
   if (!inBrowser) {
     return (
-      <div className="container-page py-12 sm:py-16">
-        <h1 className="type-commerce-h1 text-[var(--text-primary)]">Checkout</h1>
-        <div className="mt-8 min-h-[70vh]">
-          <LoadingLine>Loading your bag…</LoadingLine>
-        </div>
-      </div>
+      <Plain>
+        <h1 className="sr-only">Checkout</h1>
+        <LoadingLine>Loading your bag…</LoadingLine>
+      </Plain>
     );
   }
 
   if (closed && !placing) {
     return (
-      <div className="container-page min-h-[calc(70vh+11rem)] py-12 sm:py-16">
+      <Plain>
         <h1 className="type-commerce-h1 text-[var(--text-primary)]">Checkout</h1>
-        <div className="mt-8 grid max-w-[720px] justify-items-start gap-4">
+        <div className="mt-8 grid justify-items-start gap-4">
           <OpeningSoon />
           <ButtonLink href="/food" variant="primary" size="md">
             See Telangaanam Kitchen
           </ButtonLink>
         </div>
-      </div>
+      </Plain>
     );
   }
 
   if (items.length === 0 && !placing) {
     return (
-      // As tall as the loading state before it, so the footer does not jump up
-      <div className="container-page min-h-[calc(70vh+11rem)] py-12 sm:py-16">
-        <div className="empty-panel mx-auto max-w-[720px]">
+      <Plain>
+        <div className="empty-panel">
           <h1 className="type-panel text-[var(--text-primary)] mb-2">Nothing to check out yet</h1>
           <p className="text-base text-[var(--text-muted)] mb-6">
             Add something to your bag first: masalas, pindi vantalu, sarees or gift boxes.
@@ -596,7 +593,7 @@ export default function CheckoutPage() {
             Shop Telangaanam Kitchen
           </ButtonLink>
         </div>
-      </div>
+      </Plain>
     );
   }
 
@@ -604,6 +601,8 @@ export default function CheckoutPage() {
   const field = (k: keyof typeof errors) => ({
     id: `f-${k}`,
     className: INPUT,
+    // Blank, so the label inside the field knows when it is empty
+    placeholder: " ",
     "aria-invalid": show(k) ? true : undefined,
     "aria-describedby": show(k) ? `err-${k}` : undefined,
   });
@@ -611,11 +610,11 @@ export default function CheckoutPage() {
 
   // Error summary links: "{label}: {the field's own error}" (CO-22, CO-23)
   const SUMMARY_LABEL: Record<keyof typeof errors, string> = {
-    name: "Full name",
-    phone: abroad ? "Mobile with country code" : "Mobile number",
+    name: "First name",
+    phone: abroad ? "Phone with country code" : "Phone",
     email: "Email",
     pincode: abroad ? "Postcode or ZIP" : "PIN code",
-    city: "City or town",
+    city: "City",
     region: "State",
     address: "House or flat and street",
   };
@@ -654,90 +653,381 @@ export default function CheckoutPage() {
           ? `Found ${pinKnown.city}, ${pinKnown.state}. ${pinKnown.areas.length > 1 ? "Check the city and pick your area." : "Check the city."}`
           : "";
 
-  return (
-    // One centred column with lines instead of boxes (.checkout-plain), as on the
-    // owner's reference, Flamingo Estate's sign-in page
-    <div className="checkout-plain pb-16 sm:pb-24">
-      <div className="border-y border-[var(--border-strong)] px-4 py-4">
-        <CheckoutSteps current={step} />
-      </div>
-      <div className="mx-auto w-full max-w-[36rem] px-4 pt-10 sm:pt-16">
-      <div className="mb-10 grid gap-8">
-        <h1 className="type-commerce-h1 text-center text-[var(--text-primary)]">
-          Checkout
-        </h1>
-        {/* What is being bought and the total, before the form (the full
-            summary with the coupon follows it) */}
-        <details className="ui-details">
-          <summary>
-            <span>
-              Order summary ({totalCount} {totalCount === 1 ? "item" : "items"})
-            </span>
-            <span className="ml-auto tabular-nums">{formatInr(total)}</span>
-            <ChevronDownIcon className="ui-disclosure-chevron w-5 h-5 shrink-0" />
-          </summary>
-          <ul className="divide-y divide-[var(--border)] border-t border-[var(--border)]">
-            {items.map((item) => {
-              const line = bag.lines.find((l) => l.variantId === item.variantId);
-              return (
-                <li key={item.variantId} className="flex items-baseline justify-between gap-3 py-2.5 text-[15px]">
-                  <span className="min-w-0">
-                    {item.name}{" "}
-                    <span className="text-[var(--text-muted)] tabular-nums">
-                      · {item.variantLabel} × {item.qty}
-                    </span>
-                  </span>
-                  <span className="shrink-0 tabular-nums">{line ? formatInr(line.unitPrice * line.qty) : ""}</span>
-                </li>
-              );
-            })}
-          </ul>
-          <div className="border-t border-[var(--border)] pt-1 pb-0">
-            <ButtonLink href="/cart" variant="quiet">
-              Edit bag
-            </ButtonLink>
-          </div>
-        </details>
-      </div>
+  const offersBox = (
+    <label className="check-row text-[var(--text-primary)]">
+      <input type="checkbox" name="offers" checked={offers} onChange={(e) => setOffers(e.target.checked)} />
+      <span>Send me offers and news by email or WhatsApp</span>
+    </label>
+  );
+  const H2 = "font-display text-[1.625rem] leading-tight text-[var(--text-primary)]";
+  const itemCount = `${totalCount} ${totalCount === 1 ? "item" : "items"}`;
+  const needsLook = bag.hasProblems || staysInIndia.length > 0;
+  const showItems = summaryOpen || needsLook;
 
-      <div className="grid grid-cols-1 gap-14">
-        {step === "payment" ? (
-          <PaymentChoice
-            options={options}
-            method={method}
-            onMethod={(m) => {
-              setPicked(m);
-              setTriedPay(false);
-              setPayNote(null);
-            }}
-            abroad={abroad}
-            details={
-              asksCard ? (
-                <CardFields card={card} onCard={setCard} tried={triedPay} />
+  return (
+    // The form on the left, the order on the right, as on the owner's
+    // reference (Flamingo Estate's checkout)
+    <div className="checkout-page lg:grid lg:min-h-dvh lg:grid-cols-[52.5fr_47.5fr]">
+      <h1 className="sr-only">Checkout</h1>
+
+      <aside aria-labelledby="checkout-summary-heading" className="checkout-side lg:order-2">
+        <div className="px-4 py-4 sm:px-8 lg:sticky lg:top-0 lg:max-h-dvh lg:max-w-[35.5rem] lg:overflow-y-auto lg:px-[3.25rem] lg:py-10">
+          <CheckoutLogo count={totalCount} />
+          <h2 id="checkout-summary-heading" className="sr-only">
+            Your order ({itemCount})
+          </h2>
+          {/* Phones: closed until asked for, so the form comes first */}
+          <button
+            type="button"
+            aria-expanded={showItems}
+            aria-controls="checkout-items"
+            onClick={() => setSummaryOpen((o) => !o)}
+            className="mt-3 flex min-h-12 w-full cursor-pointer items-center gap-1.5 border-t border-[var(--border)] pt-3 text-[15px] lg:hidden"
+          >
+            Order summary and coupon
+            <ChevronDownIcon className={`h-5 w-5 shrink-0 transition-transform ${showItems ? "rotate-180" : ""}`} />
+            <span className="ml-auto text-lg font-medium tabular-nums">{formatInr(total)}</span>
+          </button>
+
+          <div id="checkout-items" className={`${showItems ? "grid" : "hidden"} gap-6 pb-4 pt-4 lg:grid lg:pb-0 lg:pt-8`}>
+            <ul className="grid gap-5">
+              {items.map((item) => {
+                const line = bag.lines.find((l) => l.variantId === item.variantId);
+                const problem = line?.problem ?? (staysInIndia.some((s) => s.variantId === item.variantId) ? "Delivered within India only" : "");
+                return (
+                  <li key={item.variantId} className="flex items-center gap-4">
+                    <div className="relative shrink-0">
+                      <div className="relative h-[72px] w-[72px] overflow-hidden rounded-[14px] border border-[var(--border)] bg-[var(--surface-subtle)]">
+                        <Image src={item.image} alt="" fill sizes="72px" className="object-cover" />
+                      </div>
+                      <span className="absolute -right-2 -top-2 grid h-6 min-w-6 place-items-center rounded-[8px] bg-[var(--ink)] px-1.5 text-[13px] font-medium tabular-nums text-[var(--on-ink)]">
+                        <span className="sr-only">Quantity </span>
+                        {item.qty}
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-base text-[var(--text-primary)]">{item.name}</p>
+                      <p className="text-sm text-[var(--text-muted)]">{item.variantLabel}</p>
+                      {problem ? <p className="text-sm font-medium text-[var(--semantic-error)]">{problem}</p> : null}
+                    </div>
+                    <span className="text-base tabular-nums text-[var(--text-primary)]">{line ? formatInr(line.unitPrice * line.qty) : ""}</span>
+                  </li>
+                );
+              })}
+            </ul>
+
+            <div>
+              <FloatField id="coupon" label="Discount code">
+                <input
+                  id="coupon"
+                  type="text"
+                  autoComplete="off"
+                  disabled={placing}
+                  value={couponInput}
+                  onChange={(e) => {
+                    setCouponInput(e.target.value.toUpperCase());
+                    // A message about the last try goes once a new code is typed
+                    if (!appliedCoupon) setCouponMessage("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      applyCoupon();
+                    }
+                  }}
+                  placeholder=" "
+                  className="ui-field !pr-24 uppercase"
+                  aria-invalid={couponError ? true : undefined}
+                  aria-describedby={couponMessage ? "coupon-message" : undefined}
+                />
+                <button
+                  type="button"
+                  disabled={placing}
+                  onClick={applyCoupon}
+                  className="absolute inset-y-2 right-2 min-w-[4.75rem] cursor-pointer rounded-[4px] border border-[var(--border-strong)] bg-[var(--bg)] px-3 text-[15px] uppercase tracking-[0.02em] hover:border-[var(--ink)]"
+                >
+                  Apply
+                </button>
+              </FloatField>
+              <div role="status" id="coupon-message" className="mt-2 empty:mt-0">
+                {couponMessage ? (
+                  couponError ? (
+                    <FieldError>{couponError}</FieldError>
+                  ) : (
+                    <p className="text-sm font-medium text-[var(--text-primary)]">{couponMessage}</p>
+                  )
+                ) : null}
+              </div>
+            </div>
+
+            <dl className="grid gap-2 text-base text-[var(--text-primary)]">
+              <div className="flex justify-between gap-4">
+                <dt>Subtotal · {itemCount}</dt>
+                <dd className="tabular-nums">{formatInr(bag.subtotal)}</dd>
+              </div>
+              {discount > 0 ? (
+                <div className="flex justify-between gap-4">
+                  <dt>Discount {appliedCoupon}</dt>
+                  <dd className="tabular-nums text-[var(--semantic-positive)]">−{formatInr(discount)}</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-4">
+                <dt>Shipping</dt>
+                <dd className={zoneKnown && !shippingLater ? "tabular-nums" : "text-[var(--text-muted)]"}>
+                  {shippingLater ? "Confirmed on WhatsApp" : !zoneKnown ? "Enter your PIN code" : shipping === 0 ? "Free" : formatInr(shipping)}
+                </dd>
+              </div>
+              {!abroad && zoneKnown && shipping > 0 ? (
+                <p className="text-sm text-[var(--text-muted)]">Add {formatInr(freeAt - (bag.subtotal - discount))} more for free delivery.</p>
+              ) : null}
+              <div className="mt-3 flex items-baseline justify-between gap-4">
+                <dt className="text-xl">Total</dt>
+                <dd className="text-right">
+                  <span className="mr-2 text-sm text-[var(--text-muted)]">INR</span>
+                  <span className="text-[1.375rem] font-medium tabular-nums">
+                    <RollingNumber value={formatInr(total)} />
+                  </span>{" "}
+                  <ApproxPrice amount={total} className="block text-sm text-[var(--text-muted)]" />
+                </dd>
+              </div>
+              <p className="text-sm tabular-nums text-[var(--text-muted)]">
+                {abroad
+                  ? `No GST: export of goods (zero-rated).${shippingLater ? " Delivery charge not included." : ""}`
+                  : `Includes GST of ${formatInrPaise(gst.total)}${region ? (gst.kind === "intra" ? " (CGST + SGST)" : " (IGST)") : ""}.`}
+              </p>
+              <CurrencyPicker className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--text-muted)]" />
+            </dl>
+          </div>
+        </div>
+      </aside>
+
+      <div className="flex min-w-0 flex-col lg:order-1">
+        <form
+          onSubmit={handleSubmit}
+          noValidate
+          aria-label="Checkout"
+          className="mx-auto grid w-full min-w-0 max-w-[43rem] gap-9 px-4 pb-14 pt-8 sm:px-6 lg:mr-0 lg:px-[3.25rem] lg:pt-16"
+        >
+          {online?.enabled && !abroad ? <UpiButtons onPick={payWithUpi} disabled={placing} /> : null}
+
+          <fieldset disabled={placing} className="grid min-w-0 gap-9">
+            <section aria-labelledby="contact-heading" className="grid gap-3">
+              <div className="flex items-baseline justify-between">
+                <h2 id="contact-heading" className={H2}>
+                  Contact
+                </h2>
+                {canSignIn ? (
+                  <Link href="/account/login" className="inline-flex min-h-11 items-center text-[15px] underline-offset-4 hover:underline">
+                    Sign in
+                  </Link>
+                ) : null}
+              </div>
+              <FloatField id="f-email" label="Email (optional)" help="For your order confirmation and bill." error={errorText("email")}>
+                <input type="email" autoComplete="email" maxLength={MAX.email} value={email} onChange={(e) => setEmail(e.target.value)} onBlur={touch("email")} {...field("email")} />
+              </FloatField>
+              {offersBox}
+            </section>
+
+            <section aria-labelledby="gift-heading" className="grid gap-2">
+              <h2 id="gift-heading" className={H2}>
+                Add a gift note
+              </h2>
+              <label className="check-row text-[var(--text-primary)]">
+                <input type="checkbox" checked={withNote} onChange={(e) => setWithNote(e.target.checked)} />
+                <span>Include message</span>
+              </label>
+              {withNote ? (
+                <FloatField id="f-gift" label="Your message" help="It goes in with the parcel. For a gift, enter the receiver's name and address below.">
+                  <input id="f-gift" type="text" maxLength={MAX.giftNote} value={giftNote} onChange={(e) => setGiftNote(e.target.value)} placeholder=" " className={INPUT} />
+                </FloatField>
+              ) : null}
+            </section>
+
+            <section aria-labelledby="delivery-heading" className="grid gap-3">
+              <h2 id="delivery-heading" className={`${H2} mb-1`}>
+                Delivery
+              </h2>
+              {internationalEnabled() ? (
+                <FloatField id="f-country" label="Country/Region (required)">
+                  <select id="f-country" autoComplete="country" value={country} onChange={(e) => changeCountry(e.target.value)} className={INPUT}>
+                    <option value={INDIA}>India</option>
+                    {COUNTRIES.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </FloatField>
+              ) : null}
+              <div className="grid grid-cols-2 gap-3">
+                <FloatField id="f-name" label="First name (required)" error={errorText("name")}>
+                  <input type="text" autoComplete="given-name" maxLength={MAX.name} value={name} onChange={(e) => setName(e.target.value)} onBlur={touch("name")} {...field("name")} />
+                </FloatField>
+                <FloatField id="f-last" label="Last name">
+                  <input id="f-last" type="text" autoComplete="family-name" maxLength={MAX.lastName} value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder=" " className={INPUT} />
+                </FloatField>
+              </div>
+              <FloatField id="f-address" label="House or flat, and street (required)" error={errorText("address")}>
+                <input type="text" autoComplete="address-line1" maxLength={MAX.address} value={address} onChange={(e) => setAddress(e.target.value)} onBlur={touch("address")} {...field("address")} />
+              </FloatField>
+              <FloatField id="f-area" label="Area or landmark (optional)">
+                <input id="f-area" type="text" autoComplete="address-line2" list="area-options" maxLength={MAX.area} value={area} onChange={(e) => setArea(e.target.value)} placeholder=" " className={INPUT} />
+                <datalist id="area-options">
+                  {(pinKnown?.areas ?? []).map((a) => (
+                    <option key={a} value={a} />
+                  ))}
+                </datalist>
+              </FloatField>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <FloatField id="f-city" label="City (required)" error={errorText("city")} className="col-span-2 sm:col-span-1">
+                  <input type="text" autoComplete="address-level2" list="city-options" maxLength={MAX.city} value={city} onChange={(e) => setCity(e.target.value)} onBlur={touch("city")} {...field("city")} />
+                  <datalist id="city-options">
+                    {(pinKnown?.cities ?? []).map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
+                </FloatField>
+                {abroad ? (
+                  <FloatField id="f-region" label="State (optional)">
+                    <input id="f-region" type="text" autoComplete="address-level1" maxLength={MAX.city} value={region} onChange={(e) => setRegion(e.target.value)} placeholder=" " className={INPUT} />
+                  </FloatField>
+                ) : (
+                  <FloatField id="f-region" label="State (required)" error={errorText("region")}>
+                    <select autoComplete="address-level1" value={region} onChange={(e) => setRegion(e.target.value)} onBlur={touch("region")} {...field("region")}>
+                      <option value="">Choose state</option>
+                      {stateOptions.map((s) => (
+                        <option key={s} value={s}>
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                  </FloatField>
+                )}
+                <FloatField
+                  id="f-pincode"
+                  label={abroad ? "Postcode or ZIP" : "PIN code"}
+                  error={found?.status === "not-found" ? <FieldError id="err-pincode">{errors.pincode}</FieldError> : errorText("pincode")}
+                >
+                  <input
+                    type="text"
+                    inputMode={abroad ? "text" : "numeric"}
+                    autoComplete="postal-code"
+                    maxLength={abroad ? 10 : 6}
+                    value={pincode}
+                    onChange={(e) => changePincode(e.target.value)}
+                    onBlur={touch("pincode")}
+                    {...field("pincode")}
+                  />
+                </FloatField>
+              </div>
+              <p aria-live="polite" className="text-sm text-[var(--text-muted)] empty:hidden">
+                {abroad ? "" : pinStatus}
+              </p>
+              {!abroad && pinKnown && pinKnown.areas.length > 1 ? (
+                <div role="group" className="flex flex-wrap gap-2" aria-label="Areas for this PIN code">
+                  {pinKnown.areas.slice(0, 6).map((a) => (
+                    <Button key={a} variant="chip" aria-pressed={area === a} onClick={() => setArea(a)}>
+                      {a}
+                    </Button>
+                  ))}
+                </div>
+              ) : null}
+
+              <FloatField
+                id="f-phone"
+                label={abroad ? "Phone with country code (required)" : "Phone (required)"}
+                help={`We send order updates here on WhatsApp, and the courier may call it.${abroad ? " Start with the country code, such as +971." : ""}`}
+                error={errorText("phone")}
+              >
+                <input type="tel" autoComplete="tel" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} onBlur={touch("phone")} {...field("phone")} />
+              </FloatField>
+            </section>
+
+            <section aria-labelledby="shipping-heading" className="grid gap-3" aria-live="polite">
+              <h2 id="shipping-heading" className={H2}>
+                Shipping method
+              </h2>
+              {abroad ? (
+                <div data-international-note>
+                  <Notice tone="info">
+                    Delivery to {countryName(country)}:{" "}
+                    {shippingLater
+                      ? "the charge depends on the parcel's weight, so our team confirms it with you on WhatsApp before dispatch. It is not in the total."
+                      : `${formatInr(shipping)}, included in the total.`}{" "}
+                    Import duties or taxes in {countryName(country)}, if any, are paid by the receiver. Prices are in Indian rupees; your bank converts them.
+                  </Notice>
+                </div>
+              ) : zoneKnown && found?.status !== "not-found" ? (
+                <p className="flex min-h-[60px] items-center rounded-[6px] border border-[var(--ink)] px-4 py-3 text-base tabular-nums text-[var(--text-primary)]">
+                  {shipping === 0 ? "Delivery to this PIN code: free" : `Delivery to this PIN code: ${formatInr(shipping)}, free over ${formatInr(freeAt)}`}
+                </p>
+              ) : (
+                <p className="grid min-h-[64px] place-items-center rounded-[6px] bg-[#f5f5f5] px-4 py-3 text-center text-base text-[var(--text-muted)]">
+                  Enter your PIN code to see the delivery charge.
+                </p>
+              )}
+            </section>
+
+            <section aria-labelledby="payment-heading" className="grid gap-4">
+              <div>
+                <h2 id="payment-heading" className={H2}>
+                  Payment
+                </h2>
+                <p className="mt-1 text-[15px] text-[var(--text-muted)]">All transactions are secure and encrypted.</p>
+              </div>
+              {options === null ? (
+                <p role="status" className="min-h-24 text-[15px] text-[var(--text-muted)]">
+                  Loading ways to pay…
+                </p>
+              ) : options.length === 0 ? (
+                <Notice tone="info">
+                  <p className="font-medium">Online payment isn&apos;t open yet.</p>
+                  <p className="mt-1">
+                    {abroad
+                      ? "Orders from outside India are paid by card, so we can't take yours on the website just now. Your bag is safe."
+                      : "We can't take your order on the website just now. Your bag is safe."}{" "}
+                    <Link href="/contact" className="text-link">
+                      Contact us
+                    </Link>
+                  </p>
+                </Notice>
+              ) : (
+                <PaymentTiles
+                  options={options}
+                  method={method}
+                  onMethod={(m) => {
+                    setPicked(m);
+                    setTriedPay(false);
+                    setPayNote(null);
+                  }}
+                />
+              )}
+              {asksCard ? (
+                <CardFields card={card} onCard={setCard} tried={triedPay} abroad={abroad} />
               ) : asksBank ? (
                 <BankFields bank={bank} onBank={setBank} banks={banks} tried={triedPay} />
-              ) : method === "upi" ? (
-                <UpiNote />
-              ) : null
-            }
-            onSubmit={() => void finish()}
-            busy={placing}
-            deliverTo={[name.trim(), address.trim(), area.trim(), city.trim(), pincode.trim(), abroad ? countryName(country) : ""].filter(Boolean).join(", ")}
-            onBack={() => window.history.back()}
-          >
-            {options?.length === 0 ? (
-              <Notice tone="info">
-                <p className="font-medium">Online payment isn&apos;t open yet.</p>
-                <p className="mt-1">
-                  {abroad
-                    ? "Orders from outside India are paid by card, so we can't take yours on the website just now. Your bag is safe."
-                    : "We can't take your order on the website just now. Your bag is safe."}{" "}
-                  <Link href="/contact" className="text-link">
-                    Contact us
-                  </Link>
+              ) : null}
+              {method ? (
+                <p className="text-sm text-[var(--text-muted)]">
+                  {method === "cod"
+                    ? "Pay in cash when your parcel arrives."
+                    : asksCard
+                      ? "Your card details go straight to Razorpay, our payment partner. We don't store them."
+                      : asksBank
+                        ? "Your bank's own page opens for you to sign in and approve."
+                        : method === "upi"
+                          ? "On your phone, your UPI app opens. On a computer, you scan a QR code with your phone."
+                          : "A secure Razorpay window opens."}
                 </p>
-              </Notice>
-            ) : null}
+              ) : null}
+            </section>
+          </fieldset>
+
+          <div className="grid gap-4">
+            {/* Directly above the button: focus moves to its heading on a
+                failed submit; no role="alert" so it is read once (audit #3) */}
+            <ErrorSummary heading={summaryHeading} items={summaryItems} headingRef={summaryHeadingRef} />
             {payNote ? (
               <Notice tone="error">
                 <p className="font-medium">{payNote.title}</p>
@@ -746,7 +1036,10 @@ export default function CheckoutPage() {
             ) : null}
             {errorNotice}
             {method ? (
-              <div className="grid gap-3">
+              <>
+                <p className="flex items-baseline justify-between text-lg lg:hidden">
+                  Total <span className="font-medium tabular-nums">{formatInr(total)}</span>
+                </p>
                 {bankStep?.needs === "tap" ? (
                   <Button variant="primary" size="lg" full onClick={bankStep.go}>
                     Continue to your bank
@@ -760,7 +1053,7 @@ export default function CheckoutPage() {
                     loading={placing}
                     loadingLabel={method === "cod" ? "Placing order…" : bankStep ? "Waiting for your bank…" : "Opening secure payment…"}
                   >
-                    {method === "cod" ? `Place order · ${formatInr(total)}` : `Pay ${formatInr(total)}`}
+                    {method === "cod" ? "Place order" : "Pay now"}
                   </Button>
                 )}
                 {bankStep ? (
@@ -771,505 +1064,53 @@ export default function CheckoutPage() {
                     </button>
                   </p>
                 ) : null}
-                <p className="text-sm text-[var(--text-muted)]">
-                  {method === "cod"
-                    ? `Keep ${formatInr(total)} ready for the person who delivers your parcel.`
-                    : asksCard
-                      ? "Your card details go straight to Razorpay, our payment partner. We don't store them."
-                      : asksBank
-                        ? "Your bank's own page opens for you to sign in and approve."
-                        : "A secure Razorpay window opens. Your UPI PIN stays in your app."}
-                  {shippingLater ? " The delivery charge is not included; our team confirms it with you on WhatsApp." : ""}
-                </p>
-              </div>
+              </>
             ) : null}
-          </PaymentChoice>
-        ) : (
-        <form
-          onSubmit={handleSubmit}
-          noValidate
-          className="grid min-w-0 gap-6"
-        >
-          <div className="text-center">
-            <h2 className="type-panel text-[var(--text-primary)]">Delivery details</h2>
-            <p className="mt-1 text-sm text-[var(--text-muted)]">Fields marked * are needed to deliver your order.</p>
           </div>
-          <p className="text-center text-sm text-[var(--text-muted)]">
-            Sending a gift? Enter the receiver&apos;s name and address. The mobile number below gets the courier&apos;s call, so add
-            any second number in the gift message.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <label className={LABEL}>
-              Full name *
-              <input
-                type="text"
-                autoComplete="name"
-                maxLength={MAX.name}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                onBlur={touch("name")}
-                {...field("name")}
-              />
-              {errorText("name")}
-            </label>
-            <label className={LABEL}>
-              {abroad
-                ? "Mobile with country code (WhatsApp) *"
-                : "Mobile number (WhatsApp) *"}
-              <input
-                type="tel"
-                autoComplete="tel"
-                inputMode="tel"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                onBlur={touch("phone")}
-                placeholder={abroad ? "+971 50 123 4567" : "98xxxxxxxx"}
-                {...field("phone")}
-              />
-              <span id="hint-phone" className={HINT}>
-                We send order updates here. The courier may call it.
-              </span>
-              {errorText("phone")}
-            </label>
-          </div>
-
-          {internationalEnabled() ? (
-            <label className={LABEL}>
-              Country *
-              <select
-                autoComplete="country"
-                value={country}
-                onChange={(e) => changeCountry(e.target.value)}
-                className={INPUT}
-              >
-                <option value={INDIA}>India</option>
-                {COUNTRIES.map((c) => (
-                  <option key={c.code} value={c.code}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-
-          <label className={LABEL}>
-            Email (optional)
-            <input
-              type="email"
-              autoComplete="email"
-              maxLength={MAX.email}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              onBlur={touch("email")}
-              {...field("email")}
-            />
-            {errorText("email")}
-          </label>
-
-          {abroad ? (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className={LABEL}>
-                  Postcode or ZIP *
-                  <input
-                    type="text"
-                    autoComplete="postal-code"
-                    maxLength={10}
-                    value={pincode}
-                    onChange={(e) => changePincode(e.target.value)}
-                    onBlur={touch("pincode")}
-                    placeholder="e.g. 00000 or SW1A 1AA"
-                    {...field("pincode")}
-                  />
-                  {errorText("pincode")}
-                </label>
-                <label className={LABEL}>
-                  City or town *
-                  <input
-                    type="text"
-                    autoComplete="address-level2"
-                    maxLength={MAX.city}
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    onBlur={touch("city")}
-                    {...field("city")}
-                  />
-                  {errorText("city")}
-                </label>
-              </div>
-              <label className={LABEL}>
-                State, province or emirate (optional)
-                <input
-                  type="text"
-                  autoComplete="address-level1"
-                  value={region}
-                  onChange={(e) => setRegion(e.target.value)}
-                  className={INPUT}
-                />
-              </label>
-              <div data-international-note>
-                <Notice tone="info">
-                  Delivery to {countryName(country)}:{" "}
-                  {shippingLater
-                    ? "the charge depends on the parcel's weight, so our team confirms it with you on WhatsApp before dispatch. It is not in the total below."
-                    : `${formatInr(shipping)}, included in the total below.`}{" "}
-                  Import duties or taxes in {countryName(country)}, if any, are
-                  paid by the receiver. Prices are in Indian rupees; your bank
-                  converts them.
-                </Notice>
-              </div>
-            </>
-          ) : null}
-
-          {!abroad ? (
-            <>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className={LABEL}>
-                  PIN code *
-                  <input
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="postal-code"
-                    maxLength={6}
-                    value={pincode}
-                    onChange={(e) => changePincode(e.target.value)}
-                    onBlur={touch("pincode")}
-                    placeholder="6-digit PIN"
-                    {...field("pincode")}
-                  />
-                  {found?.status === "not-found" ? (
-                    <FieldError id="err-pincode">{errors.pincode}</FieldError>
-                  ) : (
-                    errorText("pincode")
-                  )}
-                  <span aria-live="polite" className={HINT}>
-                    {pinStatus}
-                  </span>
-                </label>
-                <label className={LABEL}>
-                  City or town *
-                  <input
-                    type="text"
-                    autoComplete="address-level2"
-                    list="city-options"
-                    maxLength={MAX.city}
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    onBlur={touch("city")}
-                    placeholder="Fills in from your PIN"
-                    {...field("city")}
-                  />
-                  <datalist id="city-options">
-                    {(pinKnown?.cities ?? []).map((c) => (
-                      <option key={c} value={c} />
-                    ))}
-                  </datalist>
-                  {errorText("city")}
-                </label>
-              </div>
-
-              {!abroad && isPin(pincode) && found?.status !== "not-found" ? (
-                <Notice tone="info" className="tabular-nums">
-                  {shipping === 0
-                    ? "Delivery to this PIN code: free."
-                    : `Delivery to this PIN code: ${formatInr(shipping)}, free over ${formatInr(freeAt)}.`}
-                </Notice>
-              ) : null}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className={LABEL}>
-                  State *
-                  <select
-                    autoComplete="address-level1"
-                    value={region}
-                    onChange={(e) => setRegion(e.target.value)}
-                    onBlur={touch("region")}
-                    {...field("region")}
-                  >
-                    <option value="">Choose state</option>
-                    {stateOptions.map((s) => (
-                      <option key={s} value={s}>
-                        {s}
-                      </option>
-                    ))}
-                  </select>
-                  {errorText("region")}
-                </label>
-                <label className={LABEL}>
-                  Area or locality
-                  <input
-                    type="text"
-                    autoComplete="address-level3"
-                    list="area-options"
-                    maxLength={MAX.area}
-                    value={area}
-                    onChange={(e) => setArea(e.target.value)}
-                    placeholder={
-                      pinKnown?.areas.length
-                        ? "Pick from the list or type"
-                        : "e.g. SR Nagar"
-                    }
-                    className={INPUT}
-                  />
-                  <datalist id="area-options">
-                    {(pinKnown?.areas ?? []).map((a) => (
-                      <option key={a} value={a} />
-                    ))}
-                  </datalist>
-                </label>
-              </div>
-            </>
-          ) : null}
-
-          {!abroad && pinKnown && pinKnown.areas.length > 1 ? (
-            <div className="grid gap-2">
-              <p id="area-chips-label" className="text-[15px] font-medium text-[var(--text-primary)]">
-                Your area (from India Post)
-              </p>
-              {/* aria-labelledby names the group by the visible label; the
-                  aria-label stays as a stable hook for the tests */}
-              <div
-                role="group"
-                className="flex flex-wrap gap-2"
-                aria-labelledby="area-chips-label"
-                aria-label="Areas for this PIN code"
-              >
-                {pinKnown.areas.slice(0, 6).map((a) => (
-                  <Button key={a} variant="chip" aria-pressed={area === a} onClick={() => setArea(a)}>
-                    {a}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          ) : null}
-
-          <label className={LABEL}>
-            House or flat number, building, street, landmark *
-            <textarea
-              rows={2}
-              autoComplete="street-address"
-              maxLength={MAX.address}
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              onBlur={touch("address")}
-              {...field("address")}
-            />
-            {errorText("address")}
-          </label>
-
-          <label className={LABEL}>
-            Gift message or packing note (optional)
-            <input
-              type="text"
-              maxLength={MAX.giftNote}
-              value={giftNote}
-              onChange={(e) => setGiftNote(e.target.value)}
-              placeholder="e.g. Happy Sankranti! With love, Asha"
-              className={INPUT}
-            />
-          </label>
-
-          {/* The whole row is the tap target (at least 44px), not just the box */}
-          <label className="check-row text-[var(--text-primary)]">
-            <input
-              type="checkbox"
-              name="offers"
-              checked={offers}
-              onChange={(e) => setOffers(e.target.checked)}
-            />
-            <span>
-              Send me offers and new products on WhatsApp or email. You can stop
-              any time.
-            </span>
-          </label>
-          <p className="-mt-2 text-sm text-[var(--text-muted)]">
-            We use your details to deliver this order and keep in touch about
-            it. See our{" "}
-            <Link href="/privacy" className="text-link">
-              privacy policy
-            </Link>
-            .
-          </p>
-
-          {/* Directly above Continue to payment: focus moves to its heading on a
-              failed submit; no role="alert" so it is read once (audit #3) */}
-          <ErrorSummary heading={summaryHeading} items={summaryItems} headingRef={summaryHeadingRef} />
-
-          {errorNotice}
-
-          <Button type="submit" variant="primary" size="lg" full>
-            Continue to payment
-          </Button>
         </form>
-        )}
 
-        <aside
-          aria-labelledby="checkout-summary-heading"
-          className="min-w-0 space-y-4 border-t border-[var(--border-strong)] pt-8"
-        >
-          <div className="flex items-center justify-between">
-            <h2 id="checkout-summary-heading" className="type-panel text-[var(--text-primary)] tabular-nums">
-              Your order ({totalCount} {totalCount === 1 ? "item" : "items"})
-            </h2>
-            <ButtonLink href="/cart" variant="quiet" className="-mr-1">
-              Edit bag
-            </ButtonLink>
-          </div>
-
-          <ul className="divide-y divide-[var(--border)] max-h-80 overflow-y-auto pr-1">
-            {items.map((item) => {
-              const line = bag.lines.find(
-                (l) => l.variantId === item.variantId,
-              );
-              return (
-                <li
-                  key={item.variantId}
-                  className="py-3 flex gap-3 items-center"
-                >
-                  <div className="relative w-14 h-14 rounded-[var(--radius-card)] overflow-hidden bg-[var(--surface-subtle)] shrink-0">
-                    <Image
-                      src={item.image}
-                      alt={item.name}
-                      fill
-                      sizes="56px"
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[15px] font-medium text-[var(--text-primary)] truncate">
-                      {item.name}
-                    </p>
-                    <p className="text-sm text-[var(--text-muted)] tabular-nums">
-                      {item.variantLabel} × {item.qty}
-                    </p>
-                    {line?.problem ? (
-                      <p className="text-sm font-medium text-[var(--semantic-error)]">
-                        {line.problem}
-                      </p>
-                    ) : staysInIndia.some(
-                        (s) => s.variantId === item.variantId,
-                      ) ? (
-                      <p className="text-sm font-medium text-[var(--semantic-error)]">
-                        Delivered within India only
-                      </p>
-                    ) : null}
-                  </div>
-                  <span className="text-sm font-medium text-[var(--text-primary)] tabular-nums">
-                    {line ? formatInr(line.unitPrice * line.qty) : ""}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-
-          <div className="border-t border-[var(--border)] pt-4">
-            <label
-              className="text-[15px] font-medium text-[var(--text-primary)]"
-              htmlFor="coupon"
-            >
-              Coupon code
-            </label>
-            <div className="mt-2 flex gap-2">
-              <input
-                id="coupon"
-                type="text"
-                value={couponInput}
-                onChange={(e) => {
-                  setCouponInput(e.target.value.toUpperCase());
-                  // A message about the last try goes once a new code is typed
-                  if (!appliedCoupon) setCouponMessage("");
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") {
-                    e.preventDefault();
-                    applyCoupon();
-                  }
-                }}
-                placeholder="e.g. WELCOME10"
-                className={`${INPUT} flex-1 uppercase`}
-                aria-invalid={couponError ? true : undefined}
-                aria-describedby={couponMessage ? "coupon-message" : undefined}
-              />
-              <Button variant="secondary" size="md" onClick={applyCoupon} className="shrink-0">
-                Apply
-              </Button>
-            </div>
-            {/* Not recognised: the field's error; applied: a plain status line */}
-            <div role="status" id="coupon-message" className="mt-2 empty:mt-0">
-              {couponMessage ? (
-                couponError ? (
-                  <FieldError>{couponError}</FieldError>
-                ) : (
-                  <p className="text-sm font-medium text-[var(--text-primary)]">{couponMessage}</p>
-                )
-              ) : null}
-            </div>
-          </div>
-
-          <div className="space-y-2 border-t border-[var(--border)] pt-4 text-sm">
-            <div className="flex justify-between text-[var(--text-muted)]">
-              <span>Subtotal</span>
-              <span className="font-medium text-[var(--text-primary)] tabular-nums">
-                {formatInr(bag.subtotal)}
-              </span>
-            </div>
-            {discount > 0 ? (
-              <div className="flex justify-between text-[var(--text-muted)]">
-                <span>Coupon {appliedCoupon}</span>
-                <span className="font-medium text-[var(--semantic-positive)] tabular-nums">
-                  −{formatInr(discount)}
-                </span>
-              </div>
-            ) : null}
-            <div className="flex justify-between text-[var(--text-muted)]">
-              <span>Delivery</span>
-              <span className="font-medium text-[var(--text-primary)] tabular-nums">
-                {shippingLater
-                  ? "Confirmed on WhatsApp"
-                  : shipping === 0
-                    ? "Free"
-                    : formatInr(shipping)}
-              </span>
-            </div>
-            {!abroad && shipping > 0 ? (
-              <p className="text-sm text-[var(--text-muted)]">
-                Add {formatInr(freeAt - (bag.subtotal - discount))} more for
-                free delivery.
-              </p>
-            ) : null}
-            <div className="flex justify-between items-baseline pt-2 border-t border-[var(--border)]">
-              <span className="font-medium text-[var(--text-primary)]">
-                Total
-              </span>
-              <span className="font-sans text-[1.75rem] leading-tight font-medium text-[var(--text-primary)] tabular-nums">
-                <RollingNumber value={formatInr(total)} />{" "}
-                <ApproxPrice
-                  amount={total}
-                  className="font-sans text-sm font-normal text-[var(--text-muted)]"
-                />
-              </span>
-            </div>
-            {abroad ? (
-              <p className="text-sm text-[var(--text-muted)]">
-                No GST: export of goods (zero-rated).
-                {shippingLater ? " Delivery charge not included." : ""}
-              </p>
-            ) : (
-              <p className="text-sm text-[var(--text-muted)] tabular-nums">
-                Includes GST of {formatInrPaise(gst.total)}
-                {region
-                  ? gst.kind === "intra"
-                    ? " (CGST + SGST)"
-                    : " (IGST)"
-                  : ""}
-                .
-              </p>
-            )}
-            <CurrencyPicker className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-2 text-xs text-[var(--text-muted)]" />
-          </div>
-        </aside>
+        <footer className="mt-auto border-t border-[var(--border)]">
+          <nav aria-label="Terms and policies" className="mx-auto flex max-w-[43rem] flex-wrap gap-x-5 px-4 py-4 text-[15px] sm:px-6 lg:mr-0 lg:px-[3.25rem]">
+            {[
+              ["/terms", "Terms"],
+              ["/privacy", "Privacy policy"],
+              ["/refund-policy", "Refunds"],
+              ["/shipping-policy", "Shipping"],
+              ["/contact", "Contact"],
+            ].map(([href, label]) => (
+              <Link key={href} href={href} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+                {label}
+              </Link>
+            ))}
+          </nav>
+        </footer>
       </div>
+    </div>
+  );
+}
+
+// The shop's own logo, and the way back to the bag
+function CheckoutLogo({ count }: { count: number }) {
+  return (
+    <div className="flex items-center justify-between">
+      <Link href="/" className="flex min-h-11 items-center" aria-label={`${SITE_CONFIG.brandName} home`}>
+        <span aria-hidden="true" className="logo-mark h-11 lg:h-[3.75rem]" />
+      </Link>
+      <Link href="/cart" aria-label={`Back to your bag, ${count} ${count === 1 ? "item" : "items"}`} className="-mr-2 grid h-11 w-11 place-items-center">
+        <BagIcon className="h-[26px] w-[26px]" />
+      </Link>
+    </div>
+  );
+}
+
+// Loading, closed or an empty bag: the logo and one message
+function Plain({ children }: { children: React.ReactNode }) {
+  const { totalCount } = useCart();
+  return (
+    <div className="checkout-page min-h-dvh">
+      <div className="mx-auto max-w-[47rem] px-4 py-4 sm:px-8 lg:py-10">
+        <CheckoutLogo count={totalCount} />
+        <div className="pt-10 sm:pt-14">{children}</div>
       </div>
     </div>
   );

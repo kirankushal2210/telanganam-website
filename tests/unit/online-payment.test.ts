@@ -232,8 +232,8 @@ test("cash on delivery is packed before it is paid, and marked paid after delive
 test("cash on delivery is for India only", async () => {
   assert.equal((await send("TLG-270102-208", COD, true)).status, 422);
   const ids = (online: boolean, abroad: boolean) => payOptions({ online, abroad, total: 500 }).map((o) => o.id);
-  assert.deepEqual(ids(true, false), ["upi", "debit", "credit", "netbanking", "cod"]);
-  assert.deepEqual(ids(true, true), ["debit", "credit"]);
+  assert.deepEqual(ids(true, false), ["credit", "debit", "upi", "netbanking", "cod"]);
+  assert.deepEqual(ids(true, true), ["credit", "debit"]);
   assert.deepEqual(ids(false, false), ["cod"]);
   assert.deepEqual(ids(false, true), []);
 });

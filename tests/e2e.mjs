@@ -161,9 +161,13 @@ const clickText = (text, tag = "button") => evaluate(`(() => {
   const el = [...document.querySelectorAll(${JSON.stringify(tag)})].find(b => b.textContent.trim().startsWith(${JSON.stringify(text)}));
   if (!el) return false; el.click(); return true;
 })()`);
-// From the delivery details to the payment page, then places the order there
+// On phones the coupon and the full total open with one tap
+const openSummary = async () => {
+  await evaluate(`document.querySelector('button[aria-controls="checkout-items"][aria-expanded="false"]')?.click()`);
+  await sleep(200);
+};
+// Waits until checkout knows the ways to pay
 const toPayment = async () => {
-  await clickText("Continue to payment");
   for (let i = 0; i < 40 && !(await evaluate(`[...document.querySelectorAll("button")].some((b) => b.textContent.startsWith("Place order"))`)); i++) await sleep(100);
 };
 // Types into an Admin box that saves when it is left, and waits for the save
@@ -239,12 +243,12 @@ try {
   // 3. Checkout with coupon
   await evaluate(`(() => { const c = JSON.parse(localStorage.getItem("telanganam_cart_v1")); c[0].qty = 4; localStorage.setItem("telanganam_cart_v1", JSON.stringify(c)); })()`);
   await go("/checkout");
-  await clickText("Continue to payment");
+  await toPayment(); await clickText("Place order");
   await sleep(300);
   check("Checkout blocks an empty form", (await bodyText()).includes("Enter your name."));
-  await fill('input[autocomplete="name"]', "Test Customer");
+  await fill('input[autocomplete="given-name"]', "Test Customer");
   await fill('input[autocomplete="tel"]', "+91 98765 43210");
-  await fill('textarea[autocomplete="street-address"]', "Flat 4, Road 2");
+  await fill('input[autocomplete="address-line1"]', "Flat 4, Road 2");
   const cityValue = () => evaluate(`document.querySelector('input[autocomplete="address-level2"]').value + " / " + document.querySelector('select[autocomplete="address-level1"]').value`);
   check("City starts empty, not Hyderabad", (await cityValue()) === " / ");
   await fill('input[autocomplete="postal-code"]', "400001");
@@ -261,6 +265,7 @@ try {
   for (let i = 0; i < 40 && !(await areaText()).includes("Sanjeev Reddy Nagar"); i++) await sleep(250);
   const areas = await evaluate(`[...document.querySelectorAll('[aria-label="Areas for this PIN code"] button, #area-options option')].map(e => e.textContent || e.value).join(", ")`);
   check("PIN 500038 fills Hyderabad, Telangana, suggests the area, no same-day promise", (await cityValue()) === "Hyderabad / Telangana" && /Sanjeev Reddy Nagar/.test(areas) && (await bodyText()).includes("Delivery to this PIN code: ₹79") && !/same.day/i.test(await bodyText()), `${await cityValue()}; ${areas}`);
+  await openSummary();
   await fill("#coupon", "WELCOME10");
   await clickText("Apply");
   await sleep(300);
@@ -270,10 +275,8 @@ try {
   check("Checkout shows the GST inside the total", (await bodyText()).includes("Includes GST of ₹28.62 (CGST + SGST)"));
   await toPayment();
   const payPage = await bodyText();
-  check("The payment page asks how to pay, with cash on delivery, before any order is placed", payPage.includes("How do you want to pay?") && payPage.includes("Cash on delivery") && payPage.includes("Flat 4, Road 2") && !/UPI payment link/.test(payPage) && (await store()).orders.length === before.orders.length);
-  await clickText("Change"); await sleep(600);
-  check("Change goes back to the details, still filled in", (await evaluate(`document.querySelector('input[autocomplete="name"]')?.value`)) === "Test Customer");
-  await toPayment();
+  check("Checkout offers cash on delivery on the same page, before any order is placed", payPage.includes("Payment") && payPage.includes("Cash on delivery") && !/UPI payment link/.test(payPage) && (await store()).orders.length === before.orders.length);
+  check("Checkout has its own logo and no site menu", await evaluate(`!document.querySelector("body > header, .site-footer") && !!document.querySelector(".checkout-page .logo-mark")`));
   // Two taps in a row must still make one order
   await evaluate(`(() => { const b = [...document.querySelectorAll("button")].find(x => x.textContent.trim().startsWith("Place order")); b.click(); b.click(); })()`);
   await sleep(2500);
@@ -627,6 +630,7 @@ try {
   // 9d. WELCOME10 is once per mobile number
   await go("/checkout");
   await fill('input[autocomplete="tel"]', "9876543210");
+  await openSummary();
   await fill("#coupon", "WELCOME10");
   await clickText("Apply"); await sleep(300);
   check("WELCOME10 refused for a mobile that already used it", (await bodyText()).includes("already been used with this mobile number"));
@@ -723,9 +727,9 @@ try {
   check("India Post down: PIN 560001 still fills the state Karnataka", (await cityState()) === " / Karnataka", await cityState());
   // A server price that differs from the page blocks the order
   await fake([{ match: "/api/quote", status: 200, body: { ok: true, lines: [], subtotal: 999, couponCode: null, discount: 0, zone: "india", shipping: 0, total: 999, tax: {} } }]);
-  await fill('input[autocomplete="name"]', "Price Check");
+  await fill('input[autocomplete="given-name"]', "Price Check");
   await fill('input[autocomplete="tel"]', "9000011111");
-  await fill('textarea[autocomplete="street-address"]', "House 9, Road 9");
+  await fill('input[autocomplete="address-line1"]', "House 9, Road 9");
   await fill('input[autocomplete="address-level2"]', "Bengaluru");
   const ordersBefore = (await store()).orders.length;
   await toPayment(); await clickText("Place order"); await sleep(1500);
@@ -903,11 +907,11 @@ try {
   await setCount("sakinalu-500g", 5);
   await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ variantId: "sakinalu-500g", qty: 3 }])); sessionStorage.removeItem("telanganam_checkout_key")`);
   await go("/checkout");
-  await fill('input[autocomplete="name"]', "Late Test");
+  await fill('input[autocomplete="given-name"]', "Late Test");
   await fill('input[autocomplete="tel"]', "9876512345");
   await fill('input[autocomplete="postal-code"]', "500038");
   for (let i = 0; i < 40 && (await evaluate(`document.querySelector('input[autocomplete="address-level2"]')?.value`)) !== "Hyderabad"; i++) await sleep(250);
-  await fill('textarea[autocomplete="street-address"]', "Flat 9, Road 1");
+  await fill('input[autocomplete="address-line1"]', "Flat 9, Road 1");
   await setCount("sakinalu-500g", 1);
   const lateBefore = (await store()).orders.length;
   await toPayment(); await clickText("Place order");
@@ -948,20 +952,19 @@ try {
   check("Checkout offers a country choice, India first", (await evaluate(`(() => { const s = document.querySelector('select[autocomplete="country"]'); return s && s.value === "IN" && s.options.length > 5; })()`)) === true);
   await setSelect('select[autocomplete="country"]', "AE");
   await sleep(300);
+  await openSummary();
   const abroadText = await bodyText();
   check("Choosing the UAE asks for a postcode, drops the state list and explains the delivery charge", abroadText.includes("Postcode or ZIP") && abroadText.includes("Delivery to United Arab Emirates") && abroadText.includes("confirms it with you on WhatsApp") && !abroadText.includes("Choose state") && abroadText.includes("No GST: export of goods"), abroadText.slice(0, 80));
   check("Prices switch to a dirham guide beside the rupee total", /≈\s*AED/.test(abroadText) && (await evaluate(`localStorage.getItem("telanganam_currency_v1")`)) === "AED", abroadText.match(/≈[^\n]{0,20}/)?.[0] ?? "no ≈");
-  await fill('input[autocomplete="name"]', "Fatima Test");
+  await fill('input[autocomplete="given-name"]', "Fatima Test");
   await fill('input[autocomplete="tel"]', "9876543210");
   await fill('input[autocomplete="postal-code"]', "00000");
   await fill('input[autocomplete="address-level2"]', "Dubai");
-  await fill('textarea[autocomplete="street-address"]', "Villa 12, Al Barsha");
-  await clickText("Continue to payment");
+  await fill('input[autocomplete="address-line1"]', "Villa 12, Al Barsha");
   await sleep(400);
   check("An Indian 10-digit number is not enough abroad", (await bodyText()).includes("Enter your number with the country code"));
   await fill('input[autocomplete="tel"]', "+971 50 123 4567");
   const abroadBefore = (await store()).orders.length;
-  await clickText("Continue to payment");
   await sleep(1500);
   const abroadPay = await bodyText();
   check("Abroad without online payment: no cash on delivery, says why, places nothing", abroadPay.includes("Online payment isn't open yet") && !abroadPay.includes("Cash on delivery") && !(await evaluate(`[...document.querySelectorAll("button")].some((b) => b.textContent.startsWith("Place order"))`)) && (await store()).orders.length === abroadBefore, abroadPay.slice(0, 80));
@@ -971,30 +974,30 @@ try {
     { match: "/api/payments/razorpay", status: 200, body: { enabled: true, keyId: "rzp_test_x", ok: true, rzpOrderId: "order_x", amount: 1 } },
     { match: "/api/receipt", status: 200, body: { ok: true, token: "x".repeat(60), check: "verified" } },
   ]);
+  // In place before the page loads: checkout fetches Razorpay as soon as card is picked
+  const pretend = await send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__on = {}; window.Razorpay = class { on(e, f) { window.__on[e] = f; } once() {} createPayment(p) { window.__pay = p; window.__opened = (window.__opened ?? 0) + 1; } }; const add = Node.prototype.appendChild; HTMLHeadElement.prototype.appendChild = function (n) { if (!/razorpay\\.js$/.test(n.src ?? "")) return add.call(this, n); setTimeout(() => n.onload(), 0); return n; };` });
   await go("/checkout");
   await setSelect('select[autocomplete="country"]', "AE");
   await sleep(300);
-  await fill('input[autocomplete="name"]', "Fatima Test");
+  await fill('input[autocomplete="given-name"]', "Fatima Test");
   await fill('input[autocomplete="tel"]', "+971 50 123 4567");
   await fill('input[autocomplete="postal-code"]', "00000");
   await fill('input[autocomplete="address-level2"]', "Dubai");
-  await fill('textarea[autocomplete="street-address"]', "Villa 12, Al Barsha");
-  await evaluate(`window.__on = {}; window.Razorpay = class { on(e, f) { window.__on[e] = f; } once() {} createPayment(p) { window.__pay = p; window.__opened = (window.__opened ?? 0) + 1; } }; const add = document.head.appendChild.bind(document.head); document.head.appendChild = (n) => { if (!/razorpay\\.js$/.test(n.src ?? "")) return add(n); setTimeout(() => n.onload(), 0); return n; }`);
-  await clickText("Continue to payment");
+  await fill('input[autocomplete="address-line1"]', "Villa 12, Al Barsha");
   await sleep(800);
   const cards = await evaluate(`[...document.querySelectorAll('input[name="pay-method"]')].map((r) => r.value).join()`);
-  check("Abroad with online payment: cards only", cards === "debit,credit", cards);
-  await clickText("Pay ₹"); await sleep(300);
+  check("Abroad with online payment: cards only", cards === "credit,debit", cards);
+  await clickText("Pay now"); await sleep(300);
   check("An empty card is asked for before anything opens", (await bodyText()).includes("Enter your card number.") && !(await evaluate("window.__opened")));
   await fill("#card-number", "4100280000001007"); await fill("#card-expiry", "1230"); await fill("#card-cvv", "123"); await fill("#card-name", "Fatima Test");
-  await clickText("Pay ₹");
+  await clickText("Pay now");
   // These clicks are not real taps, so the page asks for one more
   const toBank = async (n) => { for (let i = 0; i < 60 && (await evaluate("window.__opened ?? 0")) < n; i++) { await evaluate(`[...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Continue to your bank")?.click()`); await sleep(150); } };
   await toBank(1);
   check("The card goes straight to Razorpay", (await evaluate(`window.__pay["card[number]"] + window.__pay.order_id`)) === "4100280000001007order_x");
   await evaluate(`window.__on["payment.error"]({ error: { description: "Payment processing cancelled by user" } })`); await sleep(400);
   check("Closing the payment window places nothing and keeps the bag", (await bodyText()).includes("Payment not completed.") && (await store()).orders.length === abroadBefore && (await evaluate(`JSON.parse(localStorage.getItem("telanganam_cart_v1")).length`)) === 1);
-  await clickText("Pay ₹");
+  await clickText("Pay now");
   await toBank(2);
   await evaluate(`window.__on["payment.success"]({ razorpay_order_id: "order_x", razorpay_payment_id: "pay_x", razorpay_signature: "s" })`);
   for (let i = 0; i < 40 && !(await evaluate("location.pathname")).startsWith("/order"); i++) await sleep(250);
@@ -1005,6 +1008,7 @@ try {
   const abroadPage = await bodyText();
   check("The order page shows the country and the WhatsApp delivery charge", abroadPage.includes("United Arab Emirates") && abroadPage.includes("Confirmed on WhatsApp") && abroadPage.includes("No GST") && abroadPage.includes("received. Thank you!"), abroadPage.slice(0, 80));
   await fake([]);
+  if (pretend?.identifier) await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: pretend.identifier });
   // Fresh sweets cannot go abroad
   await evaluate(`localStorage.setItem("telanganam_cart_v1", JSON.stringify([{ variantId: "ariselu-500g", qty: 1 }]))`);
   await go("/checkout");
@@ -1058,6 +1062,16 @@ try {
   const accountUrl = await evaluate("location.pathname");
   check("Account page sends a visitor who is not signed in to sign in", accountUrl === "/account/login", accountUrl);
   check("Sign-in page explains accounts are not on until Supabase is set up", (await bodyText()).includes("Customer accounts are not switched on yet"));
+
+  // The email list in Admin, and its download
+  await go("/admin/emails");
+  let emailPage = "";
+  for (let i = 0; i < 40 && !emailPage.includes("welcome@example.com"); i++) { await sleep(250); emailPage = await bodyText(); }
+  check("Admin lists everyone who joined the email list", emailPage.includes("welcome@example.com") && emailPage.includes("panduga@example.com"));
+  await evaluate(`window.csvMade = null; URL.createObjectURL = (b) => { b.text().then((t) => { window.csvMade = t; }); return "#"; }`);
+  await clickText("Download list"); await sleep(400);
+  const csvMade = (await evaluate("window.csvMade")) ?? "";
+  check("The email list downloads with every address", csvMade.includes('"Email","Joined"') && csvMade.includes('"welcome@example.com","20') && csvMade.includes('"panduga@example.com"'), csvMade.slice(0, 80));
 
   // 10. Reports and coupons pages render
   await go("/admin/reports");

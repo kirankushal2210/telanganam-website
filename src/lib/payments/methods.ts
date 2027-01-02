@@ -8,16 +8,15 @@ export type PayMethod = "upi" | "debit" | "credit" | "netbanking" | "cod";
 export interface PayOption {
   id: PayMethod;
   label: string;
-  hint: string;
 }
 
 const ONLINE: PayOption[] = [
-  { id: "upi", label: "UPI", hint: "Any UPI app" },
-  { id: "debit", label: "Debit card", hint: "" },
-  { id: "credit", label: "Credit card", hint: "" },
-  { id: "netbanking", label: "Net banking", hint: "All major banks" },
+  { id: "credit", label: "Credit card" },
+  { id: "debit", label: "Debit card" },
+  { id: "upi", label: "UPI" },
+  { id: "netbanking", label: "Net banking" },
 ];
-const COD: PayOption = { id: "cod", label: "Cash on delivery", hint: "Pay in cash when your parcel arrives" };
+const COD: PayOption = { id: "cod", label: "Cash on delivery" };
 
 export function codOffered(abroad: boolean, total: number): boolean {
   const { enabled, maxOrder } = SITE_CONFIG.cashOnDelivery;

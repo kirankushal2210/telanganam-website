@@ -1025,34 +1025,111 @@ html[data-wish-flight] [data-wishlist-badge] {
     background: rgb(0 0 0 / 0.5);
   }
 
-  .checkout-plain .ui-details {
-    border-width: 1px 0;
-    border-radius: 0;
-    border-color: var(--border-strong);
-    background: transparent;
+  /* Checkout: white with the order on cream, and squarer boxes */
+  .checkout-page {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --btn-radius: 6px;
+    --btn-h-lg: 58px;
+    background: var(--bg);
+    color: var(--text-primary);
   }
 
-  .checkout-plain .ui-details > summary,
-  .checkout-plain .ui-details > :not(summary) {
-    padding-inline: 0;
+  .checkout-side {
+    --bg: #fdfbf6;
+    --surface: #fdfbf6;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
   }
 
-  /* Checkout: a field is a line, not a box */
-  .checkout-plain .ui-field {
-    border-width: 0 0 1px;
-    border-radius: 0;
+  @media (min-width: 1024px) {
+    .checkout-side {
+      border-bottom: 0;
+    }
+  }
+
+  .checkout-page .ui-field {
+    min-height: 60px;
+    border-color: rgba(74, 23, 18, 0.5);
+    border-radius: 6px;
+  }
+
+  .checkout-page .ui-field:focus {
     border-color: var(--ink);
-    background-color: transparent;
-    padding-inline: 0;
   }
 
-  .checkout-plain .ui-field[aria-invalid="true"] {
+  .checkout-page .ui-field[aria-invalid="true"] {
     border-color: var(--semantic-error);
   }
 
-  /* Room for the card's logo */
-  .checkout-plain .ui-field.card-number {
-    padding-right: 4rem;
+  /* The label sits in the field and moves up once there is something in it */
+  .float-field {
+    position: relative;
+    min-width: 0;
+  }
+
+  .float-field > .ui-field {
+    padding-top: 1.25rem;
+    text-overflow: ellipsis;
+  }
+
+  .float-field:has(> button, > .card-number) > .ui-field {
+    padding-right: 3rem;
+  }
+
+  .float-field > .ui-field.card-number {
+    padding-right: 9.5rem;
+  }
+
+  .float-field > label {
+    position: absolute;
+    left: 0.9375rem;
+    top: 0.5rem;
+    max-width: calc(100% - 1.75rem);
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 0.8125rem;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    pointer-events: none;
+    transform-origin: left top;
+    transition: translate var(--dur-fast) var(--ease-out), font-size var(--dur-fast) var(--ease-out);
+  }
+
+  .float-field > .ui-field:placeholder-shown:not(:focus, :autofill) ~ label {
+    translate: 0 0.75rem;
+    font-size: 1rem;
+  }
+
+  /* One way to pay */
+  .pay-tile {
+    display: grid;
+    align-content: space-between;
+    gap: 0.5rem;
+    min-width: 0;
+    min-height: 92px;
+    padding: 0.875rem 0.75rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font-size: 0.9375rem;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+
+  .pay-tile > :nth-child(2) {
+    justify-self: start;
+  }
+
+  .pay-tile:has(input:checked) {
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
+  }
+
+  .pay-tile:has(input:focus-visible) {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
 
   textarea.ui-field {
@@ -1069,10 +1146,6 @@ html[data-wish-flight] [data-wishlist-badge] {
     background-position: right 0.75rem center;
   }
 
-  .checkout-plain select.ui-field {
-    padding-right: 2rem;
-    background-position: right 0 center;
-  }
 }
 
 @keyframes uiSpin {

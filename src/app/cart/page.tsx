@@ -178,7 +178,7 @@ export default function CartPage() {
       ) : null}
       {hasItems ? (
         <div className="mb-6">
-          <CheckoutSteps current="bag" />
+          <CheckoutSteps />
         </div>
       ) : null}
       <div className="mb-2">{removedNotice}</div>
